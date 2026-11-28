@@ -35,6 +35,7 @@ overrides:
   "tinypool@<2.1.2": ^2.1.2
   "shell-quote@<1.9.0": ^1.9.0
   "adm-zip@<0.6.1": ^0.6.1
+  "@fastify/busboy@<3.2.2": ^3.2.2
 onlyBuiltDependencies:
   - "@parcel/watcher"
   - esbuild
