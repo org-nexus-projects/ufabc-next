@@ -209,7 +209,7 @@ export class ArchiveFileTooLarge extends NextError {
       'Archive File Too Large',
       'NEX0017',
       413,
-      `Archive without Content-Length exceeds the ${maxBytes} byte buffer limit`,
+      `Archive exceeds the ${maxBytes} byte limit`,
       'O arquivo excede o tamanho máximo permitido'
     );
   }
