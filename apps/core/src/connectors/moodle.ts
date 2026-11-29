@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { BaseRequester } from './base-requester.js';
@@ -45,9 +46,17 @@ export type MoodleConnectorOptions = {
 
 let moodleConnectorInstance: MoodleConnector | null = null;
 
+export type MoodleFileDownload = {
+  stream: Readable;
+  contentLength?: number;
+};
+
 export class MoodleConnector extends BaseRequester {
   private lastRequestTime = 0;
   private readonly minRequestInterval = 300;
+  // Serializes the gate so concurrent callers wait their turn instead of all
+  // sleeping the same delay and then firing together.
+  private rateLimitQueue: Promise<void> = Promise.resolve();
 
   // singleton constructor: returns the cached instance instead of constructing a new one
   constructor(options: MoodleConnectorOptions = {}) {
@@ -172,35 +181,49 @@ export class MoodleConnector extends BaseRequester {
     }
   }
 
-  async downloadFile(
+  async downloadFileStream(
     url: string,
     sessionId: string,
     sessKey: string
-  ): Promise<ArrayBuffer> {
+  ): Promise<MoodleFileDownload> {
     await this.rateLimit();
 
     const headers = new Headers();
     headers.set('Cookie', `MoodleSession=${sessionId}`);
     headers.set('sesskey', sessKey);
 
-    const response = await this.request<ArrayBuffer>(url, {
+    const response = await this.requestRaw(url, {
       headers,
-      responseType: 'arrayBuffer',
+      responseType: 'stream',
+      timeout: 60_000,
     });
 
-    return response;
-  }
-
-  private async rateLimit() {
-    const now = Date.now();
-    const timeSinceLastRequest = now - this.lastRequestTime;
-
-    if (timeSinceLastRequest < this.minRequestInterval) {
-      const delay = this.minRequestInterval - timeSinceLastRequest;
-      await sleep(delay);
+    if (!(response.ok && response._data)) {
+      throw new Error(
+        `Failed to download ${url}: ${response.status} ${response.statusText}`
+      );
     }
 
-    this.lastRequestTime = Date.now();
+    return {
+      contentLength: readContentLength(response.headers),
+      stream: Readable.from(response._data),
+    };
+  }
+
+  private async rateLimit(): Promise<void> {
+    const waitForTurn = this.rateLimitQueue.then(async () => {
+      const timeSinceLastRequest = Date.now() - this.lastRequestTime;
+
+      if (timeSinceLastRequest < this.minRequestInterval) {
+        await sleep(this.minRequestInterval - timeSinceLastRequest);
+      }
+
+      this.lastRequestTime = Date.now();
+    });
+
+    this.rateLimitQueue = waitForTurn.catch(() => undefined);
+
+    await waitForTurn;
   }
 
   async validatePdfLink(url: string, sessionId: string, sessionKey: string) {
@@ -267,4 +290,28 @@ export class MoodleConnector extends BaseRequester {
       }
     }
   }
+}
+
+/**
+ * Only trusts the header when the body was not decoded by fetch. A compressed
+ * response reports the compressed size, which would corrupt a streamed upload.
+ */
+function readContentLength(headers: Headers): number | undefined {
+  const contentEncoding = headers.get('content-encoding');
+  const isIdentityEncoding =
+    contentEncoding === null ||
+    contentEncoding === '' ||
+    contentEncoding.toLowerCase() === 'identity';
+
+  if (!isIdentityEncoding) {
+    return undefined;
+  }
+
+  const contentLength = Number(headers.get('content-length'));
+
+  if (!Number.isFinite(contentLength) || contentLength <= 0) {
+    return undefined;
+  }
+
+  return contentLength;
 }

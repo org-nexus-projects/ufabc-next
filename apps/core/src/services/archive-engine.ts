@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { Transform } from 'node:stream';
 
 import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
@@ -7,6 +8,7 @@ import { MoodleConnector } from '@/connectors/moodle.js';
 import type { S3Connector } from '@/connectors/s3-connector.js';
 import {
   DISCIPLINE_CODE_PATTERN,
+  MAX_BUFFERED_PDF_BYTES,
   PDF_VALIDATION_CONCURRENCY,
 } from '@/constants.js';
 import { ArchiveParseFailed } from '@/errors/custom-errors.js';
@@ -15,6 +17,7 @@ import { findTeacher } from '@/models/Teacher.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
 import { logger as baseLogger } from '@/utils/logger.js';
+import { readStreamWithLimit } from '@/utils/read-stream-with-limit.js';
 
 export type MoodleSession = {
   sessionId: string;
@@ -560,24 +563,72 @@ export class ArchiveEngine {
       return null;
     }
 
+    if (!this.s3Connector) {
+      this.logger.warn(
+        { componentId, rawUrl },
+        'No S3 connector available, skipping PDF download'
+      );
+      return null;
+    }
+
     const url = new URL(rawUrl);
-    const buffer = await this.moodleConnector.downloadFile(
+
+    // Extract filename from URL pathname and decode it
+    const filename = this.extractFilenameFromUrl(url);
+    const sanitizedFilename = ArchiveEngine.sanitizeFilename(filename);
+    const s3Key = `/archives/${componentId}/${sanitizedFilename}`;
+
+    const download = await this.moodleConnector.downloadFileStream(
       url.href,
       this.session.sessionId,
       this.session.sessKey
     );
 
-    const filename = this.extractFilenameFromUrl(url);
-    const sanitizedFilename = ArchiveEngine.sanitizeFilename(filename);
-    const s3Key = `/archives/${componentId}/${sanitizedFilename}`;
-    const checksum = createHash('sha256')
-      .update(Buffer.from(buffer))
-      .digest('hex');
+    // S3 needs the size up front for a streamed body. Without a trustworthy
+    // Content-Length the PDF is buffered (with a cap) instead.
+    if (download.contentLength === undefined) {
+      const buffer = await readStreamWithLimit(
+        download.stream,
+        MAX_BUFFERED_PDF_BYTES
+      );
 
-    await this.s3Connector?.upload(bucket, s3Key, Buffer.from(buffer));
+      await this.s3Connector.upload(bucket, s3Key, buffer, buffer.byteLength);
+
+      return {
+        checksum: createHash('sha256').update(buffer).digest('hex'),
+        pdfName: sanitizedFilename,
+        s3Key,
+      };
+    }
+
+    const hash = createHash('sha256');
+    const hashingStream = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        hash.update(chunk);
+        callback(null, chunk);
+      },
+    });
+
+    download.stream.once('error', (error) => {
+      hashingStream.destroy(error);
+    });
+    download.stream.pipe(hashingStream);
+
+    try {
+      await this.s3Connector.upload(
+        bucket,
+        s3Key,
+        hashingStream,
+        download.contentLength
+      );
+    } catch (error) {
+      hashingStream.destroy();
+      download.stream.destroy();
+      throw error;
+    }
 
     return {
-      checksum,
+      checksum: hash.digest('hex'),
       pdfName: sanitizedFilename,
       s3Key,
     };
