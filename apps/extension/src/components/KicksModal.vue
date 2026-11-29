@@ -72,10 +72,10 @@
       >
         <el-table-column type="index" width="50"/>
         <el-table-column
-          v-for="(header, index) in headers"
+          v-for="(column, index) in columns"
           :key="index"
-          :prop="header.value"
-          :label="header.text"
+          :prop="column.value"
+          :label="column.text"
         />
       </el-table>
 
@@ -112,7 +112,6 @@
 <script setup lang="ts">
 import { getKicksInfo, type KicksInfo, MatriculaStudent } from '@/services/next';
 import { getUFComponents, type UfabcParserComponent } from '@/services/ufabc-parser';
-import { findIdeais, findSeasonKey } from '@/utils/season';
 import { orderBy } from 'lodash-es';
 import { Info } from 'lucide-vue-next'
 import draggable from 'vuedraggable'
@@ -160,6 +159,19 @@ const NOTIFICATION_MESSAGES = {
 const loading = ref(false)
 const kicks = ref<KicksInfo[]>([])
 const headers = ref<Headers[]>([])
+// ordem devolvida pelo servidor (Res. ConsEPE 260/2023), usada pelo "Restaurar Ordem"
+const serverOrder = ref<KicksInfo[]>([])
+
+// colunas exibidas; só `headers` define a ordem (arts. 10-12: turno, CP, CA).
+// `ik` e `cr` ficam como informação, nunca como critério de chute.
+const columns: Headers[] = [
+  { text: 'Reserva', sortable: false, value: 'reserva' },
+  { text: 'Turno', sortable: false, value: 'turno' },
+  { text: 'Ik', sortable: false, value: 'ik' },
+  { text: 'CP', sortable: false, value: 'cp' },
+  { text: 'CA', sortable: false, value: 'ca' },
+  { text: 'CR', sortable: false, value: 'cr' },
+]
 
 const { state: matriculaStudent } = useStorage<MatriculaStudent>('local:fullStudent')
 const matriculas = inject<typeof window.matriculas>('matriculas')
@@ -185,31 +197,31 @@ const { data: kicksData, isError, error } = useQuery({
 const criteriaContent = "Os critérios são definidos com base nos critérios abaixo e seu peso, você pode alterar o peso arrastando o critérios para que fiquem na ordem desejada."
 
 const defaultHeaders = computed(() => {
-  const isIdeal = findIdeais().includes(component.value?.ufComponentId?.toString() ?? '')
-  const base = [
+  // arts. 10-12: mesmo turno, CP desc, CA desc; vaga garantida/reservada
+  // (`reserva`) vem antes da fila de mérito.
+  return [
     { text: 'Reserva', sortable: false, value: 'reserva' },
     { text: 'Turno', value: 'turno', sortable: false },
-    { text: 'Ik', value: 'ik', sortable: false },
-  ]
-
-  const season = findSeasonKey()
-
-  if (isIdeal && !['2020:3', '2021:1', '2021:2'].includes(season)) {
-    base.push({ text: 'CR', value: 'cr', sortable: false })
-    base.push({ text: 'CP', value: 'cp', sortable: false })
-  } else {
-    base.push({ text: 'CP', value: 'cp', sortable: false })
-    base.push({ text: 'CR', value: 'cr', sortable: false })
-  }
-
-  return base
+    { text: 'CP', value: 'cp', sortable: false },
+    { text: 'CA', value: 'ca', sortable: false },
+  ] as Headers[]
 })
+
+function formatCoefficient(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return '-'
+  }
+  return value.toFixed(4)
+}
 
 const transformed = computed(() => {
   return kicks.value.map(d => ({
     ...d,
     reserva: d.reserva ? 'Sim' : 'Não',
-    ik: Number(d.ik).toFixed(3)
+    ik: Number(d.ik).toFixed(3),
+    cp: formatCoefficient(d.cp),
+    ca: formatCoefficient(d.ca),
+    cr: typeof d.cr === 'number' ? formatCoefficient(d.cr) : '-',
   }))
 })
 
@@ -238,7 +250,7 @@ function resort() {
 
 function restore() {
   headers.value = defaultHeaders.value;
-  resort()
+  kicks.value = serverOrder.value;
 }
 
 function closeModal() {
@@ -280,8 +292,9 @@ watch(() => props.isOpen, async (newIsOpen) => {
 
 watch(kicksData, (newData) => {
   if (newData) {
+    // a ordem do servidor já segue os arts. 10-12; não reordenar no cliente
+    serverOrder.value = newData;
     kicks.value = newData;
-    resort();
   }
 });
 

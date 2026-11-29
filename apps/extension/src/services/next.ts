@@ -183,7 +183,8 @@ export async function getKicksInfo(kickId: string, studentId?: number) {
 export type KicksInfo = {
   studentId: number;
   cr: number | '-';
-  cp: number;
+  cp: number | null;
+  ca: number | null;
   ik: string;
   reserva: boolean;
   curso: string;

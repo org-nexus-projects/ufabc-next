@@ -142,7 +142,10 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
             disciplina: 1,
             obrigatorias: 1,
             turma: 1,
-            requisicoes: { $size: { $ifNull: [dataKey, []] } },
+            // `matriculados` é o que temos hoje: alunos na turma (ou o snapshot
+            // em `before_kick`). Não é o número de solicitações da 1ª fase,
+            // que inclui indeferidos e transferidos (Res. 260/2023, art. 3º).
+            matriculados: { $size: { $ifNull: [dataKey, []] } },
           },
         },
         { $match: { vagas: { $gt: 0 } } },
@@ -153,10 +156,11 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
             codigo: 1,
             disciplina: 1,
             obrigatorias: 1,
-            requisicoes: 1,
             turma: 1,
-            deficit: { $subtract: ['$requisicoes', '$vagas'] },
-            ratio: { $divide: ['$requisicoes', '$vagas'] },
+            // nome mantido no contrato público; o valor é `matriculados`
+            requisicoes: '$matriculados',
+            deficit: { $subtract: ['$matriculados', '$vagas'] },
+            ratio: { $divide: ['$matriculados', '$vagas'] },
           },
         },
       ];

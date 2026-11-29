@@ -40,7 +40,9 @@ export const listKickedSchema = {
     componentId: z.coerce.number().int(),
   }),
   querystring: z.object({
-    sort: z.enum(['reserva', 'turno', 'ik', 'cp', 'cr']).optional(),
+    // ordem de classificação da Res. ConsEPE 260/2023 (arts. 10-12);
+    // `cr` e `ik` continuam no payload como informação, nunca como ordem
+    sort: z.enum(['reserva', 'turno', 'cp', 'ca']).optional(),
     season: z
       .string()
       .refine((val) => {
