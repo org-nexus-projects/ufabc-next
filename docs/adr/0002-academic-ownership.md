@@ -98,6 +98,9 @@ inacessíveis pela API pessoal até migração revisada ou nova coleta autentica
 Não executar essa versão em produção antes de adaptar o parser e preparar o
 manifesto. Ver `docs/academic-ownership-migration.md`.
 
+Liberação de RA exige o ID do vínculo revisado (ou ausência explícita no legado)
+e é aplicada uma única vez, atomicamente com a entrada do manifesto.
+
 Não há execução automática de migração nem fusão automática de contas. Exclusão
 e recriação de conta não herdam identidade por coincidência de e-mail ou RA.
 Recuperação de uma identidade existente exige procedimento explícito de revisão.

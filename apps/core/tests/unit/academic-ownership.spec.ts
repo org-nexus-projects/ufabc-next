@@ -152,4 +152,20 @@ describe('academic ownership access policy', () => {
       })
     ).rejects.toThrow('Invalid validity interval');
   });
+
+  it('requires reviewed occurrence and record keys for migration side effects', async () => {
+    const entry = {
+      userId: new Types.ObjectId().toString(),
+      ra: '111',
+      evidenceRef: 'synthetic',
+      records: [
+        { collection: 'enrollments', id: new Types.ObjectId().toString() },
+      ],
+    };
+    await expect(
+      migrateAcademicOwnership({
+        entries: [{ ...entry, releaseCurrentRa: true }],
+      })
+    ).rejects.toThrow('Release requires');
+  });
 });

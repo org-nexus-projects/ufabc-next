@@ -40,10 +40,14 @@ somente inclui autoria comprovada separadamente e exige matrícula da mesma
 identidade. Documentos já atribuídos a outro vínculo não podem ser movidos.
 
 Para liberar um RA atualmente contestado, usar entrada revisada para seu titular
-anterior com `releaseCurrentRa: true` e o RA esperado. Isso encerra o vínculo
+anterior com `releaseCurrentRa: true`, o RA esperado e `expectedCurrentBindingId`
+com o ID exato do vínculo atual revisado (`null` para conta legada sem vínculo).
+Isso encerra o vínculo
 atual correspondente, desativa seus dados e limpa a projeção na conta. Não
 transfere nenhum registro. Depois, uma nova sincronização pode confirmar outro
-titular. O RA esperado protege contra alterações ocorridas desde a revisão.
+titular. RA e ID do vínculo protegem contra alterações desde a revisão, inclusive
+retorno ao mesmo RA em outra ocorrência. A liberação é executada uma única vez
+por entrada: repetir o mesmo manifesto não encerra vínculos verificados depois.
 
 ## Execução
 

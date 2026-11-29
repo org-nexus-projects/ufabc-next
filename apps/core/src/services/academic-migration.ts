@@ -31,6 +31,7 @@ export const academicMigrationSchema = z
             validTo: z.string().datetime().optional(),
             // Explicit review can release a contested current RA without transferring data.
             releaseCurrentRa: z.boolean().default(false),
+            expectedCurrentBindingId: objectId.nullable().optional(),
             records: z.array(
               z
                 .object({
@@ -65,6 +66,10 @@ export async function migrateAcademicOwnership(input: unknown, apply = false) {
   const seen = new Set<string>();
   const intervals: Array<{ ra: string; from: number; to: number }> = [];
   for (const entry of manifest.entries) {
+    if (entry.releaseCurrentRa && entry.expectedCurrentBindingId === undefined)
+      throw new Error(
+        'Release requires the reviewed current binding ID (or null for a legacy account)'
+      );
     if (entry.validFrom && entry.validTo && entry.validFrom >= entry.validTo)
       throw new Error('Invalid validity interval');
     if (entry.validFrom && entry.validTo) {
@@ -111,6 +116,8 @@ export async function migrateAcademicOwnership(input: unknown, apply = false) {
         let binding = await AcademicRaBindingModel.findOne({
           evidenceRef,
         }).session(session);
+        // Binding creation and the entire entry commit atomically, including release.
+        const alreadyApplied = !!binding;
         if (entry.validFrom && entry.validTo) {
           const overlap = await AcademicRaBindingModel.exists({
             institution: 'ufabc',
@@ -213,12 +220,19 @@ export async function migrateAcademicOwnership(input: unknown, apply = false) {
             await comment.save({ session });
           }
         }
-        if (entry.releaseCurrentRa) {
+        if (entry.releaseCurrentRa && !alreadyApplied) {
           const current = await AcademicRaBindingModel.findOne({
             ownerIdentityId: user.academicIdentityId,
             status: 'current',
             ra: entry.ra,
           }).session(session);
+          if (
+            (current?._id.toString() ?? null) !==
+              entry.expectedCurrentBindingId ||
+            (user.currentAcademicBindingId?.toString() ?? null) !==
+              entry.expectedCurrentBindingId
+          )
+            throw new Error('Current binding changed since review');
           if (user.ra != null && String(user.ra) !== entry.ra)
             throw new Error('Current RA changed since review');
           if (apply) {

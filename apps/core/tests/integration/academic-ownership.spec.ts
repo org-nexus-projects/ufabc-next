@@ -48,7 +48,7 @@ describe('academic ownership transactions', () => {
       userId: user._id,
       expectedLogin: user.email!.split('@')[0],
       ra,
-      createdAt: new Date(1_700_000_000_000 + ++clock),
+      createdAt: new Date(Date.now() + ++clock),
     });
   }
   async function apply(op: Awaited<ReturnType<typeof operation>>) {
@@ -258,5 +258,70 @@ describe('academic ownership transactions', () => {
       )
     ).rejects.toThrow('overwrite existing ownership');
     expect(await visible(b)).toHaveLength(0);
+  });
+
+  it('replays RA release without closing a subsequently verified occurrence', async () => {
+    const a = await account('synthetic-release');
+    await apply(await operation(a, '111'));
+    const previous = await AcademicRaBindingModel.findOne({
+      status: 'current',
+    });
+    const manifest = {
+      entries: [
+        {
+          userId: a._id.toString(),
+          ra: '111',
+          evidenceRef: 'review-release',
+          releaseCurrentRa: true,
+          expectedCurrentBindingId: previous!._id.toString(),
+          records: [],
+        },
+      ],
+    };
+    await migrateAcademicOwnership(manifest, true);
+    expect((await UserModel.findById(a._id))?.ra).toBeNull();
+    await apply(await operation(a, '111'));
+    const current = await UserModel.findById(a._id);
+    await migrateAcademicOwnership(manifest);
+    await migrateAcademicOwnership(manifest, true);
+    const after = await UserModel.findById(a._id);
+    expect(after?.currentAcademicBindingId).toEqual(
+      current?.currentAcademicBindingId
+    );
+    expect(after?.academicVerifiedAt).toEqual(current?.academicVerifiedAt);
+    expect(after?.ra).toBe(111);
+    expect(
+      await AcademicRaBindingModel.countDocuments({ status: 'current' })
+    ).toBe(1);
+    expect((await visible(a)).filter((row) => row.active)).toHaveLength(1);
+  });
+
+  it('rejects release when the same RA belongs to a different occurrence than reviewed', async () => {
+    const a = await account('synthetic-stale-review');
+    await apply(await operation(a, '111'));
+    const previous = await AcademicRaBindingModel.findOne({
+      status: 'current',
+    });
+    await apply(await operation(a, '222'));
+    await apply(await operation(a, '111'));
+    const manifest = {
+      entries: [
+        {
+          userId: a._id.toString(),
+          ra: '111',
+          evidenceRef: 'stale-review',
+          releaseCurrentRa: true,
+          expectedCurrentBindingId: previous!._id.toString(),
+          records: [],
+        },
+      ],
+    };
+    for (const applyMigration of [false, true]) {
+      await expect(
+        migrateAcademicOwnership(manifest, applyMigration)
+      ).rejects.toThrow('Current binding changed');
+    }
+    expect(await AcademicRaBindingModel.countDocuments()).toBe(3);
+    expect((await UserModel.findById(a._id))?.ra).toBe(111);
   });
 });

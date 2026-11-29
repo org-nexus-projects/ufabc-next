@@ -107,3 +107,5 @@ pelo host, use `directConnection=true` na URL local.
 Dados sem propriedade comprovada e eventos sem o novo contrato ficam pendentes,
 sem fallback de autorização por RA. Veja o [ADR 0002](docs/adr/0002-academic-ownership.md)
 e o [procedimento de migração](docs/academic-ownership-migration.md) antes de implantar.
+A liberação de RA exige o vínculo exato revisado e não é repetida ao reaplicar
+o mesmo manifesto.
