@@ -119,25 +119,12 @@ export class ComponentArchivesRepository extends BaseRepository {
       'Finding archives checked recently'
     );
 
-    const archives = await this.model
-      .find({
-        component: componentId,
-        last_checked_at: { $gte: checkedAfter },
-        source_url: { $ne: null },
-        status: 'stored',
-      })
-      .select({ source_url: 1 })
-      .lean<Array<{ source_url?: string }>>();
-
-    const sourceUrls: string[] = [];
-
-    for (const archive of archives) {
-      if (archive.source_url !== undefined) {
-        sourceUrls.push(archive.source_url);
-      }
-    }
-
-    return sourceUrls;
+    return await this.model.distinct('source_url', {
+      component: componentId,
+      last_checked_at: { $gte: checkedAfter },
+      source_url: { $ne: null },
+      status: 'stored',
+    });
   }
 
   async countFailureEvents(archiveId: Types.ObjectId): Promise<number> {
