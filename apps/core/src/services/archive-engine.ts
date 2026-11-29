@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
 
 import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
@@ -7,9 +8,14 @@ import { MoodleConnector } from '@/connectors/moodle.js';
 import type { S3Connector } from '@/connectors/s3-connector.js';
 import {
   DISCIPLINE_CODE_PATTERN,
+  MAX_BUFFERED_PDF_BYTES,
   PDF_VALIDATION_CONCURRENCY,
 } from '@/constants.js';
-import { ArchiveParseFailed } from '@/errors/custom-errors.js';
+import {
+  ArchiveFileTooLarge,
+  ArchiveParseFailed,
+  ArchiveStorageUnavailable,
+} from '@/errors/custom-errors.js';
 import type { ComponentDocument } from '@/models/Component.js';
 import { findTeacher } from '@/models/Teacher.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
@@ -560,27 +566,98 @@ export class ArchiveEngine {
       return null;
     }
 
+    const s3Connector = this.s3Connector;
+
+    if (!s3Connector) {
+      throw new ArchiveStorageUnavailable();
+    }
+
     const url = new URL(rawUrl);
-    const buffer = await this.moodleConnector.downloadFile(
+    const filename = this.extractFilenameFromUrl(url);
+    const sanitizedFilename = ArchiveEngine.sanitizeFilename(filename);
+    const s3Key = `/archives/${componentId}/${sanitizedFilename}`;
+
+    const download = await this.moodleConnector.downloadFileStream(
       url.href,
       this.session.sessionId,
       this.session.sessKey
     );
 
-    const filename = this.extractFilenameFromUrl(url);
-    const sanitizedFilename = ArchiveEngine.sanitizeFilename(filename);
-    const s3Key = `/archives/${componentId}/${sanitizedFilename}`;
-    const checksum = createHash('sha256')
-      .update(Buffer.from(buffer))
-      .digest('hex');
+    if (download.contentLength === undefined) {
+      const buffer = await this.readStreamWithLimit(
+        download.stream,
+        MAX_BUFFERED_PDF_BYTES
+      );
 
-    await this.s3Connector?.upload(bucket, s3Key, Buffer.from(buffer));
+      await s3Connector.upload(bucket, s3Key, buffer, buffer.byteLength);
+
+      return {
+        checksum: createHash('sha256').update(buffer).digest('hex'),
+        pdfName: sanitizedFilename,
+        s3Key,
+      };
+    }
+
+    const hash = createHash('sha256');
+
+    async function* hashChunks(source: AsyncIterable<Buffer>) {
+      for await (const chunk of source) {
+        hash.update(chunk);
+        yield chunk;
+      }
+    }
+
+    const hashingStream = Readable.from(hashChunks(download.stream));
+
+    try {
+      await s3Connector.upload(
+        bucket,
+        s3Key,
+        hashingStream,
+        download.contentLength
+      );
+    } catch (error) {
+      hashingStream.destroy();
+      throw error;
+    }
 
     return {
-      checksum,
+      checksum: hash.digest('hex'),
       pdfName: sanitizedFilename,
       s3Key,
     };
+  }
+
+  private async readStreamWithLimit(
+    stream: Readable,
+    maxBytes: number
+  ): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+
+    try {
+      for await (const chunk of stream) {
+        const bufferChunk = Buffer.isBuffer(chunk)
+          ? chunk
+          : Buffer.from(chunk as Uint8Array);
+
+        totalBytes += bufferChunk.byteLength;
+
+        if (totalBytes > maxBytes) {
+          this.logger.warn(
+            { maxBytes, totalBytes },
+            'Archive exceeds the buffer limit'
+          );
+          throw new ArchiveFileTooLarge(maxBytes);
+        }
+
+        chunks.push(bufferChunk);
+      }
+    } finally {
+      stream.destroy();
+    }
+
+    return Buffer.concat(chunks);
   }
 
   private extractFilenameFromUrl(url: URL): string {
