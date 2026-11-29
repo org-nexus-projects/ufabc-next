@@ -9,6 +9,11 @@ import {
 } from '../../src/errors/custom-errors.js';
 import { ArchiveEngine } from '../../src/services/archive-engine.js';
 
+vi.mock('../../src/constants.js', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, MAX_ARCHIVE_BYTES: 1024 };
+});
+
 const mocks = vi.hoisted(() => ({
   downloadFileStream: vi.fn(),
   upload: vi.fn(),
@@ -105,7 +110,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
     expect(result?.s3Key).toBe('/archives/component-id/plan.pdf');
   });
 
-  it('buffers the PDF when the response has no Content-Length', async () => {
+  it('streams the PDF into S3 when Content-Length is absent', async () => {
     const upload = fakeUpload();
     mocks.downloadFileStream.mockResolvedValue({
       contentLength: undefined,
@@ -118,8 +123,9 @@ describe('ArchiveEngine.downloadAndUpload', () => {
       'bucket'
     );
 
-    expect(Buffer.isBuffer(upload.body)).toBe(true);
-    expect(upload.length).toBe(Buffer.byteLength(PDF_CONTENT));
+    expect(upload.body).toBeInstanceOf(Readable);
+    expect(upload.length).toBeUndefined();
+    expect(upload.bytes?.toString()).toBe(PDF_CONTENT);
     expect(result?.checksum).toBe(sha256(PDF_CONTENT));
   });
 
@@ -135,23 +141,16 @@ describe('ArchiveEngine.downloadAndUpload', () => {
     expect(mocks.upload).not.toHaveBeenCalled();
   });
 
-  it('fails with a domain error when the buffered PDF exceeds the cap', async () => {
+  it('fails with a domain error when the archive exceeds the size limit', async () => {
     fakeUpload();
     mocks.downloadFileStream.mockResolvedValue({
       contentLength: undefined,
-      stream: Readable.from(
-        (function* generateLargeChunks() {
-          for (let index = 0; index < 3; index += 1) {
-            yield Buffer.alloc(8 * 1024 * 1024, 'a');
-          }
-        })()
-      ),
+      stream: Readable.from([Buffer.alloc(700, 'a'), Buffer.alloc(700, 'b')]),
     });
 
     await expect(
       buildEngine().downloadAndUpload(PDF_URL, 'component-id', 'bucket')
     ).rejects.toBeInstanceOf(ArchiveFileTooLarge);
-    expect(mocks.upload).not.toHaveBeenCalled();
   });
 
   it('fails with a domain error when storage is not configured', async () => {

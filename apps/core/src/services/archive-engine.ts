@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, type Hash } from 'node:crypto';
 import { Readable } from 'node:stream';
 
 import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
@@ -9,7 +9,7 @@ import type { S3Connector } from '@/connectors/s3-connector.js';
 import {
   ARCHIVE_RECHECK_TTL_MS,
   DISCIPLINE_CODE_PATTERN,
-  MAX_BUFFERED_PDF_BYTES,
+  MAX_ARCHIVE_BYTES,
   PDF_VALIDATION_CONCURRENCY,
 } from '@/constants.js';
 import {
@@ -619,31 +619,10 @@ export class ArchiveEngine {
       this.session.sessKey
     );
 
-    if (download.contentLength === undefined) {
-      const buffer = await this.readStreamWithLimit(
-        download.stream,
-        MAX_BUFFERED_PDF_BYTES
-      );
-
-      await s3Connector.upload(bucket, s3Key, buffer, buffer.byteLength);
-
-      return {
-        checksum: createHash('sha256').update(buffer).digest('hex'),
-        pdfName: sanitizedFilename,
-        s3Key,
-      };
-    }
-
     const hash = createHash('sha256');
-
-    async function* hashChunks(source: AsyncIterable<Buffer>) {
-      for await (const chunk of source) {
-        hash.update(chunk);
-        yield chunk;
-      }
-    }
-
-    const hashingStream = Readable.from(hashChunks(download.stream));
+    const hashingStream = Readable.from(
+      this.hashChunks(download.stream, hash, componentId, s3Key)
+    );
 
     try {
       await s3Connector.upload(
@@ -664,36 +643,28 @@ export class ArchiveEngine {
     };
   }
 
-  private async readStreamWithLimit(
-    stream: Readable,
-    maxBytes: number
-  ): Promise<Buffer> {
-    const chunks: Buffer[] = [];
+  private async *hashChunks(
+    source: AsyncIterable<Buffer>,
+    hash: Hash,
+    componentId: string,
+    s3Key: string
+  ) {
     let totalBytes = 0;
 
-    try {
-      for await (const chunk of stream) {
-        const bufferChunk = Buffer.isBuffer(chunk)
-          ? chunk
-          : Buffer.from(chunk as Uint8Array);
+    for await (const chunk of source) {
+      totalBytes += chunk.byteLength;
 
-        totalBytes += bufferChunk.byteLength;
-
-        if (totalBytes > maxBytes) {
-          this.logger.warn(
-            { maxBytes, totalBytes },
-            'Archive exceeds the buffer limit'
-          );
-          throw new ArchiveFileTooLarge(maxBytes);
-        }
-
-        chunks.push(bufferChunk);
+      if (totalBytes > MAX_ARCHIVE_BYTES) {
+        this.logger.warn(
+          { componentId, maxBytes: MAX_ARCHIVE_BYTES, s3Key, totalBytes },
+          'Archive exceeds the size limit'
+        );
+        throw new ArchiveFileTooLarge(MAX_ARCHIVE_BYTES);
       }
-    } finally {
-      stream.destroy();
-    }
 
-    return Buffer.concat(chunks);
+      hash.update(chunk);
+      yield chunk;
+    }
   }
 
   private extractFilenameFromUrl(url: URL): string {
