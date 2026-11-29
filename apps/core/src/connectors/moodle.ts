@@ -53,7 +53,6 @@ export type MoodleFileDownload = {
 };
 
 export class MoodleConnector extends BaseRequester {
-
   // singleton constructor: returns the cached instance instead of constructing a new one
   constructor(options: MoodleConnectorOptions = {}) {
     if (moodleConnectorInstance) {
@@ -200,7 +199,7 @@ export class MoodleConnector extends BaseRequester {
 
     return {
       contentLength: this.readContentLength(response.headers),
-      stream: Readable.from(response._data),
+      stream: Readable.fromWeb(response._data),
     };
   }
 

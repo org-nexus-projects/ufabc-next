@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Transform } from 'node:stream';
-import type { Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 
 import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
@@ -600,17 +599,14 @@ export class ArchiveEngine {
     }
 
     const hash = createHash('sha256');
-    const hashingStream = new Transform({
-      transform(chunk: Buffer, _encoding, callback) {
-        hash.update(chunk);
-        callback(null, chunk);
-      },
-    });
-
-    download.stream.once('error', (error) => {
-      hashingStream.destroy(error);
-    });
-    download.stream.pipe(hashingStream);
+    const hashingStream = Readable.from(
+      (async function* hashChunks() {
+        for await (const chunk of download.stream) {
+          hash.update(chunk as Buffer);
+          yield chunk;
+        }
+      })()
+    );
 
     try {
       await s3Connector.upload(
@@ -621,7 +617,6 @@ export class ArchiveEngine {
       );
     } catch (error) {
       hashingStream.destroy();
-      download.stream.destroy();
       throw error;
     }
 
