@@ -599,14 +599,15 @@ export class ArchiveEngine {
     }
 
     const hash = createHash('sha256');
-    const hashingStream = Readable.from(
-      (async function* hashChunks() {
-        for await (const chunk of download.stream) {
-          hash.update(chunk as Buffer);
-          yield chunk;
-        }
-      })()
-    );
+
+    async function* hashChunks(source: AsyncIterable<Buffer>) {
+      for await (const chunk of source) {
+        hash.update(chunk);
+        yield chunk;
+      }
+    }
+
+    const hashingStream = Readable.from(hashChunks(download.stream));
 
     try {
       await s3Connector.upload(
