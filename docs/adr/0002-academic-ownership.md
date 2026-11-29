@@ -98,6 +98,11 @@ inacessíveis pela API pessoal até migração revisada ou nova coleta autentica
 Não executar essa versão em produção antes de adaptar o parser e preparar o
 manifesto. Ver `docs/academic-ownership-migration.md`.
 
+Na migração, continuidade comprovada pode ser declarada explicitamente com
+`continueOnNextSync` e chaves de origem revisadas. Ela cria um vínculo `pending`,
+que somente a próxima coleta verificada da mesma identidade/RA pode tornar
+`current`; não reabre vínculos `closed`. Outra ocorrência confirmada primeiro
+encerra a pendência. IDs de registros e comentários são preservados na coleta.
 Liberação de RA exige o ID do vínculo revisado (ou ausência explícita no legado)
 e é aplicada uma única vez, atomicamente com a entrada do manifesto.
 

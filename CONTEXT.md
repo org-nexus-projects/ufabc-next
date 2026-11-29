@@ -9,7 +9,7 @@ Use os identificadores de código em crases como vocabulário técnico canônico
 - **RA**: identificador acadêmico do estudante. Pode mudar ou ser reutilizado; não determina propriedade nem autorização sobre dados acadêmicos.
 - **User**: conta do portal, com autenticação, confirmação e permissões. Uma conta pode estar ligada a um RA.
 - **AcademicIdentity**: identidade acadêmica permanente ligada explicitamente a uma conta. Não é inferida de RA, e-mail ou login coincidentes.
-- **AcademicRaBinding**: ocorrência verificada de associação entre AcademicIdentity e RA. Encerrar um vínculo preserva sua propriedade e permite leitura histórica.
+- **AcademicRaBinding**: ocorrência de associação entre AcademicIdentity e RA. A migração pode preparar uma continuidade revisada como `pending`, confirmada como `current` somente por coleta verificada. Encerrar um vínculo preserva sua propriedade e permite leitura histórica.
 - **Student**: retrato dos dados acadêmicos de uma pessoa associado a um AcademicRaBinding, incluindo cursos e período atual. Não use `User` e `Student` como sinônimos.
 - **Subject**: disciplina canônica do catálogo, identificada por código(s) da UFABC e créditos.
 - **Component**: oferta de um subject em um período: turma, turno, campus, vagas, docentes e horários. O código legado pode chamar essa oferta de `disciplina`; quando a distinção importar, prefira `component` para a oferta e `subject` para a disciplina canônica.

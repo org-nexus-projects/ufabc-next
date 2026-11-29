@@ -100,6 +100,26 @@ export async function applyVerifiedAcademicSync(
       ownerIdentityId: user.academicIdentityId,
       status: 'current',
     }).session(session);
+    const pending = await AcademicRaBindingModel.findOne({
+      ownerIdentityId: user.academicIdentityId,
+      status: 'pending',
+    }).session(session);
+    if (pending) {
+      if (operation.createdAt < pending.createdAt)
+        return reject('rejected', 'operation_predates_migration');
+      if (!binding && pending.ra === proof.ra) {
+        // Explicitly reviewed continuation, never a reopened historical binding.
+        pending.status = 'current';
+        pending.verifiedAt = new Date();
+        binding = pending;
+      } else {
+        // Another occurrence was verified first; a later return must not adopt it.
+        pending.status = 'closed';
+        pending.closedAt = new Date();
+        pending.revision += 1;
+        await pending.save({ session });
+      }
+    }
     if (binding && binding.ra !== proof.ra) {
       binding.status = 'closed';
       binding.closedAt = new Date();

@@ -1,17 +1,23 @@
 import { randomUUID } from 'node:crypto';
 
 import { startMongoTestDatabase } from '@next/testing/containers';
+import { currentQuad } from '@next/utils';
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { processStudentSync } from '../../src/jobs/student-sync-processing.js';
+import { enrollmentRecordKey } from '../../src/jobs/utils/enrollment-record-key.js';
 import { upsertEnrollment } from '../../src/jobs/utils/enrollment-upsert.js';
 import {
   AcademicIdentityModel,
   AcademicRaBindingModel,
   AcademicSyncOperationModel,
 } from '../../src/models/AcademicIdentity.js';
+import { CommentModel } from '../../src/models/Comment.js';
 import { EnrollmentModel } from '../../src/models/Enrollment.js';
+import { GraduationHistoryModel } from '../../src/models/GraduationHistory.js';
 import { HistoryModel } from '../../src/models/History.js';
+import { StudentModel } from '../../src/models/Student.js';
 import { UserModel } from '../../src/models/User.js';
 import { academicAccessFilter } from '../../src/services/academic-access.js';
 import { applyVerifiedAcademicSync } from '../../src/services/academic-identity.js';
@@ -323,5 +329,194 @@ describe('academic ownership transactions', () => {
     }
     expect(await AcademicRaBindingModel.countDocuments()).toBe(3);
     expect((await UserModel.findById(a._id))?.ra).toBe(111);
+  });
+
+  it('continues reviewed records in place through the real sync, preserving comments and history', async () => {
+    const a = await account('synthetic-continuation');
+    const enrollment = await EnrollmentModel.create({
+      ra: 111,
+      year: 2025,
+      quad: 1,
+      disciplina: 'Synthetic subject',
+      conceito: 'B',
+    });
+    const comment = await CommentModel.create({
+      enrollment: enrollment._id,
+      ra: '111',
+      type: 'teoria',
+      comment: 'Synthetic review',
+      teacher: new mongoose.Types.ObjectId(),
+      subject: new mongoose.Types.ObjectId(),
+    });
+    const history = await HistoryModel.create({
+      ra: 111,
+      curso: 'synthetic course',
+      grade: '2025',
+      disciplinas: [],
+      coefficients: { 2024: { 1: { cp_acumulado: 0.1 } } },
+    });
+    const graduation = await GraduationHistoryModel.create({
+      ra: 111,
+      curso: 'synthetic course',
+      grade: '2025',
+      disciplinas: [],
+    });
+    const student = await StudentModel.create({
+      ra: 111,
+      login: 'synthetic-continuation',
+      season: currentQuad(),
+      cursos: [],
+    });
+    const key = enrollmentRecordKey(2025, 1, 'SYN001');
+    const historyKey = JSON.stringify(['synthetic course', '2025']);
+    const manifest = {
+      entries: [
+        {
+          userId: a._id.toString(),
+          ra: '111',
+          evidenceRef: 'review-continuation',
+          continueOnNextSync: true,
+          records: [
+            {
+              collection: 'enrollments',
+              id: enrollment._id.toString(),
+              recordKey: key,
+            },
+            {
+              collection: 'histories',
+              id: history._id.toString(),
+              recordKey: historyKey,
+            },
+            {
+              collection: 'historiesgraduations',
+              id: graduation._id.toString(),
+              recordKey: historyKey,
+            },
+            {
+              collection: 'alunos',
+              id: student._id.toString(),
+              recordKey: currentQuad(),
+            },
+          ],
+          commentIds: [comment._id.toString()],
+        },
+      ],
+    };
+    await migrateAcademicOwnership(manifest);
+    expect(await AcademicRaBindingModel.countDocuments()).toBe(0);
+    await migrateAcademicOwnership(manifest, true);
+    expect(
+      await AcademicRaBindingModel.countDocuments({ status: 'pending' })
+    ).toBe(1);
+    expect(
+      (await UserModel.findById(a._id))?.currentAcademicBindingId
+    ).toBeUndefined();
+    const op = await operation(a, '111');
+    const input = {
+      event: 'student.synced' as const,
+      deliveryId: randomUUID(),
+      timestamp: new Date().toISOString(),
+      data: {
+        operationId: op.operationId,
+        verifiedSession: { login: op.expectedLogin, ra: '111' },
+        ra: '111',
+        timestamp: new Date().toISOString(),
+        student: {
+          ra: '111',
+          name: 'Synthetic',
+          course: 'Synthetic course',
+          shift: 'm' as const,
+          startedAt: '2025.1',
+        },
+        components: [],
+        graduations: {
+          course: 'Synthetic course',
+          shift: 'm',
+          grade: '2025',
+          freeCredits: 0,
+          mandatoryCredits: 0,
+          limitedCredits: 0,
+          extensionCredits: 0,
+          totalCredits: 0,
+          completedFreeCredits: 0,
+          completedMandatoryCredits: 0,
+          completedLimitedCredits: 0,
+          completedExtensionCredits: 0,
+          completedTotalCredits: 0,
+        },
+        coefficients: {
+          cr: 3,
+          ca: 3,
+          cp: 0.5,
+          ik: 1,
+          crece: 0,
+          caece: 0,
+          cpece: 0,
+          ikece: 0,
+          caik: 0,
+        },
+      },
+    };
+    expect(
+      (
+        await processStudentSync(
+          { manager: { dispatch: async () => {} } },
+          input
+        )
+      ).status
+    ).toBe('applied');
+    const id = await upsertEnrollment(
+      {
+        ra: 111,
+        year: 2025,
+        quad: 1,
+        disciplina: 'Synthetic subject',
+        conceito: 'A',
+        recordKey: key,
+        sourceOperationId: op.operationId,
+      },
+      { warn() {} } as never
+    );
+    expect(id).toBe(enrollment._id.toString());
+    await migrateAcademicOwnership(manifest, true);
+    expect(await AcademicRaBindingModel.countDocuments()).toBe(1);
+    expect(await EnrollmentModel.countDocuments()).toBe(1);
+    expect(await HistoryModel.countDocuments()).toBe(1);
+    expect(await GraduationHistoryModel.countDocuments()).toBe(1);
+    expect(await StudentModel.countDocuments()).toBe(1);
+    expect((await EnrollmentModel.findById(id))?.comments).toContain('teoria');
+    expect((await EnrollmentModel.findById(id))?.conceito).toBe('A');
+    expect((await CommentModel.findById(comment._id))?.enrollment).toEqual(
+      enrollment._id
+    );
+    expect(
+      (await HistoryModel.findById(history._id))?.coefficients[2024][1]
+        .cp_acumulado
+    ).toBe(0.1);
+  });
+
+  it('closes a pending continuation when another RA is verified and never reopens it on return', async () => {
+    const a = await account('synthetic-other-occurrence');
+    await migrateAcademicOwnership(
+      {
+        entries: [
+          {
+            userId: a._id.toString(),
+            ra: '111',
+            evidenceRef: 'pending-review',
+            continueOnNextSync: true,
+            records: [],
+          },
+        ],
+      },
+      true
+    );
+    const pending = await AcademicRaBindingModel.findOne({ status: 'pending' });
+    await apply(await operation(a, '222'));
+    await apply(await operation(a, '111'));
+    expect((await AcademicRaBindingModel.findById(pending!._id))?.status).toBe(
+      'closed'
+    );
+    expect(await AcademicRaBindingModel.countDocuments()).toBe(3);
   });
 });

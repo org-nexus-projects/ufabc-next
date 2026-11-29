@@ -34,10 +34,39 @@ O manifesto tem esta estrutura (IDs e valores abaixo são sintéticos):
 
 Coleções aceitas: `alunos`, `enrollments`, `histories`, `historiesgraduations`.
 `validFrom`/`validTo` são opcionais, em ISO UTC; omitir quando desconhecidos.
-Cada entrada representa uma ocorrência histórica distinta. Documentos atribuídos
+Por padrão, cada entrada representa uma ocorrência histórica distinta. Documentos atribuídos
 recebem vínculo encerrado e `active = false`; não são reativados. `commentIds`
 somente inclui autoria comprovada separadamente e exige matrícula da mesma
 identidade. Documentos já atribuídos a outro vínculo não podem ser movidos.
+
+### Continuidade na próxima sincronização
+
+Quando a revisão comprovar que os registros pertencem à ocorrência que será
+sincronizada, usar `continueOnNextSync: true` **antes da nova coleta**. Essa opção
+cria um vínculo `pending`, sem alterar o RA ou o vínculo atual da conta. Exige
+ausência de vínculo atual ou pendente e não pode ser combinada com `validTo` ou
+`releaseCurrentRa`. Só uma entrada por conta pode solicitar continuidade.
+
+Cada registro dessa entrada precisa de `recordKey` revisada, exatamente no formato
+usado pelo parser e pelos jobs (strings JSON compactas, sem espaços adicionais):
+
+- `alunos`: período, por exemplo `2026:2`.
+- `enrollments`: `["2025","1","class","CODIGO_EXATO_DA_TURMA"]`; sem turma,
+  `["2025","1","subject","CODIGO_EXATO_DA_DISCIPLINA"]`.
+- `histories` e `historiesgraduations`: `["nome do curso em minúsculas","2025"]`,
+  com a grade retornada pelo parser (string vazia quando ausente).
+
+Não inferir códigos por nomes aproximados. Chaves duplicadas na mesma coleção
+abortam o lote; revisar duplicidades antes de migrar. Uma coleta verificada,
+solicitada após a migração para essa identidade e RA, confirma o vínculo pendente.
+Os upserts reutilizam os IDs existentes e preservam comentários e coeficientes
+anteriores. Apenas registros coletados são reativados. Se outro RA for confirmado
+primeiro, o vínculo pendente é encerrado; retornar ao RA cria outra ocorrência.
+Vínculos históricos encerrados nunca são reabertos por essa opção.
+
+Manifestos históricos já aplicados não podem ser convertidos em continuidade
+mudando o arquivo: isso tentaria substituir propriedade existente e é rejeitado.
+Preparar a continuidade durante a revisão inicial, antes de aplicar o manifesto.
 
 Para liberar um RA atualmente contestado, usar entrada revisada para seu titular
 anterior com `releaseCurrentRa: true`, o RA esperado e `expectedCurrentBindingId`

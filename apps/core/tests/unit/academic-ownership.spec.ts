@@ -167,5 +167,38 @@ describe('academic ownership access policy', () => {
         entries: [{ ...entry, releaseCurrentRa: true }],
       })
     ).rejects.toThrow('Release requires');
+    await expect(
+      migrateAcademicOwnership({
+        entries: [{ ...entry, continueOnNextSync: true }],
+      })
+    ).rejects.toThrow('reviewed record keys');
+    const recordKey = JSON.stringify(['2025', '1', 'subject', 'SYN001']);
+    const continuation = {
+      ...entry,
+      continueOnNextSync: true,
+      records: [
+        { ...entry.records[0], recordKey },
+        {
+          collection: 'enrollments',
+          id: new Types.ObjectId().toString(),
+          recordKey,
+        },
+      ],
+    };
+    await expect(
+      migrateAcademicOwnership({ entries: [continuation] })
+    ).rejects.toThrow('Duplicate reviewed record key');
+    await expect(
+      migrateAcademicOwnership({
+        entries: [
+          {
+            ...entry,
+            continueOnNextSync: true,
+            releaseCurrentRa: true,
+            expectedCurrentBindingId: null,
+          },
+        ],
+      })
+    ).rejects.toThrow('without RA release');
   });
 });

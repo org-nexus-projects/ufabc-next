@@ -26,7 +26,11 @@ const bindingSchema = new Schema(
       immutable: true,
     },
     ra: { type: String, required: true, immutable: true },
-    status: { type: String, enum: ['current', 'closed'], required: true },
+    status: {
+      type: String,
+      enum: ['pending', 'current', 'closed'],
+      required: true,
+    },
     // Unknown effective dates remain null. recordedAt is not an effective date.
     validFrom: { type: Date, default: null },
     validTo: { type: Date, default: null },
@@ -45,6 +49,10 @@ bindingSchema.index(
 bindingSchema.index(
   { ownerIdentityId: 1 },
   { unique: true, partialFilterExpression: { status: 'current' } }
+);
+bindingSchema.index(
+  { ownerIdentityId: 1, status: 1 },
+  { unique: true, partialFilterExpression: { status: 'pending' } }
 );
 export const AcademicRaBindingModel = model(
   'academic_ra_bindings',

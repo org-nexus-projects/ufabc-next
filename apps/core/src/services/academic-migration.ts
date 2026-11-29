@@ -32,6 +32,7 @@ export const academicMigrationSchema = z
             // Explicit review can release a contested current RA without transferring data.
             releaseCurrentRa: z.boolean().default(false),
             expectedCurrentBindingId: objectId.nullable().optional(),
+            continueOnNextSync: z.boolean().optional(),
             records: z.array(
               z
                 .object({
@@ -42,6 +43,7 @@ export const academicMigrationSchema = z
                     'historiesgraduations',
                   ]),
                   id: objectId,
+                  recordKey: z.string().min(1).optional(),
                 })
                 .strict()
             ),
@@ -61,15 +63,82 @@ const migrationModels = [
   GraduationHistoryModel,
 ] as const;
 
+function validateContinuationKey(
+  collection: string,
+  key: string,
+  document: Record<string, unknown>
+) {
+  if (collection === 'alunos') {
+    if (key !== document.season)
+      throw new Error('Reviewed Student key differs from season');
+    return;
+  }
+  let parts: unknown;
+  try {
+    parts = JSON.parse(key);
+  } catch {
+    throw new Error('Reviewed record key must be canonical JSON');
+  }
+  if (JSON.stringify(parts) !== key)
+    throw new Error('Reviewed record key must be canonical JSON');
+  if (collection === 'enrollments') {
+    const [year, quad, kind, source] = z
+      .tuple([
+        z.string().regex(/^\d{4}$/),
+        z.enum(['1', '2', '3']),
+        z.enum(['class', 'subject']),
+        z.string().min(1),
+      ])
+      .parse(parts);
+    const classCode = document.uf_cod_turma;
+    const hasClass =
+      typeof classCode === 'string' &&
+      classCode !== '' &&
+      !['-', '--'].includes(classCode);
+    if (
+      year !== String(document.year) ||
+      quad !== String(document.quad) ||
+      (hasClass ? kind !== 'class' || source !== classCode : kind !== 'subject')
+    )
+      throw new Error(
+        'Reviewed Enrollment key differs from source period or class'
+      );
+  } else {
+    const [course] = z.tuple([z.string().min(1), z.string()]).parse(parts);
+    if (course !== String(document.curso).toLowerCase())
+      throw new Error('Reviewed history key differs from course');
+  }
+}
+
 export async function migrateAcademicOwnership(input: unknown, apply = false) {
   const manifest = academicMigrationSchema.parse(input);
   const seen = new Set<string>();
   const intervals: Array<{ ra: string; from: number; to: number }> = [];
+  const continuingUsers = new Set<string>();
   for (const entry of manifest.entries) {
     if (entry.releaseCurrentRa && entry.expectedCurrentBindingId === undefined)
       throw new Error(
         'Release requires the reviewed current binding ID (or null for a legacy account)'
       );
+    if (entry.continueOnNextSync) {
+      if (
+        entry.releaseCurrentRa ||
+        entry.validTo ||
+        continuingUsers.has(entry.userId)
+      )
+        throw new Error(
+          'Continuation requires one open occurrence per account without RA release'
+        );
+      continuingUsers.add(entry.userId);
+      const keys = new Set<string>();
+      for (const record of entry.records) {
+        if (!record.recordKey)
+          throw new Error('Continuation requires reviewed record keys');
+        const key = `${record.collection}:${record.recordKey}`;
+        if (keys.has(key)) throw new Error('Duplicate reviewed record key');
+        keys.add(key);
+      }
+    }
     if (entry.validFrom && entry.validTo && entry.validFrom >= entry.validTo)
       throw new Error('Invalid validity interval');
     if (entry.validFrom && entry.validTo) {
@@ -118,6 +187,20 @@ export async function migrateAcademicOwnership(input: unknown, apply = false) {
         }).session(session);
         // Binding creation and the entire entry commit atomically, including release.
         const alreadyApplied = !!binding;
+        if (
+          entry.continueOnNextSync &&
+          !alreadyApplied &&
+          user.academicIdentityId
+        ) {
+          const existing = await AcademicRaBindingModel.exists({
+            ownerIdentityId: user.academicIdentityId,
+            status: { $in: ['pending', 'current'] },
+          }).session(session);
+          if (existing)
+            throw new Error(
+              'Account already has a pending or current occurrence'
+            );
+        }
         if (entry.validFrom && entry.validTo) {
           const overlap = await AcademicRaBindingModel.exists({
             institution: 'ufabc',
@@ -141,9 +224,9 @@ export async function migrateAcademicOwnership(input: unknown, apply = false) {
               {
                 ownerIdentityId: user.academicIdentityId!,
                 ra: entry.ra,
-                status: 'closed',
+                status: entry.continueOnNextSync ? 'pending' : 'closed',
                 verifiedAt: new Date(),
-                closedAt: new Date(),
+                closedAt: entry.continueOnNextSync ? null : new Date(),
                 evidenceRef,
                 validFrom: entry.validFrom ? new Date(entry.validFrom) : null,
                 validTo: entry.validTo ? new Date(entry.validTo) : null,
@@ -159,6 +242,12 @@ export async function migrateAcademicOwnership(input: unknown, apply = false) {
           if (!document || String(document.ra) !== entry.ra)
             throw new Error(
               'Document missing or RA differs from reviewed evidence'
+            );
+          if (entry.continueOnNextSync)
+            validateContinuationKey(
+              record.collection,
+              record.recordKey!,
+              document
             );
           const alreadyAssigned =
             binding &&
@@ -182,7 +271,9 @@ export async function migrateAcademicOwnership(input: unknown, apply = false) {
                   ownershipStatus: 'confirmed',
                   sourceOperationId: evidenceRef,
                   ownershipEvidenceRef: entry.evidenceRef,
-                  recordKey: `legacy:${record.id}`,
+                  recordKey: entry.continueOnNextSync
+                    ? record.recordKey
+                    : `legacy:${record.id}`,
                   active: false,
                 },
               },
@@ -256,7 +347,11 @@ export async function migrateAcademicOwnership(input: unknown, apply = false) {
             });
           }
         }
-        if (apply) await user.save({ session });
+        if (apply) {
+          // Serialize review with sync even when the account already has an identity.
+          user.increment();
+          await user.save({ session });
+        }
       }
       // Dry run makes no writes, including identities or bindings.
     });
