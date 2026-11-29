@@ -4,8 +4,10 @@ import type {
   MatriculaStudent,
   UpdatedStudent,
 } from '@next/connectors/schemas/next-api';
-import type { Student } from './ufabc-parser';
+
 import { logger } from '@/utils/logger';
+
+import type { Student } from './ufabc-parser';
 
 export type { Component, MatriculaStudent, UpdatedStudent };
 export type { Student } from './ufabc-parser';
@@ -116,7 +118,9 @@ export type TeacherReview = {
   specific: TeacherDetailedReview[];
 };
 
-const nextApiConnector = new NextApiConnector({ baseURL: __NEXT_API_BASE_URL__ });
+const nextApiConnector = new NextApiConnector({
+  baseURL: __NEXT_API_BASE_URL__,
+});
 
 type SyncHistory = {
   sessionId: string;
@@ -132,7 +136,7 @@ export async function syncHistoryV2(data: SyncHistory) {
       ra: Number.parseInt(data.ra),
     },
     data.sessionId,
-    data.viewState,
+    data.viewState
   );
 }
 
@@ -143,7 +147,7 @@ export async function sendResults(results: {
   if (!results.sessionToken || !results.sessKey) {
     logger.warn(
       results,
-      '[sendResults] Token de sessão ou sessKey inválido(s), abortando envio.',
+      '[sendResults] Token de sessão ou sessKey inválido(s), abortando envio.'
     );
     return;
   }
@@ -151,7 +155,7 @@ export async function sendResults(results: {
   try {
     return await nextApiConnector.sendResults(
       results.sessionToken,
-      results.sessKey,
+      results.sessKey
     );
   } catch (error) {
     logger.error({ error }, '[sendResults] Erro ao enviar dados');
@@ -160,13 +164,13 @@ export async function sendResults(results: {
 
 export async function getSubjectReviews(subjectId: string) {
   return (await nextApiConnector.getSubjectReviews(
-    subjectId,
+    subjectId
   )) as unknown as SubjectReview;
 }
 
 export async function getTeacherReviews(teacherId: string) {
   return (await nextApiConnector.getTeacherReviews(
-    teacherId,
+    teacherId
   )) as unknown as TeacherReview;
 }
 
@@ -183,7 +187,8 @@ export async function getKicksInfo(kickId: string, studentId?: number) {
 export type KicksInfo = {
   studentId: number;
   cr: number | '-';
-  cp: number;
+  cp: number | null;
+  ca: number | null;
   ik: string;
   reserva: boolean;
   curso: string;
@@ -202,7 +207,7 @@ type SyncMatriculaStudentParams = {
 
 export async function syncMatriculaStudent(
   sessionId: string,
-  { studentId, login, graduationId }: SyncMatriculaStudentParams,
+  { studentId, login, graduationId }: SyncMatriculaStudentParams
 ) {
   await nextApiConnector.syncMatriculaStudent(sessionId, {
     studentId: studentId ?? undefined,
@@ -231,6 +236,6 @@ export async function updateStudent({
       studentId: studentId ?? undefined,
       graduationId: graduationId ?? undefined,
     },
-    sessionId,
+    sessionId
   );
 }

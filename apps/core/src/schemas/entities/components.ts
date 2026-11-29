@@ -1,6 +1,5 @@
-import type { FastifyZodOpenApiSchema } from 'fastify-zod-openapi';
-
 import { currentQuad } from '@next/utils';
+import type { FastifyZodOpenApiSchema } from 'fastify-zod-openapi';
 import { z } from 'zod';
 import 'zod-openapi/extend';
 
@@ -45,7 +44,7 @@ export const listKickedSchema = {
     componentId: z.coerce.number().int(),
   }),
   querystring: z.object({
-    sort: z.enum(['reserva', 'turno', 'ik', 'cp', 'cr']).optional(),
+    sort: z.enum(['reserva', 'turno', 'cp', 'ca']).optional(),
     season: z
       .string()
       .refine((val) => {
@@ -70,4 +69,3 @@ export const listKickedSchema = {
     },
   },
 } satisfies FastifyZodOpenApiSchema;
-

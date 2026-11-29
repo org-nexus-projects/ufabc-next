@@ -1,7 +1,6 @@
+import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZodOpenApi } from 'fastify-zod-openapi';
 import type { QueryFilter as FilterQuery } from 'mongoose';
-
-import { currentQuad } from '@next/utils';
 
 import { CommentModel } from '@/models/Comment.js';
 import { type Component, ComponentModel } from '@/models/Component.js';
@@ -143,7 +142,7 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
             disciplina: 1,
             obrigatorias: 1,
             turma: 1,
-            requisicoes: { $size: { $ifNull: [dataKey, []] } },
+            matriculados: { $size: { $ifNull: [dataKey, []] } },
           },
         },
         { $match: { vagas: { $gt: 0 } } },
@@ -154,10 +153,10 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
             codigo: 1,
             disciplina: 1,
             obrigatorias: 1,
-            requisicoes: 1,
             turma: 1,
-            deficit: { $subtract: ['$requisicoes', '$vagas'] },
-            ratio: { $divide: ['$requisicoes', '$vagas'] },
+            requisicoes: '$matriculados',
+            deficit: { $subtract: ['$matriculados', '$vagas'] },
+            ratio: { $divide: ['$matriculados', '$vagas'] },
           },
         },
       ];

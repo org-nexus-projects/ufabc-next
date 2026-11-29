@@ -202,8 +202,10 @@ function parseCategory(category: HistoryComponent['categoria'] | null) {
   }
 }
 
+const APPROVED_CONCEPTS: string[] = ['A', 'B', 'C', 'D'];
+
 const isAprovado = (letter: HistoryComponent['conceito']) =>
-  !['F', '0', 'O', 'I'].includes(letter);
+  APPROVED_CONCEPTS.includes(letter);
 
 // one-dumb-liner
 const isNumber = (a: string) => typeof a === 'number';
