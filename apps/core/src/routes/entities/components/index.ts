@@ -12,6 +12,7 @@ import {
   listKickedSchema,
   type NonPaginatedComponents,
 } from '@/schemas/entities/components.js';
+import { dedupeByStudent, rankKicks } from '@/utils/kicks-ranking.js';
 
 const validateStudent: preHandlerAsyncHookHandler = async (request, reply) => {
   const { studentId, season } = request.query as {
@@ -99,19 +100,6 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
         return reply.badRequest('Component not found');
       }
 
-      // if a sort param has not been passed uses ideal_quad
-      const kicks = request.query.sort
-        ? [request.query.sort]
-        : kickRule(component.ideal_quad, request.query.season);
-
-      const kicksOrder = kicks.map((kick) =>
-        kick === 'turno'
-          ? component.turno === 'diurno'
-            ? 'asc'
-            : 'desc'
-          : 'desc'
-      );
-
       const isAfterKick = component.after_kick
         ? component.after_kick.length > 0
         : false;
@@ -186,8 +174,9 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
         const kickedInfo = kicksMap.get(student.aluno_id);
         const graduationToStudent = {
           studentId: student.aluno_id,
-          cr: '-',
-          cp: student.cursos.cp,
+          cr: student.cursos.cr ?? '-',
+          cp: student.cursos.cp ?? null,
+          ca: student.cursos.ca ?? null,
           ik: reserva ? student.cursos.ind_afinidade : 0,
           reserva,
           turno: student.cursos.turno,
@@ -198,19 +187,23 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
         return graduationToStudent;
       });
 
-      const sortedStudents = LodashOrderBy(
-        studentsWithGraduation,
-        kicks,
-        kicksOrder
-      );
+      // Ordem de classificação (arts. 10-12): ver rankKicks.
+      const sortKey = request.query.sort;
+      const sortedStudents = sortKey
+        ? LodashOrderBy(
+            studentsWithGraduation,
+            [sortKey],
+            [
+              sortKey === 'turno' && component.turno === 'diurno'
+                ? 'asc'
+                : 'desc',
+            ]
+          )
+        : rankKicks(studentsWithGraduation, component.turno);
 
-      const uniqueStudents = Array.from(
-        new Map(
-          sortedStudents.map((student) => [student.studentId, student])
-        ).values()
-      );
-
-      return uniqueStudents;
+      // Um aluno pode aparecer uma vez por vínculo (curso). A lista está
+      // ordenada, então o primeiro é o vínculo que efetivamente ocupa a vaga.
+      return dedupeByStudent(sortedStudents);
     }
   );
 
@@ -296,33 +289,6 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
     }
   );
 };
-
-function kickRule(idealQuad: boolean, season: string) {
-  let coeffRule = null;
-  if (
-    season === '2020:2' ||
-    season === '2020:3' ||
-    season === '2021:1' ||
-    season === '2021:2' ||
-    season === '2021:3' ||
-    season === '2022:1' ||
-    season === '2022:2' ||
-    season === '2022:3' ||
-    season === '2023:1' ||
-    season === '2023:2' ||
-    season === '2023:3' ||
-    season === '2024:1' ||
-    season === '2024:2' ||
-    season === '2024:3' ||
-    season === '2025:1'
-  ) {
-    coeffRule = ['cp', 'cr'];
-  } else {
-    coeffRule = idealQuad ? ['cr', 'cp'] : ['cp', 'cr'];
-  }
-
-  return ['reserva', 'turno', 'ik'].concat(coeffRule);
-}
 
 function resolveEnrolled(component: Component, isAfterKick: boolean) {
   const {

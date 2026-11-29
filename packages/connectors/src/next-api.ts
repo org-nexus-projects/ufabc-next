@@ -205,7 +205,12 @@ export class NextApiConnector extends BaseRequester {
 
    async getComponentKicks(
     componentId: string,
-    params?: { sort?: string; season?: string; studentId?: number }
+    params?: {
+      /** Ordem de classificação (arts. 10-12 da Res. ConsEPE 260/2023). */
+      sort?: 'reserva' | 'turno' | 'cp' | 'ca';
+      season?: string;
+      studentId?: number;
+    }
   ) {
     return await this.request(`/entities/components/${componentId}/kicks`, {
       query: params,

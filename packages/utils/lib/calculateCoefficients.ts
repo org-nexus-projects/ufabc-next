@@ -202,8 +202,12 @@ function parseCategory(category: HistoryComponent['categoria'] | null) {
   }
 }
 
+// Only A-D count as earned credits. '-' (in progress), 'E', 'I' and the
+// failure concepts must not inflate CP or the approval rate.
+const APPROVED_CONCEPTS: string[] = ['A', 'B', 'C', 'D'];
+
 const isAprovado = (letter: HistoryComponent['conceito']) =>
-  !['F', '0', 'O', 'I'].includes(letter);
+  APPROVED_CONCEPTS.includes(letter);
 
 // one-dumb-liner
 const isNumber = (a: string) => typeof a === 'number';
