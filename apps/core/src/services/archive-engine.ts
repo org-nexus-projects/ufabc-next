@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Transform } from 'node:stream';
+import type { Readable } from 'node:stream';
 
 import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
@@ -12,6 +13,7 @@ import {
   PDF_VALIDATION_CONCURRENCY,
 } from '@/constants.js';
 import {
+  ArchiveFileTooLarge,
   ArchiveParseFailed,
   ArchiveStorageUnavailable,
 } from '@/errors/custom-errors.js';
@@ -20,7 +22,6 @@ import { findTeacher } from '@/models/Teacher.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
 import { logger as baseLogger } from '@/utils/logger.js';
-import { readStreamWithLimit } from '@/utils/read-stream-with-limit.js';
 
 export type MoodleSession = {
   sessionId: string;
@@ -584,7 +585,7 @@ export class ArchiveEngine {
     );
 
     if (download.contentLength === undefined) {
-      const buffer = await readStreamWithLimit(
+      const buffer = await this.readStreamWithLimit(
         download.stream,
         MAX_BUFFERED_PDF_BYTES
       );
@@ -629,6 +630,38 @@ export class ArchiveEngine {
       pdfName: sanitizedFilename,
       s3Key,
     };
+  }
+
+  private async readStreamWithLimit(
+    stream: Readable,
+    maxBytes: number
+  ): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+
+    try {
+      for await (const chunk of stream) {
+        const bufferChunk = Buffer.isBuffer(chunk)
+          ? chunk
+          : Buffer.from(chunk as Uint8Array);
+
+        totalBytes += bufferChunk.byteLength;
+
+        if (totalBytes > maxBytes) {
+          this.logger.warn(
+            { maxBytes, totalBytes },
+            'Archive exceeds the buffer limit'
+          );
+          throw new ArchiveFileTooLarge(maxBytes);
+        }
+
+        chunks.push(bufferChunk);
+      }
+    } finally {
+      stream.destroy();
+    }
+
+    return Buffer.concat(chunks);
   }
 
   private extractFilenameFromUrl(url: URL): string {
