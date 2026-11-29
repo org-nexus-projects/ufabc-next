@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { createHash, type Hash } from 'node:crypto';
+import { Readable } from 'node:stream';
 
 import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
@@ -6,12 +7,19 @@ import { load } from 'cheerio';
 import { MoodleConnector } from '@/connectors/moodle.js';
 import type { S3Connector } from '@/connectors/s3-connector.js';
 import {
+  ARCHIVE_RECHECK_TTL_MS,
   DISCIPLINE_CODE_PATTERN,
+  MAX_ARCHIVE_BYTES,
   PDF_VALIDATION_CONCURRENCY,
 } from '@/constants.js';
-import { ArchiveParseFailed } from '@/errors/custom-errors.js';
+import {
+  ArchiveFileTooLarge,
+  ArchiveParseFailed,
+  ArchiveStorageUnavailable,
+} from '@/errors/custom-errors.js';
 import type { ComponentDocument } from '@/models/Component.js';
 import { findTeacher } from '@/models/Teacher.js';
+import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
 import { logger as baseLogger } from '@/utils/logger.js';
@@ -47,6 +55,7 @@ export class ArchiveEngine {
   private readonly logger;
   private readonly moodleConnector;
   private readonly componentsRepository: ComponentsRepository;
+  private readonly archivesRepository: ComponentArchivesRepository;
   private readonly session?: MoodleSession;
   private readonly s3Connector?: S3Connector;
 
@@ -62,6 +71,9 @@ export class ArchiveEngine {
     this.logger = baseLogger.child({ globalTraceId });
     this.moodleConnector = new MoodleConnector({ globalTraceId });
     this.componentsRepository = new ComponentsRepository({ globalTraceId });
+    this.archivesRepository = new ComponentArchivesRepository({
+      globalTraceId,
+    });
     this.session = session;
     this.s3Connector = s3Connector;
   }
@@ -464,12 +476,16 @@ export class ArchiveEngine {
     return uniqueNames;
   }
 
-  async extractFiles(viewurl: string, componentId: number) {
+  async extractFiles(
+    viewurl: string,
+    moodleCourseId: number,
+    componentId: string
+  ) {
     const url = new URL(viewurl);
     const page = await this.moodleConnector.getComponentContentsPage(
       this.session?.sessionId ?? '',
       url.pathname,
-      componentId.toString()
+      moodleCourseId.toString()
     );
 
     const $ = load(page);
@@ -514,14 +530,40 @@ export class ArchiveEngine {
       }
     });
 
-    const validatedLinks: Array<{ name: string; url: string }> = [];
+    const checkedAfter = new Date(Date.now() - ARCHIVE_RECHECK_TTL_MS);
+    const freshSourceUrls = await this.archivesRepository.findFreshSourceUrls(
+      componentId,
+      checkedAfter
+    );
+    const freshLinks = new Set(freshSourceUrls);
+
+    const validatedLinks: Array<{
+      isFresh: boolean;
+      name: string;
+      sourceUrl: string;
+      url?: string;
+    }> = [];
+    const linksToValidate: Array<{ href: string; name: string }> = [];
+
+    for (const candidate of potentialLinks) {
+      if (freshLinks.has(candidate.href)) {
+        validatedLinks.push({
+          isFresh: true,
+          name: candidate.name,
+          sourceUrl: candidate.href,
+        });
+        continue;
+      }
+
+      linksToValidate.push(candidate);
+    }
 
     for (
       let start = 0;
-      start < potentialLinks.length;
+      start < linksToValidate.length;
       start += PDF_VALIDATION_CONCURRENCY
     ) {
-      const batch = potentialLinks.slice(
+      const batch = linksToValidate.slice(
         start,
         start + PDF_VALIDATION_CONCURRENCY
       );
@@ -537,7 +579,7 @@ export class ArchiveEngine {
           if (!isPdf || finalUrl === undefined || finalUrl === '') {
             return null;
           }
-          return { name, url: finalUrl };
+          return { isFresh: false, name, sourceUrl: href, url: finalUrl };
         })
       );
 
@@ -560,27 +602,69 @@ export class ArchiveEngine {
       return null;
     }
 
+    const s3Connector = this.s3Connector;
+
+    if (!s3Connector) {
+      throw new ArchiveStorageUnavailable();
+    }
+
     const url = new URL(rawUrl);
-    const buffer = await this.moodleConnector.downloadFile(
+    const filename = this.extractFilenameFromUrl(url);
+    const sanitizedFilename = ArchiveEngine.sanitizeFilename(filename);
+    const s3Key = `/archives/${componentId}/${sanitizedFilename}`;
+
+    const download = await this.moodleConnector.downloadFileStream(
       url.href,
       this.session.sessionId,
       this.session.sessKey
     );
 
-    const filename = this.extractFilenameFromUrl(url);
-    const sanitizedFilename = ArchiveEngine.sanitizeFilename(filename);
-    const s3Key = `/archives/${componentId}/${sanitizedFilename}`;
-    const checksum = createHash('sha256')
-      .update(Buffer.from(buffer))
-      .digest('hex');
+    const hash = createHash('sha256');
+    const hashingStream = Readable.from(
+      this.hashChunks(download.stream, hash, componentId, s3Key)
+    );
 
-    await this.s3Connector?.upload(bucket, s3Key, Buffer.from(buffer));
+    try {
+      await s3Connector.upload(
+        bucket,
+        s3Key,
+        hashingStream,
+        download.contentLength
+      );
+    } catch (error) {
+      hashingStream.destroy();
+      throw error;
+    }
 
     return {
-      checksum,
+      checksum: hash.digest('hex'),
       pdfName: sanitizedFilename,
       s3Key,
     };
+  }
+
+  private async *hashChunks(
+    source: AsyncIterable<Buffer>,
+    hash: Hash,
+    componentId: string,
+    s3Key: string
+  ) {
+    let totalBytes = 0;
+
+    for await (const chunk of source) {
+      totalBytes += chunk.byteLength;
+
+      if (totalBytes > MAX_ARCHIVE_BYTES) {
+        this.logger.warn(
+          { componentId, maxBytes: MAX_ARCHIVE_BYTES, s3Key, totalBytes },
+          'Archive exceeds the size limit'
+        );
+        throw new ArchiveFileTooLarge(MAX_ARCHIVE_BYTES);
+      }
+
+      hash.update(chunk);
+      yield chunk;
+    }
   }
 
   private extractFilenameFromUrl(url: URL): string {

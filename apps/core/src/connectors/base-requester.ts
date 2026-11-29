@@ -1,12 +1,18 @@
-import { type FetchOptions, type FetchRequest, ofetch } from 'ofetch';
+import { sanitizeHeaders } from '@next/logger/sanitize';
+import {
+  type FetchOptions,
+  type FetchRequest,
+  type FetchResponse,
+  type MappedResponseType,
+  ofetch,
+  type ResponseType,
+} from 'ofetch';
 
 import {
   MAX_LOG_SIZE,
   TRACING_DIRECTION,
   TRACING_MESSAGES,
 } from '@/constants.js';
-import { sanitizeHeaders } from '@next/logger/sanitize';
-
 import { getClassLogger, getGlobalTraceId } from '@/utils/logger.js';
 
 export class BaseRequester {
@@ -176,10 +182,10 @@ export class BaseRequester {
     };
   }
 
-  protected async requestRaw(
+  protected async requestRaw<R extends ResponseType = 'json'>(
     url: FetchRequest,
-    options?: FetchOptions
-  ): Promise<Response> {
+    options?: FetchOptions<R>
+  ): Promise<FetchResponse<MappedResponseType<R, unknown>>> {
     const traceId = this.getTraceId();
     const logger = this.getLogger();
     const requestPath = this.getRequestPath(url);
@@ -202,7 +208,7 @@ export class BaseRequester {
     );
 
     try {
-      const response = await ofetch.raw(url, {
+      const response = await ofetch.raw<unknown, R>(url, {
         ...options,
         headers,
       });
