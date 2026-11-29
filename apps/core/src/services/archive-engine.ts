@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Transform } from 'node:stream';
+import type { Readable } from 'node:stream';
 
 import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
@@ -11,13 +12,16 @@ import {
   MAX_BUFFERED_PDF_BYTES,
   PDF_VALIDATION_CONCURRENCY,
 } from '@/constants.js';
-import { ArchiveParseFailed } from '@/errors/custom-errors.js';
+import {
+  ArchiveFileTooLarge,
+  ArchiveParseFailed,
+  ArchiveStorageUnavailable,
+} from '@/errors/custom-errors.js';
 import type { ComponentDocument } from '@/models/Component.js';
 import { findTeacher } from '@/models/Teacher.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
 import { logger as baseLogger } from '@/utils/logger.js';
-import { readStreamWithLimit } from '@/utils/read-stream-with-limit.js';
 
 export type MoodleSession = {
   sessionId: string;
@@ -563,17 +567,13 @@ export class ArchiveEngine {
       return null;
     }
 
-    if (!this.s3Connector) {
-      this.logger.warn(
-        { componentId, rawUrl },
-        'No S3 connector available, skipping PDF download'
-      );
-      return null;
+    const s3Connector = this.s3Connector;
+
+    if (!s3Connector) {
+      throw new ArchiveStorageUnavailable();
     }
 
     const url = new URL(rawUrl);
-
-    // Extract filename from URL pathname and decode it
     const filename = this.extractFilenameFromUrl(url);
     const sanitizedFilename = ArchiveEngine.sanitizeFilename(filename);
     const s3Key = `/archives/${componentId}/${sanitizedFilename}`;
@@ -587,12 +587,12 @@ export class ArchiveEngine {
     // S3 needs the size up front for a streamed body. Without a trustworthy
     // Content-Length the PDF is buffered (with a cap) instead.
     if (download.contentLength === undefined) {
-      const buffer = await readStreamWithLimit(
+      const buffer = await ArchiveEngine.readStreamWithLimit(
         download.stream,
         MAX_BUFFERED_PDF_BYTES
       );
 
-      await this.s3Connector.upload(bucket, s3Key, buffer, buffer.byteLength);
+      await s3Connector.upload(bucket, s3Key, buffer, buffer.byteLength);
 
       return {
         checksum: createHash('sha256').update(buffer).digest('hex'),
@@ -615,7 +615,7 @@ export class ArchiveEngine {
     download.stream.pipe(hashingStream);
 
     try {
-      await this.s3Connector.upload(
+      await s3Connector.upload(
         bucket,
         s3Key,
         hashingStream,
@@ -632,6 +632,38 @@ export class ArchiveEngine {
       pdfName: sanitizedFilename,
       s3Key,
     };
+  }
+
+  /**
+   * Collects a stream into a buffer, aborting as soon as the limit is crossed
+   * so a large response cannot grow the process heap without bound.
+   */
+  private static async readStreamWithLimit(
+    stream: Readable,
+    maxBytes: number
+  ): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+
+    try {
+      for await (const chunk of stream) {
+        const bufferChunk = Buffer.isBuffer(chunk)
+          ? chunk
+          : Buffer.from(chunk as Uint8Array);
+
+        totalBytes += bufferChunk.byteLength;
+
+        if (totalBytes > maxBytes) {
+          throw new ArchiveFileTooLarge(maxBytes);
+        }
+
+        chunks.push(bufferChunk);
+      }
+    } finally {
+      stream.destroy();
+    }
+
+    return Buffer.concat(chunks);
   }
 
   private extractFilenameFromUrl(url: URL): string {

@@ -1,6 +1,8 @@
 import { Readable } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { ArchiveDownloadFailed } from '@/errors/custom-errors.js';
+
 import { BaseRequester } from './base-requester.js';
 
 type MoodleResponse = {
@@ -196,18 +198,43 @@ export class MoodleConnector extends BaseRequester {
       headers,
       responseType: 'stream',
       timeout: 60_000,
+    }).catch(() => {
+      // ofetch throws on non-2xx responses; the base requester already logged it.
+      throw new ArchiveDownloadFailed();
     });
 
-    if (!(response.ok && response._data)) {
-      throw new Error(
-        `Failed to download ${url}: ${response.status} ${response.statusText}`
-      );
+    if (!response._data) {
+      throw new ArchiveDownloadFailed();
     }
 
     return {
-      contentLength: readContentLength(response.headers),
+      contentLength: this.readContentLength(response.headers),
       stream: Readable.from(response._data),
     };
+  }
+
+  /**
+   * Only trusts the header when the body was not decoded by fetch. A compressed
+   * response reports the compressed size, which would corrupt a streamed upload.
+   */
+  private readContentLength(headers: Headers): number | undefined {
+    const contentEncoding = headers.get('content-encoding');
+    const isIdentityEncoding =
+      contentEncoding === null ||
+      contentEncoding === '' ||
+      contentEncoding.toLowerCase() === 'identity';
+
+    if (!isIdentityEncoding) {
+      return undefined;
+    }
+
+    const contentLength = Number(headers.get('content-length'));
+
+    if (!Number.isFinite(contentLength) || contentLength <= 0) {
+      return undefined;
+    }
+
+    return contentLength;
   }
 
   private async rateLimit(): Promise<void> {
@@ -290,28 +317,4 @@ export class MoodleConnector extends BaseRequester {
       }
     }
   }
-}
-
-/**
- * Only trusts the header when the body was not decoded by fetch. A compressed
- * response reports the compressed size, which would corrupt a streamed upload.
- */
-function readContentLength(headers: Headers): number | undefined {
-  const contentEncoding = headers.get('content-encoding');
-  const isIdentityEncoding =
-    contentEncoding === null ||
-    contentEncoding === '' ||
-    contentEncoding.toLowerCase() === 'identity';
-
-  if (!isIdentityEncoding) {
-    return undefined;
-  }
-
-  const contentLength = Number(headers.get('content-length'));
-
-  if (!Number.isFinite(contentLength) || contentLength <= 0) {
-    return undefined;
-  }
-
-  return contentLength;
 }

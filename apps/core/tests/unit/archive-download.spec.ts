@@ -3,6 +3,10 @@ import { Readable } from 'node:stream';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  ArchiveFileTooLarge,
+  ArchiveStorageUnavailable,
+} from '../../src/errors/custom-errors.js';
 import { ArchiveEngine } from '../../src/services/archive-engine.js';
 
 const mocks = vi.hoisted(() => ({
@@ -129,6 +133,36 @@ describe('ArchiveEngine.downloadAndUpload', () => {
       buildEngine().downloadAndUpload(PDF_URL, 'component-id', 'bucket')
     ).rejects.toThrow(/Failed to download/);
     expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it('fails with a domain error when the buffered PDF exceeds the cap', async () => {
+    fakeUpload();
+    mocks.downloadFileStream.mockResolvedValue({
+      contentLength: undefined,
+      stream: Readable.from(
+        (function* generateLargeChunks() {
+          for (let index = 0; index < 3; index += 1) {
+            yield Buffer.alloc(8 * 1024 * 1024, 'a');
+          }
+        })()
+      ),
+    });
+
+    await expect(
+      buildEngine().downloadAndUpload(PDF_URL, 'component-id', 'bucket')
+    ).rejects.toBeInstanceOf(ArchiveFileTooLarge);
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it('fails with a domain error when storage is not configured', async () => {
+    const engine = new ArchiveEngine({
+      session: { sessKey: 'sess-key', sessionId: 'session-id' },
+    });
+
+    await expect(
+      engine.downloadAndUpload(PDF_URL, 'component-id', 'bucket')
+    ).rejects.toBeInstanceOf(ArchiveStorageUnavailable);
+    expect(mocks.downloadFileStream).not.toHaveBeenCalled();
   });
 
   it('returns null without a Moodle session', async () => {
