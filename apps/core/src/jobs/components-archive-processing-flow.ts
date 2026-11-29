@@ -54,7 +54,11 @@ export const componentsArchivesProcessingJob = defineJob(
 
     const componentId = matchedComponent._id.toString();
 
-    const files = await engine.extractFiles(component.viewurl, component.id);
+    const files = await engine.extractFiles(
+      component.viewurl,
+      component.id,
+      componentId
+    );
 
     if (files.length === 0) {
       return {
@@ -64,14 +68,25 @@ export const componentsArchivesProcessingJob = defineJob(
       };
     }
 
+    const pendingFiles = files.filter((file) => !file.isFresh);
+
+    if (pendingFiles.length === 0) {
+      return {
+        componentId,
+        message: 'All archives are up to date',
+        success: true,
+      };
+    }
+
     await manager.dispatchFlow({
-      children: files.map((file) => ({
+      children: pendingFiles.map((file) => ({
         data: {
           component: component.fullname,
           componentId,
           globalTraceId,
           rawUrl: file.url,
           session,
+          sourceUrl: file.sourceUrl,
         },
         name: JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_PDF,
         queueName: JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_PDF,
@@ -104,11 +119,12 @@ export const pdfDownloadJob = defineJob(
           sessionId: z.string(),
         })
         .optional(),
+      sourceUrl: z.string().url().optional(),
     })
   )
   .concurrency(3)
   .handler(async ({ job, app }) => {
-    const { rawUrl, componentId, globalTraceId, session } = job.data;
+    const { rawUrl, componentId, globalTraceId, session, sourceUrl } = job.data;
 
     const archivesService = new ComponentArchivesService({
       globalTraceId,
@@ -120,6 +136,7 @@ export const pdfDownloadJob = defineJob(
       bucket: app.config.AWS_BUCKET,
       componentId,
       rawUrl,
+      sourceUrl,
     });
   });
 
