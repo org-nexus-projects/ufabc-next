@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, type Hash } from 'node:crypto';
 import { Readable } from 'node:stream';
 
 import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
@@ -620,28 +620,9 @@ export class ArchiveEngine {
     );
 
     const hash = createHash('sha256');
-    const logger = this.logger;
-
-    async function* hashChunks(source: AsyncIterable<Buffer>) {
-      let totalBytes = 0;
-
-      for await (const chunk of source) {
-        totalBytes += chunk.byteLength;
-
-        if (totalBytes > MAX_ARCHIVE_BYTES) {
-          logger.warn(
-            { componentId, maxBytes: MAX_ARCHIVE_BYTES, s3Key, totalBytes },
-            'Archive exceeds the size limit'
-          );
-          throw new ArchiveFileTooLarge(MAX_ARCHIVE_BYTES);
-        }
-
-        hash.update(chunk);
-        yield chunk;
-      }
-    }
-
-    const hashingStream = Readable.from(hashChunks(download.stream));
+    const hashingStream = Readable.from(
+      this.hashChunks(download.stream, hash, componentId, s3Key)
+    );
 
     try {
       await s3Connector.upload(
@@ -660,6 +641,30 @@ export class ArchiveEngine {
       pdfName: sanitizedFilename,
       s3Key,
     };
+  }
+
+  private async *hashChunks(
+    source: AsyncIterable<Buffer>,
+    hash: Hash,
+    componentId: string,
+    s3Key: string
+  ) {
+    let totalBytes = 0;
+
+    for await (const chunk of source) {
+      totalBytes += chunk.byteLength;
+
+      if (totalBytes > MAX_ARCHIVE_BYTES) {
+        this.logger.warn(
+          { componentId, maxBytes: MAX_ARCHIVE_BYTES, s3Key, totalBytes },
+          'Archive exceeds the size limit'
+        );
+        throw new ArchiveFileTooLarge(MAX_ARCHIVE_BYTES);
+      }
+
+      hash.update(chunk);
+      yield chunk;
+    }
   }
 
   private extractFilenameFromUrl(url: URL): string {
