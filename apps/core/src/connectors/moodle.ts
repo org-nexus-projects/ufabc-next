@@ -56,8 +56,6 @@ export type MoodleFileDownload = {
 export class MoodleConnector extends BaseRequester {
   private lastRequestTime = 0;
   private readonly minRequestInterval = 300;
-  // Serializes the gate so concurrent callers wait their turn instead of all
-  // sleeping the same delay and then firing together.
   private rateLimitQueue: Promise<void> = Promise.resolve();
 
   // singleton constructor: returns the cached instance instead of constructing a new one
@@ -199,7 +197,6 @@ export class MoodleConnector extends BaseRequester {
       responseType: 'stream',
       timeout: 60_000,
     }).catch(() => {
-      // ofetch throws on non-2xx responses; the base requester already logged it.
       throw new ArchiveDownloadFailed();
     });
 
@@ -213,10 +210,6 @@ export class MoodleConnector extends BaseRequester {
     };
   }
 
-  /**
-   * Only trusts the header when the body was not decoded by fetch. A compressed
-   * response reports the compressed size, which would corrupt a streamed upload.
-   */
   private readContentLength(headers: Headers): number | undefined {
     const contentEncoding = headers.get('content-encoding');
     const isIdentityEncoding =

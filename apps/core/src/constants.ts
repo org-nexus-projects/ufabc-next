@@ -43,8 +43,6 @@ export const HTTP_REDIS_KEY_PREFIX = 'http';
 export const MAX_LOG_SIZE = 600 * 1024;
 export const ARCHIVE_RECHECK_TTL_MS = 6 * 60 * 60 * 1000;
 export const PDF_VALIDATION_CONCURRENCY = 5;
-// PDFs are streamed to S3. This cap only applies when the response has no
-// trustworthy Content-Length and the body has to be buffered instead.
 export const MAX_BUFFERED_PDF_BYTES = 20 * 1024 * 1024;
 
 export const BYTES_PER_MB = 1024 * 1024;

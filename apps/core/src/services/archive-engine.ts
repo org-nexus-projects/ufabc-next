@@ -584,8 +584,6 @@ export class ArchiveEngine {
       this.session.sessKey
     );
 
-    // S3 needs the size up front for a streamed body. Without a trustworthy
-    // Content-Length the PDF is buffered (with a cap) instead.
     if (download.contentLength === undefined) {
       const buffer = await ArchiveEngine.readStreamWithLimit(
         download.stream,
@@ -634,10 +632,6 @@ export class ArchiveEngine {
     };
   }
 
-  /**
-   * Collects a stream into a buffer, aborting as soon as the limit is crossed
-   * so a large response cannot grow the process heap without bound.
-   */
   private static async readStreamWithLimit(
     stream: Readable,
     maxBytes: number
