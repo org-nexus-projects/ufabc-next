@@ -68,7 +68,15 @@ export const componentsArchivesProcessingJob = defineJob(
       };
     }
 
-    const pendingFiles = files.filter((file) => !file.isFresh);
+    const pendingFiles: Array<{ sourceUrl: string; url: string }> = [];
+
+    for (const file of files) {
+      if (file.isFresh || file.url === undefined) {
+        continue;
+      }
+
+      pendingFiles.push({ sourceUrl: file.sourceUrl, url: file.url });
+    }
 
     if (pendingFiles.length === 0) {
       return {
@@ -119,7 +127,7 @@ export const pdfDownloadJob = defineJob(
           sessionId: z.string(),
         })
         .optional(),
-      sourceUrl: z.string().url().optional(),
+      sourceUrl: z.string().min(1).optional(),
     })
   )
   .concurrency(3)

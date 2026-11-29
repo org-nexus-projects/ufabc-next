@@ -479,7 +479,7 @@ export class ArchiveEngine {
   async extractFiles(
     viewurl: string,
     moodleCourseId: number,
-    componentId?: string
+    componentId: string
   ) {
     const url = new URL(viewurl);
     const page = await this.moodleConnector.getComponentContentsPage(
@@ -530,38 +530,27 @@ export class ArchiveEngine {
       }
     });
 
-    const freshLinks = new Map<string, string>();
-
-    if (componentId !== undefined) {
-      const freshArchives = await this.archivesRepository.findFreshForComponent(
-        componentId,
-        ARCHIVE_RECHECK_TTL_MS
-      );
-
-      for (const archive of freshArchives) {
-        if (archive.source_url !== undefined) {
-          freshLinks.set(archive.source_url, archive.original_url);
-        }
-      }
-    }
+    const checkedAfter = new Date(Date.now() - ARCHIVE_RECHECK_TTL_MS);
+    const freshSourceUrls = await this.archivesRepository.findFreshSourceUrls(
+      componentId,
+      checkedAfter
+    );
+    const freshLinks = new Set(freshSourceUrls);
 
     const validatedLinks: Array<{
       isFresh: boolean;
       name: string;
       sourceUrl: string;
-      url: string;
+      url?: string;
     }> = [];
     const linksToValidate: Array<{ href: string; name: string }> = [];
 
     for (const candidate of potentialLinks) {
-      const storedUrl = freshLinks.get(candidate.href);
-
-      if (storedUrl !== undefined) {
+      if (freshLinks.has(candidate.href)) {
         validatedLinks.push({
           isFresh: true,
           name: candidate.name,
           sourceUrl: candidate.href,
-          url: storedUrl,
         });
         continue;
       }

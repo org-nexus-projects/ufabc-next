@@ -1,5 +1,4 @@
-import type { Types } from 'mongoose';
-import type { UpdateQuery } from 'mongoose';
+import type { Types, UpdateQuery } from 'mongoose';
 
 import { ARCHIVE_MAX_FAILURE_EVENTS } from '@/constants.js';
 import { ComponentArchiveModel } from '@/models/ComponentArchive.js';
@@ -114,23 +113,31 @@ export class ComponentArchivesRepository extends BaseRepository {
     );
   }
 
-  async findFreshForComponent(componentId: string, ttlMs: number) {
-    const checkedAfter = new Date(Date.now() - ttlMs);
-
+  async findFreshSourceUrls(componentId: string, checkedAfter: Date) {
     this.logger.debug(
-      { componentId, checkedAfter },
+      { checkedAfter, componentId },
       'Finding archives checked recently'
     );
 
-    return await this.model
+    const archives = await this.model
       .find({
         component: componentId,
         last_checked_at: { $gte: checkedAfter },
-        source_url: { $exists: true, $ne: null },
+        source_url: { $ne: null },
         status: 'stored',
       })
-      .select({ original_url: 1, source_url: 1 })
-      .lean<Array<{ original_url: string; source_url?: string }>>();
+      .select({ source_url: 1 })
+      .lean<Array<{ source_url?: string }>>();
+
+    const sourceUrls: string[] = [];
+
+    for (const archive of archives) {
+      if (archive.source_url !== undefined) {
+        sourceUrls.push(archive.source_url);
+      }
+    }
+
+    return sourceUrls;
   }
 
   async countFailureEvents(archiveId: Types.ObjectId): Promise<number> {
