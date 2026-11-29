@@ -1,5 +1,4 @@
 import { Readable } from 'node:stream';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 import { ArchiveDownloadFailed } from '@/errors/custom-errors.js';
 
@@ -54,9 +53,6 @@ export type MoodleFileDownload = {
 };
 
 export class MoodleConnector extends BaseRequester {
-  private lastRequestTime = 0;
-  private readonly minRequestInterval = 300;
-  private rateLimitQueue: Promise<void> = Promise.resolve();
 
   // singleton constructor: returns the cached instance instead of constructing a new one
   constructor(options: MoodleConnectorOptions = {}) {
@@ -186,8 +182,6 @@ export class MoodleConnector extends BaseRequester {
     sessionId: string,
     sessKey: string
   ): Promise<MoodleFileDownload> {
-    await this.rateLimit();
-
     const headers = new Headers();
     headers.set('Cookie', `MoodleSession=${sessionId}`);
     headers.set('sesskey', sessKey);
@@ -230,25 +224,7 @@ export class MoodleConnector extends BaseRequester {
     return contentLength;
   }
 
-  private async rateLimit(): Promise<void> {
-    const waitForTurn = this.rateLimitQueue.then(async () => {
-      const timeSinceLastRequest = Date.now() - this.lastRequestTime;
-
-      if (timeSinceLastRequest < this.minRequestInterval) {
-        await sleep(this.minRequestInterval - timeSinceLastRequest);
-      }
-
-      this.lastRequestTime = Date.now();
-    });
-
-    this.rateLimitQueue = waitForTurn.catch(() => undefined);
-
-    await waitForTurn;
-  }
-
   async validatePdfLink(url: string, sessionId: string, sessionKey: string) {
-    await this.rateLimit();
-
     try {
       let finalUrl = url;
       let contentType: string | null = null;
