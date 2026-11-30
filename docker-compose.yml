@@ -1,6 +1,6 @@
 services:
   next-db:
-    image: mongo:latest
+    image: mongo:8.2
     container_name: next-db
     ports:
       - 27017:27017
@@ -35,7 +35,7 @@ services:
       - next-network
 
   localstack:
-    image: localstack/localstack:latest
+    image: localstack/localstack:4.14.0
     container_name: localstack
     ports:
       - '4567:4566' # LocalStack gateway
