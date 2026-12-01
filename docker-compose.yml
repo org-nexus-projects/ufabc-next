@@ -75,6 +75,7 @@ services:
       - REDIS_CONNECTION_URL=redis://default:qj6wGxXINcQyWXdN@next-redis:6379
       - LOCALSTACK_ENDPOINT=http://localstack:4566
       - UFABC_PARSER_URL=http://host.docker.internal:5001
+      - NEXT_JOBS_ENABLED=${NEXT_JOBS_ENABLED:-true}
     volumes:
       # Mount only src/ (and dist/ for logger) — NOT full package dirs, to avoid
       # overriding the image's node_modules/ symlinks with broken host symlinks
