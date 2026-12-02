@@ -84,6 +84,9 @@ Insira um e-mail autorizado (ex: next.dev@aluno.ufabc.edu.br) e clique em Entrar
 
 Nota de Autenticação: Para liberar outros e-mails locais, adicione-os na variável BACKOFFICE_EMAILS do .env (separados por vírgula). O e-mail também deve existir na coleção users do seu MongoDB local.
 
+Na primeira inicialização com um volume vazio, o MongoDB local cria um
+comentário fictício de Geometria Analítica, associado a um docente de exemplo.
+
 Inicie apenas a aplicação necessária:
 
 ```sh
