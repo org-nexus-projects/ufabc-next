@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/temp/campaign.css" />
     <script src="/temp/config.js"></script>
     <script type="module" src="/temp/campaign.js"></script>
+    <script type="module" src="/temp/carousel.js"></script>
   </head>
   <body>
     <noscript
@@ -338,7 +339,7 @@
             >
               <a
                 class="htf-btn"
-                href="#reserva"
+                href="#lista-de-espera"
                 style="
                   display: inline-flex;
                   align-items: center;
@@ -770,40 +771,40 @@
               modelagem boxy acompanha você da aula ao fim de semana.
             </p>
           </div>
-          <figure
-            style="margin: 0; display: flex; flex-direction: column; gap: 14px"
-          >
-            <div
-              style="
-                position: relative;
-                width: 100%;
-                aspect-ratio: 3 / 2;
-                border-radius: 10px;
-                overflow: hidden;
-                background: #e4e6ea;
-              "
-            >
-              <img
-                src="/temp/assets/f236a91b676040b85461d75f6e2fd8a4.jpg"
-                alt="Duas pessoas no campus vestindo a camiseta: uma de costas, mostrando a estampa, e outra de frente; nas mangas, a inscrição Limited Edition com a numeração"
-                width="1536"
-                height="1024"
-                loading="lazy"
-                style="
-                  position: absolute;
-                  inset: 0;
-                  width: 100%;
-                  height: 100%;
-                  object-fit: cover;
-                "
-              />
+          <figure class="htf-carousel" data-carousel aria-label="Fotos da camiseta" style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+            <div class="htf-carousel-frame" aria-live="off">
+              <div data-slide role="group" aria-roledescription="foto" aria-label="1 de 6">
+                <img src="/temp/assets/foto-1-original.webp" alt="Duas pessoas usando a camiseta na UFABC, mostrando as estampas das costas e da frente." width="4032" height="3024" loading="lazy" />
+              </div>
+              <div data-slide role="group" aria-roledescription="foto" aria-label="2 de 6" hidden>
+                <img src="/temp/assets/foto-2.webp" alt="Duas pessoas usando a camiseta enquanto jogam sinuca." width="5712" height="4284" loading="lazy" />
+              </div>
+              <div data-slide role="group" aria-roledescription="foto" aria-label="3 de 6" class="htf-carousel-grid" hidden>
+                <img src="/temp/assets/foto-4-grade1.webp" alt="Duas pessoas de mochila usando a camiseta no campus." width="3024" height="4032" loading="lazy" />
+                <img src="/temp/assets/foto-4-grade2.webp" alt="Detalhe de duas pessoas de mochila usando a camiseta no campus." width="4284" height="5712" loading="lazy" />
+              </div>
+              <div data-slide role="group" aria-roledescription="foto" aria-label="4 de 6" hidden>
+                <img src="/temp/assets/foto-5.webp" alt="Duas pessoas de mochila conversando em frente à UFABC." width="4032" height="3024" loading="lazy" />
+              </div>
+              <div data-slide role="group" aria-roledescription="foto" aria-label="5 de 6" hidden>
+                <img src="/temp/assets/foto-6.webp" alt="Detalhe da inscrição na manga da camiseta." width="5712" height="4284" loading="lazy" />
+              </div>
+              <div data-slide role="group" aria-roledescription="foto" aria-label="6 de 6" hidden>
+                <img src="/temp/assets/foto-7.webp" alt="Duas pessoas usando a camiseta sobem uma escada no campus." width="5712" height="4284" loading="lazy" />
+              </div>
+              <div class="htf-carousel-arrows" data-controls hidden>
+                <button class="htf-carousel-arrow" type="button" data-prev aria-label="Foto anterior"><span aria-hidden="true">‹</span></button>
+                <button class="htf-carousel-arrow" type="button" data-next aria-label="Próxima foto"><span aria-hidden="true">›</span></button>
+              </div>
             </div>
-            <figcaption
-              style="font-family: &#x27;Inter&#x27;, &#x27;DM Sans&#x27;, Arial, sans-serif; font-size: 13px; color: #4c5563"
-            >
-              Camisetas vistas de costas e de frente, em foto tirada na UF. Cada
-              manga leva o número da peça.
-            </figcaption>
+            <div class="htf-carousel-footer">
+              <figcaption>A camiseta Hack the Future no campus da UFABC.</figcaption>
+              <div class="htf-carousel-navigation" data-navigation hidden>
+                <span class="htf-carousel-position" data-position aria-live="polite" aria-atomic="true"></span>
+                <span class="htf-carousel-progress" aria-hidden="true"><span data-progress></span></span>
+                <button class="htf-carousel-toggle" type="button" data-toggle>Reproduzir fotos</button>
+              </div>
+            </div>
           </figure>
         </div>
       </section>
@@ -1163,7 +1164,7 @@
               </p>
               <a
                 class="htf-btn"
-                href="#reserva"
+                href="#lista-de-espera"
                 style="
                   align-self: flex-start;
                   display: inline-flex;
@@ -1426,14 +1427,15 @@
       </section>
 
       <section
-        id="reserva"
+        id="lista-de-espera"
         class="htf-light"
-        aria-labelledby="reserva-title"
+        aria-labelledby="lista-de-espera-title"
         style="
           background: #f6f7f9;
           padding: clamp(32px, 5vh, 56px) clamp(16px, 5vw, 80px);
         "
       >
+        <span id="reserva" aria-hidden="true"></span>
         <div
           class="htf-reserve-grid"
           style="
@@ -1661,7 +1663,7 @@
               >Lançamento em preparação
             </p>
             <h2
-              id="reserva-title"
+              id="lista-de-espera-title"
               style="
                 margin: 0;
                 font-size: clamp(32px, 3vw, 44px);
