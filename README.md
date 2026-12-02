@@ -86,6 +86,7 @@ Nota de Autenticação: Para liberar outros e-mails locais, adicione-os na vari�
 
 Na primeira inicialização com um volume vazio, o MongoDB local cria um
 comentário fictício de Geometria Analítica, associado a um docente de exemplo.
+Para encontrá-lo, pesquise por `docente de exemplo` na barra de busca.
 
 Inicie apenas a aplicação necessária:
 
