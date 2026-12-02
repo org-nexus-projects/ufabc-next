@@ -23,7 +23,6 @@ pnpm-debug.log*
 .env.*.local
 
 # IDE and Editor files
-.vscode
 .idea
 *.suo
 *.ntvs*

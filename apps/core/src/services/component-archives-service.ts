@@ -1,5 +1,5 @@
-import { ARCHIVE_RECHECK_TTL_MS } from '@/constants.js';
 import type { S3Connector } from '@/connectors/s3-connector.js';
+import { ARCHIVE_RECHECK_TTL_MS } from '@/constants.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 
 import { ArchiveEngine } from './archive-engine.js';
@@ -12,6 +12,7 @@ export type ProcessArchiveInput = {
   rawUrl: string;
   s3Connector?: S3Connector;
   session?: MoodleSession;
+  sourceUrl?: string;
 };
 
 export class ComponentArchivesService extends BaseService {
@@ -34,11 +35,13 @@ export class ComponentArchivesService extends BaseService {
   }
 
   async processArchive(input: ProcessArchiveInput) {
-    const { bucket, componentId, rawUrl } = input;
+    const { bucket, componentId, rawUrl, sourceUrl } = input;
 
     const archive = await this.repository.findOrCreateForProcessing(
       componentId,
-      rawUrl
+      rawUrl,
+      'moodle',
+      sourceUrl
     );
 
     const alreadyStored = archive.status === 'stored';

@@ -45,7 +45,7 @@ RUN --mount=type=cache,target=/workspace/node_modules/.cache \
 FROM builder as deployer
 WORKDIR /workspace
 RUN export NODE_ENV=prod
-RUN pnpm --filter ${APP_NAME} deploy --prod --ignore-scripts ./out
+RUN pnpm --config.inject-workspace-packages=true --filter "${APP_NAME}" deploy --prod --ignore-scripts ./out
 
 FROM runtime AS dev
 WORKDIR /workspace

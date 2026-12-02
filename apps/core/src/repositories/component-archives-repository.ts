@@ -1,4 +1,4 @@
-import type { Types } from 'mongoose';
+import type { Types, UpdateQuery } from 'mongoose';
 
 import { ARCHIVE_MAX_FAILURE_EVENTS } from '@/constants.js';
 import { ComponentArchiveModel } from '@/models/ComponentArchive.js';
@@ -84,26 +84,47 @@ export class ComponentArchivesRepository extends BaseRepository {
   async findOrCreateForProcessing(
     componentId: string,
     originalUrl: string,
-    source: 'moodle' | 'cmcc' = 'moodle'
+    source: 'moodle' | 'cmcc' = 'moodle',
+    sourceUrl?: string
   ) {
     this.logger.debug(
-      { componentId, originalUrl },
+      { componentId, originalUrl, sourceUrl },
       'Finding or creating archive'
     );
 
+    const update: UpdateQuery<ComponentArchive> = {
+      $setOnInsert: {
+        component: componentId,
+        original_url: originalUrl,
+        source,
+        status: 'created',
+        timeline: [{ status: 'created' }],
+      },
+    };
+
+    if (sourceUrl !== undefined) {
+      update.$set = { source_url: sourceUrl };
+    }
+
     return await this.model.findOneAndUpdate(
       { component: componentId, original_url: originalUrl },
-      {
-        $setOnInsert: {
-          component: componentId,
-          original_url: originalUrl,
-          source,
-          status: 'created',
-          timeline: [{ status: 'created' }],
-        },
-      },
+      update,
       { new: true, upsert: true }
     );
+  }
+
+  async findFreshSourceUrls(componentId: string, checkedAfter: Date) {
+    this.logger.debug(
+      { checkedAfter, componentId },
+      'Finding archives checked recently'
+    );
+
+    return await this.model.distinct('source_url', {
+      component: componentId,
+      last_checked_at: { $gte: checkedAfter },
+      source_url: { $ne: null },
+      status: 'stored',
+    });
   }
 
   async countFailureEvents(archiveId: Types.ObjectId): Promise<number> {

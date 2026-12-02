@@ -47,6 +47,7 @@ const componentArchiveSchema = new Schema(
       required: true,
       type: String,
     },
+    source_url: { type: String },
     status: {
       default: 'created',
       enum: COMPONENT_ARCHIVE_STATUS,
