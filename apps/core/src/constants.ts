@@ -41,8 +41,11 @@ export const REDIRECT_TARGETS = ['web', 'web-local'] as const;
 
 export const HTTP_REDIS_KEY_PREFIX = 'http';
 export const MAX_LOG_SIZE = 600 * 1024;
+export const ARCHIVE_RECHECK_TTL_MS = 6 * 60 * 60 * 1000;
+export const PDF_VALIDATION_CONCURRENCY = 2;
 
 export const BYTES_PER_MB = 1024 * 1024;
+export const MAX_ARCHIVE_BYTES = 200 * BYTES_PER_MB;
 export const NANOSECONDS_PER_MS = 1_000_000;
 export const SNAPSHOT_URL_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const TEACHER_CACHE_MAX_SIZE = 500;
@@ -85,7 +88,17 @@ export const PERMISSIONS = {
   ADMIN: 'admin',
   ANNOUNCEMENTS: 'announcements',
   ANNOUNCEMENTS_BCC: 'announcements-bcc',
+  ARCHIVES: 'archives',
 } as const;
+
+export const ARCHIVE_READERS = [PERMISSIONS.ADMIN, PERMISSIONS.ARCHIVES];
+
+export const ARCHIVE_DOWNLOAD_TTL_SECONDS = 300;
+
+export const SHIFT_BY_TURNO: Record<string, 'morning' | 'night'> = {
+  diurno: 'morning',
+  noturno: 'night',
+};
 
 export const UFABC_EMAIL_DOMAINS = ['aluno.ufabc.edu.br', 'ufabc.edu.br'];
 

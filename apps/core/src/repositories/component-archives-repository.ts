@@ -1,15 +1,30 @@
-import type { Types } from 'mongoose';
+import type { Types, UpdateQuery } from 'mongoose';
 
 import { ARCHIVE_MAX_FAILURE_EVENTS } from '@/constants.js';
 import { ComponentArchiveModel } from '@/models/ComponentArchive.js';
 import type { ComponentArchive } from '@/models/ComponentArchive.js';
+import type { ArchiveListQuery } from '@/schemas/v2/archives.js';
+import { escapeRegex } from '@/utils/escape-regex.js';
 
 import { BaseRepository } from './base-repository.js';
 import type { BaseRepositoryOptions } from './base-repository.js';
 
 export type LeanComponentArchive = ComponentArchive & {
   _id: Types.ObjectId;
-  createdAt?: Date;
+  createdAt: Date;
+};
+
+export type ArchiveComponentSummary = {
+  _id: Types.ObjectId;
+  codigo: string;
+  disciplina: string;
+  season: string;
+  turma: string;
+  turno: string;
+};
+
+export type LeanPopulatedArchive = Omit<LeanComponentArchive, 'component'> & {
+  component: ArchiveComponentSummary | null;
 };
 
 type FailureCountRow = {
@@ -28,16 +43,36 @@ export class ComponentArchivesRepository extends BaseRepository {
     this.model = model ?? ComponentArchiveModel;
   }
 
-  async findByComponentId(
-    componentId: string
-  ): Promise<LeanComponentArchive[]> {
-    this.logger.debug({ componentId }, 'Listing archives by component');
+  async findPage({ limit, page, q, source, status }: ArchiveListQuery) {
+    this.logger.debug(
+      { hasSearch: Boolean(q), limit, page, source, status },
+      'Listing archives page'
+    );
 
-    return await this.model
-      .find({ component: componentId })
-      .populate('component', 'disciplina codigo turma turno season')
+    const filter: Record<string, unknown> = {};
+    if (q) {
+      filter.file_name = { $options: 'i', $regex: escapeRegex(q) };
+    }
+    if (source) {
+      filter.source = source;
+    }
+    if (status) {
+      filter.status = status;
+    }
+
+    const items = await this.model
+      .find(filter)
+      .populate<{ component: ArchiveComponentSummary | null }>(
+        'component',
+        'disciplina codigo turma turno season'
+      )
       .sort({ createdAt: -1 })
-      .lean();
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean<LeanPopulatedArchive[]>();
+    const total = await this.model.countDocuments(filter);
+
+    return { items, total };
   }
 
   async findById(archiveId: string) {
@@ -49,26 +84,47 @@ export class ComponentArchivesRepository extends BaseRepository {
   async findOrCreateForProcessing(
     componentId: string,
     originalUrl: string,
-    source: 'moodle' | 'cmcc' = 'moodle'
+    source: 'moodle' | 'cmcc' = 'moodle',
+    sourceUrl?: string
   ) {
     this.logger.debug(
-      { componentId, originalUrl },
+      { componentId, originalUrl, sourceUrl },
       'Finding or creating archive'
     );
 
+    const update: UpdateQuery<ComponentArchive> = {
+      $setOnInsert: {
+        component: componentId,
+        original_url: originalUrl,
+        source,
+        status: 'created',
+        timeline: [{ status: 'created' }],
+      },
+    };
+
+    if (sourceUrl !== undefined) {
+      update.$set = { source_url: sourceUrl };
+    }
+
     return await this.model.findOneAndUpdate(
       { component: componentId, original_url: originalUrl },
-      {
-        $setOnInsert: {
-          component: componentId,
-          original_url: originalUrl,
-          source,
-          status: 'created',
-          timeline: [{ status: 'created' }],
-        },
-      },
+      update,
       { new: true, upsert: true }
     );
+  }
+
+  async findFreshSourceUrls(componentId: string, checkedAfter: Date) {
+    this.logger.debug(
+      { checkedAfter, componentId },
+      'Finding archives checked recently'
+    );
+
+    return await this.model.distinct('source_url', {
+      component: componentId,
+      last_checked_at: { $gte: checkedAfter },
+      source_url: { $ne: null },
+      status: 'stored',
+    });
   }
 
   async countFailureEvents(archiveId: Types.ObjectId): Promise<number> {
@@ -98,6 +154,14 @@ export class ComponentArchivesRepository extends BaseRepository {
     return rows[0].failureCount;
   }
 
+  async markChecked(archiveId: Types.ObjectId): Promise<void> {
+    this.logger.debug({ archiveId }, 'Marking archive checked');
+
+    await this.model.findByIdAndUpdate(archiveId, {
+      $set: { last_checked_at: new Date() },
+    });
+  }
+
   async markStored(
     archiveId: Types.ObjectId,
     stored: {
@@ -118,6 +182,7 @@ export class ComponentArchivesRepository extends BaseRepository {
       $set: {
         checksum: stored.checksum,
         file_name: stored.fileName,
+        last_checked_at: new Date(),
         s3_key: stored.s3Key,
         status: 'stored',
       },
