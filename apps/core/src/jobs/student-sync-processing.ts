@@ -1,5 +1,5 @@
-import { currentQuad, findQuarter } from '@next/utils';
 import { defineJob } from '@next/queues/client';
+import { currentQuad, findQuarter } from '@next/utils';
 import { z } from 'zod';
 
 import { JOB_NAMES } from '@/constants.js';
@@ -240,11 +240,11 @@ async function upsertStudentRecord(
       ra: Number(ra),
       season,
       'cursos.nome_curso': courseData.nome_curso,
-      'cursos.turno': courseData.turno,
     },
     {
       login,
       $set: {
+        'cursos.$.turno': courseData.turno,
         'cursos.$.cp': courseData.cp,
         'cursos.$.cr': courseData.cr,
         'cursos.$.ca': courseData.ca,
@@ -294,9 +294,13 @@ async function createHistoryRecord(
   };
 
   await Promise.all([
-    HistoryModel.findOneAndUpdate({ ra: Number(ra) }, baseUpdate, {
-      upsert: true,
-    }),
+    HistoryModel.findOneAndUpdate(
+      { ra: Number(ra), curso: student.course.toLowerCase() },
+      baseUpdate,
+      {
+        upsert: true,
+      }
+    ),
     GraduationHistoryModel.findOneAndUpdate(
       {
         ra: Number(ra),
