@@ -1494,6 +1494,45 @@
                 "
               />
             </div>
+            <details class="htf-size-guide">
+              <summary id="htf-size-label">Tabela de medidas</summary>
+              <table class="htf-size-table" aria-labelledby="htf-size-label">
+                <thead>
+                  <tr>
+                    <th scope="col">Tamanho</th>
+                    <th scope="col">Altura (cm)</th>
+                    <th scope="col">Largura (cm)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">P</th>
+                    <td>63</td>
+                    <td>49</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">M</th>
+                    <td>66</td>
+                    <td>52</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">G</th>
+                    <td>70</td>
+                    <td>55</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">GG</th>
+                    <td>75</td>
+                    <td>59</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">XG</th>
+                    <td>78</td>
+                    <td>63</td>
+                  </tr>
+                </tbody>
+              </table>
+            </details>
             <dl
               class="htf-reserve-specs"
               style="
@@ -1607,32 +1646,6 @@
                   "
                 >
                   R$ 119,90
-                </dd>
-              </div>
-              <div
-                style="
-                  display: flex;
-                  justify-content: space-between;
-                  align-items: center;
-                  gap: 16px;
-                  min-height: 40px;
-                  border-bottom: 1px solid #dfe2e7;
-                "
-              >
-                <dt style="font-size: 17px; color: #5b6472">
-                  Tamanhos e medidas
-                </dt>
-                <dd
-                  style="
-                    margin: 0;
-                    font-size: 17px;
-                    font-weight: 500;
-                    color: #0d1218;
-                    text-align: right;
-                  "
-                >
-                  <!-- TODO(camiseta): preencher os tamanhos e as medidas finais das camisetas. -->
-                  Em definição
                 </dd>
               </div>
             </dl>
@@ -1808,7 +1821,7 @@
                     cursor: pointer;
                   "
                 >
-                  <span v-text="leadSubmitting ? 'Entrando na lista…' : 'Quero receber o aviso no WhatsApp'"
+                  <span v-text="leadSubmitting ? 'Entrando na lista…' : 'Quero fazer parte da lista de espera'"
                     ></span
                   >
                 </button>
