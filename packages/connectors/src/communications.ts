@@ -12,6 +12,11 @@ type SendAnnouncementResponse = {
   message: string;
 };
 
+type CommunicationsConfig = {
+  COMMUNICATIONS_URL?: string;
+  INTERNAL_TOKEN: string;
+};
+
 type DirectMessage = {
   idempotencyKey: string;
   whatsapp: string;
@@ -27,15 +32,16 @@ const receipt = z.object({ status: z.enum(['sent', 'uncertain']) });
 const providerError = z.object({ code: z.string() });
 
 export class CommunicationsConnector extends BaseRequester {
-  private readonly endpoint: string;
-
-  constructor(endpoint: string, traceId?: string) {
+  constructor(config: CommunicationsConfig, globalTraceId?: string) {
+    if (!config.COMMUNICATIONS_URL) {
+      throw new Error('COMMUNICATIONS_URL is not configured');
+    }
     super({
-      baseURL: endpoint,
-      globalTraceId: traceId,
+      baseURL: config.COMMUNICATIONS_URL,
+      globalTraceId,
       redactRequestBody: true,
+      defaultHeaders: { 'x-internal-token': config.INTERNAL_TOKEN },
     });
-    this.endpoint = endpoint;
   }
 
   async sendAnnouncement(params: SendAnnouncementParams) {
@@ -55,12 +61,10 @@ export class CommunicationsConnector extends BaseRequester {
   }
 
   async sendDirectMessage(
-    token: string,
     body: DirectMessage
   ): Promise<DirectMessageSendResult> {
-    const response = await this.requester.raw<unknown>(this.endpoint, {
+    const response = await this.requester.raw<unknown>('/v2/messages/direct', {
       method: 'POST',
-      headers: { 'x-internal-token': token },
       body,
       signal: AbortSignal.timeout(12_000),
       redirect: 'error',
@@ -80,16 +84,16 @@ export class CommunicationsConnector extends BaseRequester {
     return { status: notAttempted ? 'pending' : 'uncertain', statusCode };
   }
 
-  async getDirectMessageReceipt(token: string, idempotencyKey: string) {
-    const url = new URL(this.endpoint);
-    url.pathname = `${url.pathname.replace(/\/$/, '')}/${encodeURIComponent(idempotencyKey)}`;
-    const response = await this.requester.raw<unknown>(url.href, {
-      headers: { 'x-internal-token': token },
-      signal: AbortSignal.timeout(5_000),
-      redirect: 'error',
-      retry: 0,
-      ignoreResponseError: true,
-    });
+  async getDirectMessageReceipt(idempotencyKey: string) {
+    const response = await this.requester.raw<unknown>(
+      `/v2/messages/direct/${encodeURIComponent(idempotencyKey)}`,
+      {
+        signal: AbortSignal.timeout(5_000),
+        redirect: 'error',
+        retry: 0,
+        ignoreResponseError: true,
+      }
+    );
 
     return response.ok
       ? (receipt.safeParse(response._data).data?.status ?? 'unknown')
