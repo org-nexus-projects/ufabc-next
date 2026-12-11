@@ -42,6 +42,7 @@
     "@fastify/sensible": "catalog:",
     "@fastify/swagger": "catalog:",
     "@fastify/swagger-ui": "catalog:",
+    "@next/connectors": "workspace:*",
     "@next/db": "workspace:*",
     "@next/logger": "workspace:*",
     "@next/queues": "workspace:*",

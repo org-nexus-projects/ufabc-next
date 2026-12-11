@@ -44,6 +44,11 @@ jobs:
       - name: Sync static with S3
         run: aws s3 sync apps/static s3://$AWS_S3_BUCKET_NAME --exclude '.gitkeep'
 
+      - name: Publish /camiseta to S3
+        run: >-
+          aws s3 cp apps/static/temp/camiseta.html "s3://${AWS_S3_BUCKET_NAME}/camiseta"
+          --content-type 'text/html; charset=utf-8'
+
       - name: Sync web with S3
         run: aws s3 sync apps/web/dist s3://$AWS_S3_BUCKET_NAME/app
 

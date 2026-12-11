@@ -31,12 +31,10 @@
       href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600%7COpen+Sans:400%7CVarela+Round"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/css/animate.css" />
     <!-- Resource style -->
     <link rel="stylesheet" href="assets/css/owl.carousel.css" />
     <link rel="stylesheet" href="assets/css/owl.theme.css" />
     <link rel="stylesheet" href="assets/css/jquery.accordion.css" />
-    <link rel="stylesheet" href="assets/css/magnific-popup.css" />
     <link rel="stylesheet" href="assets/css/ionicons.min.css" />
     <!-- Resource style -->
     <link
@@ -52,6 +50,91 @@
       crossorigin="anonymous"
     />
     <style>
+      .shirt-promo {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 8px 16px;
+        margin-top: 24px;
+        padding: 12px 16px;
+        border: 1px solid #6098e2;
+        border-radius: 10px;
+        background: #174784;
+        color: #fff;
+        text-align: left;
+      }
+
+      .shirt-promo img {
+        grid-row: span 2;
+        width: 60px;
+        height: 72px;
+        margin: 0;
+        padding: 4px;
+        border-radius: 6px;
+        background: #edf2fa;
+        object-fit: contain;
+      }
+
+      .shirt-promo h2 {
+        margin: 0;
+        color: inherit;
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+
+      .shirt-promo p {
+        margin: 4px 0 0;
+        color: #e2edff;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.5;
+        letter-spacing: normal;
+      }
+
+      .shirt-promo a {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        justify-self: start;
+        border-radius: 5px;
+        color: #fff;
+        font-family: Montserrat, sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.3;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      .shirt-promo a:hover {
+        color: #d0e3ff;
+      }
+
+      .shirt-promo a:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 4px;
+      }
+
+      @media (min-width: 992px) {
+        .features.home-2 {
+          padding-bottom: 40px !important;
+        }
+
+        .shirt-promo {
+          grid-template-columns: auto minmax(0, 1fr) auto;
+          gap: 20px;
+          margin-top: 32px;
+          padding: 10px 24px 10px 12px;
+        }
+
+        .shirt-promo img {
+          grid-row: auto;
+          width: 56px;
+          height: 62px;
+        }
+      }
+
       .home-image {
         border-radius: 10px;
         -webkit-box-shadow: 0 9px 68px 0 rgba(62, 57, 107, 0.2);
@@ -493,6 +576,23 @@
                     </a>
                   </div>
                 </div>
+              </div>
+              <div class="col-12 order-lg-last">
+                <aside class="shirt-promo" aria-labelledby="shirt-promo-title">
+                  <img src="temp/assets/camiseta-miniatura.webp" alt="" />
+                  <div>
+                    <h2 id="shirt-promo-title">Camiseta comemorativa do Next</h2>
+                    <p>30 peças numeradas para apoiar a criação do Nexus.</p>
+                  </div>
+                  <a
+                    href="/camiseta"
+                    target="_blank"
+                    rel="noopener"
+                    aria-label="Conhecer a edição (abre em nova aba)"
+                  >
+                    Conhecer a edição
+                  </a>
+                </aside>
               </div>
               <div class="col-md-12 col-lg-7 text-center">
                 <img
@@ -1048,7 +1148,7 @@
 
       const resolveEndpoint = () =>
         isLocalEnvironment()
-          ? `http://localhost:5000/login/google?requesterKey=${requesterKey}`
+          ? '/app/login'
           : `https://api.v2.ufabcnext.com/login/google?requesterKey=${requesterKey}`;
       var template = $('#stats-counter').html();
       Mustache.parse(template);

@@ -6,6 +6,7 @@
       "@/*": ["./src/*"]
     },
     "skipLibCheck": true,
+    "rewriteRelativeImportExtensions": true,
     "plugins": [
       {
         "transform": "typescript-transform-paths"
@@ -16,5 +17,5 @@
     "strictNullChecks": true
   },
   "include": ["src/**/*.ts", "esbuild.ts", "test/**/*.ts", "runTests.ts"],
-  "exclude": ["node_modules/**/*"]
+  "exclude": ["node_modules/**/*", "src/plugins/*/tests/**/*"]
 }
