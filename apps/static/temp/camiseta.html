@@ -1736,16 +1736,18 @@
                   <label
                     for="lead-nome"
                     style="font-size: 14px; font-weight: 600; color: #1b2230"
-                    >Nome</label
+                    >Nome Completo</label
                   >
                   <input
                     class="htf-field"
-                    id="lead-nome" v-model="leadName"
+                    id="lead-nome" v-model="leadName" @input="clearLeadError" :aria-invalid="leadInvalidField === 'name'"
                     name="nome"
                     type="text"
                     maxlength="80"
-                    autocomplete="given-name"
-                    placeholder="Como podemos te chamar?"
+                    required=""
+                    aria-describedby="lead-erro"
+                    autocomplete="name"
+                    placeholder="Nome e sobrenome"
                     style="
                       min-height: 52px;
                       padding: 0 16px;
@@ -1766,7 +1768,7 @@
                   >
                   <input
                     class="htf-field"
-                    id="lead-phone" :value="leadPhone" @input="onLeadPhone" :aria-invalid="!!leadError"
+                    id="lead-phone" :value="leadPhone" @input="onLeadPhone" :aria-invalid="leadInvalidField === 'phone'"
                     name="whatsapp"
                     type="tel"
                     inputmode="tel"

@@ -1,6 +1,8 @@
 import { createApp, computed, nextTick, ref } from './assets/vendor/vue.esm-browser.prod.js';
 import { formatLeadPhone, normalizeLeadPhone } from './phone.js';
 
+const namePart = /^\p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*\.?$/u;
+
 const details = [
   { key: 'manga', label: 'Manga', title: 'Limited edition, X/30', text: 'Cada uma das 30 peças recebe o seu próprio número na manga. A sua não se repete em nenhuma outra camiseta.' },
   { key: 'gola', label: 'Gola', title: 'A etiqueta Nexus.', text: 'A gola, o encontro com os ombros e a etiqueta tecida da Nexus, vistos de perto.' },
@@ -13,6 +15,7 @@ export function useCampaign({ waitlistEndpoint = '' } = {}) {
   const leadName = ref('');
   const leadPhone = ref('');
   const leadError = ref('');
+  const leadInvalidField = ref('');
   const leadSent = ref(false);
   const leadSubmitting = ref(false);
   const current = computed(() => details[detail.value]);
@@ -60,18 +63,33 @@ export function useCampaign({ waitlistEndpoint = '' } = {}) {
     }
     if (caret === raw.length) position = formatted.length;
     leadPhone.value = formatted;
-    leadError.value = '';
+    clearLeadError();
     await nextTick();
     // Also restore the mask when an edit leaves the reactive value unchanged.
     input.value = formatted;
     if (input.ownerDocument.activeElement === input) input.setSelectionRange(position, position);
   }
 
+  function clearLeadError() {
+    leadError.value = '';
+    leadInvalidField.value = '';
+  }
+
   async function onLeadSubmit() {
     if (leadSubmitting.value) return;
+    clearLeadError();
+    const nome = leadName.value.trim();
+    const nameParts = nome.split(/\p{Zs}+/u);
+    if (nome.length > 80 || nameParts.length < 2 || !nameParts.every((part) => namePart.test(part))) {
+      leadError.value = 'Informe seu nome e sobrenome, com até 80 caracteres.';
+      leadInvalidField.value = 'name';
+      globalThis.document?.getElementById('lead-nome')?.focus();
+      return;
+    }
     const whatsapp = normalizeLeadPhone(leadPhone.value);
     if (!whatsapp) {
       leadError.value = 'Confira seu WhatsApp com DDD.';
+      leadInvalidField.value = 'phone';
       globalThis.document?.getElementById('lead-phone')?.focus();
       return;
     }
@@ -80,14 +98,13 @@ export function useCampaign({ waitlistEndpoint = '' } = {}) {
       return;
     }
     leadSubmitting.value = true;
-    leadError.value = '';
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch(waitlistEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ nome: leadName.value.trim(), whatsapp, consent: true }),
+        body: JSON.stringify({ nome, whatsapp, consent: true }),
         signal: controller.signal,
         redirect: 'follow',
       });
@@ -102,7 +119,7 @@ export function useCampaign({ waitlistEndpoint = '' } = {}) {
   }
 
   return { view, detail, current, leadName, leadPhone, leadError, leadSent,
-    leadSubmitting, leadThanks, onTabKey, onLeadPhone, onLeadSubmit };
+    leadSubmitting, leadThanks, leadInvalidField, clearLeadError, onTabKey, onLeadPhone, onLeadSubmit };
 }
 
 if (typeof document !== 'undefined') {
