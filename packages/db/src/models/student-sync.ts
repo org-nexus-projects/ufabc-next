@@ -16,6 +16,23 @@ const status = [
 
 export type OperationStatus = (typeof status)[number];
 
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
+
+const STUDENT_SYNC_RETENTION_DAYS = {
+  finished: 180,
+  unfinished: 30,
+} as const;
+
+function getStudentSyncExpiresAt(status: string, from: Date): Date {
+  let days: number = STUDENT_SYNC_RETENTION_DAYS.unfinished;
+
+  if (status === 'completed' || status === 'failed') {
+    days = STUDENT_SYNC_RETENTION_DAYS.finished;
+  }
+
+  return new Date(from.getTime() + days * DAY_IN_MILLISECONDS);
+}
+
 const timelineEventSchema = new Schema(
   {
     status: {
@@ -75,11 +92,25 @@ const studentSyncSchema = new Schema(
         default: new Map(),
       },
     },
+    expiresAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
     versionKey: false,
   }
+);
+
+studentSyncSchema.pre('save', function () {
+  if (this.isNew || this.isModified('status')) {
+    this.expiresAt = getStudentSyncExpiresAt(this.status ?? 'created', new Date());
+  }
+});
+
+studentSyncSchema.index(
+  { expiresAt: 1 },
+  { expireAfterSeconds: 0, name: 'StudentSyncTtlIndex' }
 );
 
 export type SyncStudent = InferSchemaType<typeof studentSyncSchema>;
