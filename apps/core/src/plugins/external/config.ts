@@ -33,6 +33,7 @@ const configSchema = z.object({
     .transform((emails) => emails.split(',')),
   BOARD_PATH: z.string().optional(),
   CMCC_URL: z.string(),
+  COMMUNICATIONS_URL: z.string().default('communications.fundacaonexus.com'),
   CRONOS_URL: z.string().default('http://localhost:5173'),
   EXTRACTOR_URL: z.string(),
   HOST: z.string().min(4).default('0.0.0.0'),

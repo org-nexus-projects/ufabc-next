@@ -1,13 +1,25 @@
 <template>
-  <v-app>
+  <v-app
+    :style="{
+      '--portal-announcement-height': `${announcementHeight}px`,
+      '--portal-announcement-offset': `${announcementOffset}px`,
+    }"
+  >
+    <PortalAnnouncement
+      v-if="activeAnnouncement"
+      :announcement="activeAnnouncement"
+      :offscreen="announcementOffset === 0"
+    />
+
     <v-navigation-drawer
-      v-if="authStore.user?.confirmed || layout === 'include-sidebar'"
+      v-if="hasHeader"
       v-model="drawer"
+      class="portal-drawer"
       color="navigation"
       width="240"
     >
-      <div class="d-flex flex-column" style="height: 100%">
-        <div class="flex-grow-1 sidebar-navigation">
+      <div class="d-flex flex-column h-100">
+        <div class="flex-grow-0">
           <v-list>
             <div class="py-4 d-flex justify-center align-center">
               <img
@@ -72,30 +84,14 @@
           </v-list>
         </div>
 
-        <div class="flex-grow-0 flex-shrink-0">
-          <section class="shirt-campaign" aria-label="Camiseta do Next">
-            <div class="shirt-campaign__heading">
-              <span>Camiseta do Next</span>
-            </div>
-            <p>Edição limitada · 30 peças numeradas</p>
-            <a
-              class="shirt-campaign__button"
-              href="/camiseta"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Vista o Next! Conheça a camiseta (abre em nova aba)"
-            >
-              Vista o Next!
-            </a>
-          </section>
+        <div class="flex-grow-1"></div>
 
+        <div class="flex-grow-0">
           <div v-if="!authStore.isLoggedIn">
             <v-divider />
             <div class="mb-4 pa-4 bg-blue-darken-3 border create-account-box">
               <div class="d-flex align-center gap-3">
-                <v-icon class="pa-1" size="20">
-                  mdi-account-circle-outline
-                </v-icon>
+                <v-icon class="pa-1" size="20"> mdi-account-circle-outline </v-icon>
                 <strong>Acesse sua conta</strong>
               </div>
               <div class="mt-2 text-caption">
@@ -153,12 +149,10 @@
     </v-navigation-drawer>
 
     <v-app-bar
-      v-if="authStore.user?.confirmed || layout === 'include-sidebar'"
-      app
-      height="min-content"
+      v-if="hasHeader"
+      :height="headerHeight"
       class="header"
       color="appbar"
-      style="height: 64px"
     >
       <div class="d-flex align-center w-100">
         <v-app-bar-nav-icon
@@ -192,10 +186,9 @@
         <v-btn
           color="primary"
           class="d-flex align-center justify-center"
-          height="100%"
+          :height="headerHeight"
           aria-label="Toggle theme"
           flat
-          style="min-height: 64px"
           @click="toggleTheme"
         >
           <v-img
@@ -207,14 +200,11 @@
         </v-btn>
       </div>
     </v-app-bar>
-    <div
-      v-if="authStore.user?.confirmed || layout === 'include-sidebar'"
-      style="height: 64px"
-    />
     <slot />
   </v-app>
 </template>
 <script setup lang="ts">
+import { useWindowScroll } from '@vueuse/core';
 import dayjs from 'dayjs';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -224,7 +214,9 @@ import moonIcon from '@/assets/icons/moon.svg';
 import sunIcon from '@/assets/icons/sun.svg';
 import logoDark from '@/assets/logo.svg';
 import logoLight from '@/assets/logo_white.svg';
+import PortalAnnouncement from '@/components/layout/PortalAnnouncement.vue';
 import { applyChartsTheme } from '@/config/highcharts';
+import { portalAnnouncement } from '@/config/portalAnnouncement';
 import { UserMenu } from '@/features/auth/components/UserMenu';
 import { eventTracker } from '@/helpers/EventTracker';
 import { WebEvent } from '@/helpers/WebEvent';
@@ -238,7 +230,23 @@ const theme = useTheme();
 
 const getCurrentDate = () => dayjs();
 
-const layout = computed(() => router.currentRoute.value.meta.layout ?? null);
+const hasHeader = computed(
+  () =>
+    authStore.user?.confirmed ||
+    router.currentRoute.value.meta.layout === 'include-sidebar'
+);
+
+const activeAnnouncement = computed(() =>
+  hasHeader.value ? portalAnnouncement : null
+);
+const headerHeight = 64;
+const announcementHeight = 56;
+const { y: scrollY } = useWindowScroll();
+const announcementOffset = computed(() =>
+  activeAnnouncement.value
+    ? Math.max(0, announcementHeight - Math.max(0, scrollY.value))
+    : 0
+);
 
 const handleLogout = () => {
   authStore.logOut();
@@ -289,19 +297,26 @@ const toggleTheme = () => {
 const { externalNavigationItems, internalNavigationItems } =
   useNavigationItems();
 </script>
-<style scoped lang="scss">
+<style scoped>
 .v-list-item {
   font-size: 14px;
 }
-</style>
 
-<style scoped lang="scss">
 .header {
   box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.05) !important;
 }
 
+.header,
+.portal-drawer {
+  margin-top: var(--portal-announcement-offset);
+}
+
+.portal-drawer {
+  max-height: calc(100% - var(--portal-announcement-offset));
+}
+
 .featured-chip {
-  background-color: #37bba3;
+  background-color: rgb(var(--v-theme-ufabcnext-green));
   border-radius: 4px;
   color: #fff;
   opacity: 1;
@@ -331,64 +346,5 @@ const { externalNavigationItems, internalNavigationItems } =
 .create-account-box {
   border-radius: 16px;
   margin: 10px;
-}
-
-.sidebar-navigation {
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-}
-
-.shirt-campaign {
-  padding: 16px;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    rgba(55, 187, 163, 0.14) 35%,
-    rgba(55, 187, 163, 0.65)
-  );
-  color: #fff;
-
-  &__heading {
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-
-    span {
-      font-size: 13px;
-      font-weight: 600;
-    }
-  }
-
-  p {
-    margin: 5px 0 12px;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 11px;
-    line-height: 1.5;
-  }
-
-  &__button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 34px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    background: #fff;
-    color: #173b64;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.4;
-    text-decoration: none;
-
-    &:hover {
-      background: #edf8f5;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #fff;
-      outline-offset: 3px;
-    }
-  }
 }
 </style>

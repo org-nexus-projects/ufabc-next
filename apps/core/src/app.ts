@@ -15,6 +15,7 @@ import studentsController from './controllers/students-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
 import { UfabcParserIncomingWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
 import { authenticateBoard } from './hooks/board-authenticate.js';
+import { configureOptionalPlugins } from './plugins/optional.js';
 import awsV2Plugin from './plugins/v2/aws.js';
 import errorHandlerPlugin from './plugins/v2/error-handler.js';
 import memoryMonitorPlugin from './plugins/v2/memory-monitor.js';
@@ -56,10 +57,15 @@ export async function buildApp(
   });
 
   await app.register(redisV2Plugin);
-  await app.register(dbPlugin, { config: app.config });
+  const optionalPlugins = configureOptionalPlugins(app.config);
+  await app.register(dbPlugin, {
+    config: app.config,
+    privateCollections: optionalPlugins.privateCollections,
+  });
 
   await app.register(queueV2Plugin, {
     redisURL: new URL(app.config.REDIS_CONNECTION_URL),
+    pluginJobs: optionalPlugins.jobs,
   });
 
   await app.register(awsV2Plugin);
@@ -105,6 +111,8 @@ export async function buildApp(
     ignorePattern: /^.*(?:test|spec|service|sync).(ts|js)$/,
     options: { ...opts },
   });
+
+  await optionalPlugins.registerRoutes(app);
 
   await app.register(testUtilsPlugin);
 
