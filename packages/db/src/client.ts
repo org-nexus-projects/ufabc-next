@@ -8,6 +8,7 @@ import { db, type DatabaseModels } from './models.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
+    mongoose: Mongoose;
     rawMongoose: Mongoose;
     db: DatabaseModels;
   }
@@ -66,6 +67,7 @@ export default fp(
         autoIndex: config.NODE_ENV === 'dev',
       });
 
+      app.decorate('mongoose', mongoose);
       app.decorate('rawMongoose', mongoose);
       app.decorate('db', db);
 
