@@ -44,7 +44,8 @@ export class ComponentArchivesService extends BaseService {
       sourceUrl
     );
 
-    const alreadyStored = archive.status === 'stored';
+    const alreadyStored =
+      archive.status === 'stored' || Boolean(archive.s3_key);
 
     const lastCheckedAt = archive.last_checked_at;
     const wasCheckedRecently =
@@ -52,7 +53,7 @@ export class ComponentArchivesService extends BaseService {
       lastCheckedAt !== null &&
       Date.now() - lastCheckedAt.getTime() < ARCHIVE_RECHECK_TTL_MS;
 
-    if (alreadyStored && wasCheckedRecently) {
+    if (archive.status === 'stored' && wasCheckedRecently) {
       return {
         archiveId: archive._id,
         data: {
@@ -88,7 +89,15 @@ export class ComponentArchivesService extends BaseService {
       const { checksum, pdfName, s3Key } = result;
 
       if (archive.checksum === checksum) {
-        await this.repository.markChecked(archive._id);
+        const persisted =
+          archive.status === 'stored'
+            ? this.repository.markChecked(archive._id)
+            : this.repository.markStored(archive._id, {
+                checksum,
+                fileName: pdfName,
+                s3Key,
+              });
+        await persisted;
 
         return {
           archiveId: archive._id,
