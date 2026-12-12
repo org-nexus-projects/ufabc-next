@@ -5,7 +5,6 @@ import dbPlugin from '@next/db/client';
 import type { DatabaseModels } from '@next/db/models';
 import { serializeQueryParams } from '@next/logger/sanitize';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
-import { RequestValidationError } from 'fastify-zod-openapi';
 import type { Mongoose } from 'mongoose';
 
 import { archivesController } from './controllers/archives-controller.js';
@@ -25,6 +24,7 @@ import { setupV2Routes } from './plugins/v2/setup.js';
 import testUtilsPlugin from './plugins/v2/test-utils.js';
 
 declare module 'fastify' {
+  // oxlint-disable-next-line typescript/consistent-type-definitions
   interface FastifyInstance {
     db: DatabaseModels;
     rawMongoose: Mongoose;
@@ -58,11 +58,9 @@ export async function buildApp(
   await app.register(redisV2Plugin);
   await app.register(dbPlugin, { config: app.config });
 
-  if (process.env.NEXT_JOBS_ENABLED !== 'false') {
-    await app.register(queueV2Plugin, {
-      redisURL: new URL(app.config.REDIS_CONNECTION_URL),
-    });
-  }
+  await app.register(queueV2Plugin, {
+    redisURL: new URL(app.config.REDIS_CONNECTION_URL),
+  });
 
   await app.register(awsV2Plugin);
   await app.register(memoryMonitorPlugin);
@@ -72,9 +70,7 @@ export async function buildApp(
   app.setSchemaErrorFormatter((errors, dataVar) => {
     let message = `${dataVar}:`;
     for (const error of errors) {
-      if (error instanceof RequestValidationError) {
-        message += ` ${error.instancePath} ${error.keyword}`;
-      } else if (error.instancePath && error.keyword) {
+      if (error.instancePath && error.keyword) {
         message += ` ${error.instancePath} ${error.keyword}`;
       }
     }
@@ -112,8 +108,10 @@ export async function buildApp(
 
   await app.register(testUtilsPlugin);
 
-  await app.manager.start();
-  await app.manager.board({ authenticate: authenticateBoard });
+  if (process.env.NEXT_JOBS_ENABLED !== 'false') {
+    await app.manager.start();
+    await app.manager.board({ authenticate: authenticateBoard });
+  }
 
   app.worker.setup();
   await app.job.setup();

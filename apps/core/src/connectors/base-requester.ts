@@ -1,12 +1,18 @@
-import { type FetchOptions, type FetchRequest, ofetch } from 'ofetch';
+import { sanitizeHeaders } from '@next/logger/sanitize';
+import {
+  type FetchOptions,
+  type FetchRequest,
+  type FetchResponse,
+  type MappedResponseType,
+  ofetch,
+  type ResponseType,
+} from 'ofetch';
 
 import {
   MAX_LOG_SIZE,
   TRACING_DIRECTION,
   TRACING_MESSAGES,
 } from '@/constants.js';
-import { sanitizeHeaders } from '@next/logger/sanitize';
-
 import { getClassLogger, getGlobalTraceId } from '@/utils/logger.js';
 
 export class BaseRequester {
@@ -63,7 +69,7 @@ export class BaseRequester {
           status: response.status,
           headers: sanitizeHeaders(response.headers),
           responseType: options.responseType || 'json',
-          body: this.truncateForLogging(response._data),
+          body: this.summarizeBodyForLogging(response._data),
         };
 
         if (response.status >= 500) {
@@ -176,10 +182,10 @@ export class BaseRequester {
     };
   }
 
-  protected async requestRaw(
+  protected async requestRaw<R extends ResponseType = 'json'>(
     url: FetchRequest,
-    options?: FetchOptions
-  ): Promise<Response> {
+    options?: FetchOptions<R>
+  ): Promise<FetchResponse<MappedResponseType<R, unknown>>> {
     const traceId = this.getTraceId();
     const logger = this.getLogger();
     const requestPath = this.getRequestPath(url);
@@ -202,7 +208,7 @@ export class BaseRequester {
     );
 
     try {
-      const response = await ofetch.raw(url, {
+      const response = await ofetch.raw<unknown, R>(url, {
         ...options,
         headers,
       });
@@ -230,6 +236,17 @@ export class BaseRequester {
       );
       throw error;
     }
+  }
+
+  // Moodle pages and PDFs are large; log only their size, never the content.
+  protected summarizeBodyForLogging(data: unknown): unknown {
+    if (typeof data === 'string') {
+      return `[text body: ${Buffer.byteLength(data, 'utf8')} bytes]`;
+    }
+    if (data instanceof ArrayBuffer) {
+      return `[binary body: ${data.byteLength} bytes]`;
+    }
+    return this.truncateForLogging(data);
   }
 
   protected truncateForLogging(data: unknown): unknown {

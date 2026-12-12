@@ -1,4 +1,6 @@
-import { setTimeout as sleep } from 'node:timers/promises';
+import { Readable } from 'node:stream';
+
+import { ArchiveDownloadFailed } from '@/errors/custom-errors.js';
 
 import { BaseRequester } from './base-requester.js';
 
@@ -45,10 +47,12 @@ export type MoodleConnectorOptions = {
 
 let moodleConnectorInstance: MoodleConnector | null = null;
 
-export class MoodleConnector extends BaseRequester {
-  private lastRequestTime = 0;
-  private readonly minRequestInterval = 300;
+export type MoodleFileDownload = {
+  stream: Readable;
+  contentLength?: number;
+};
 
+export class MoodleConnector extends BaseRequester {
   // singleton constructor: returns the cached instance instead of constructing a new one
   constructor(options: MoodleConnectorOptions = {}) {
     if (moodleConnectorInstance) {
@@ -172,40 +176,54 @@ export class MoodleConnector extends BaseRequester {
     }
   }
 
-  async downloadFile(
+  async downloadFileStream(
     url: string,
     sessionId: string,
     sessKey: string
-  ): Promise<ArrayBuffer> {
-    await this.rateLimit();
-
+  ): Promise<MoodleFileDownload> {
     const headers = new Headers();
     headers.set('Cookie', `MoodleSession=${sessionId}`);
     headers.set('sesskey', sessKey);
 
-    const response = await this.request<ArrayBuffer>(url, {
+    const response = await this.requestRaw(url, {
       headers,
-      responseType: 'arrayBuffer',
+      responseType: 'stream',
+      timeout: 60_000,
+    }).catch(() => {
+      throw new ArchiveDownloadFailed();
     });
 
-    return response;
-  }
-
-  private async rateLimit() {
-    const now = Date.now();
-    const timeSinceLastRequest = now - this.lastRequestTime;
-
-    if (timeSinceLastRequest < this.minRequestInterval) {
-      const delay = this.minRequestInterval - timeSinceLastRequest;
-      await sleep(delay);
+    if (!response._data) {
+      throw new ArchiveDownloadFailed();
     }
 
-    this.lastRequestTime = Date.now();
+    return {
+      contentLength: this.readContentLength(response.headers),
+      stream: Readable.fromWeb(response._data),
+    };
+  }
+
+  private readContentLength(headers: Headers): number | undefined {
+    const contentEncoding = headers.get('content-encoding');
+    const isIdentityEncoding =
+      contentEncoding === null ||
+      contentEncoding === '' ||
+      contentEncoding.toLowerCase() === 'identity';
+
+    if (!isIdentityEncoding) {
+      return undefined;
+    }
+
+    const contentLength = Number(headers.get('content-length'));
+
+    if (!Number.isFinite(contentLength) || contentLength <= 0) {
+      return undefined;
+    }
+
+    return contentLength;
   }
 
   async validatePdfLink(url: string, sessionId: string, sessionKey: string) {
-    await this.rateLimit();
-
     try {
       let finalUrl = url;
       let contentType: string | null = null;

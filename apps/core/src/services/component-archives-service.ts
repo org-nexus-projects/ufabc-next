@@ -1,4 +1,5 @@
 import type { S3Connector } from '@/connectors/s3-connector.js';
+import { ARCHIVE_RECHECK_TTL_MS } from '@/constants.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 
 import { ArchiveEngine } from './archive-engine.js';
@@ -11,6 +12,7 @@ export type ProcessArchiveInput = {
   rawUrl: string;
   s3Connector?: S3Connector;
   session?: MoodleSession;
+  sourceUrl?: string;
 };
 
 export class ComponentArchivesService extends BaseService {
@@ -33,14 +35,34 @@ export class ComponentArchivesService extends BaseService {
   }
 
   async processArchive(input: ProcessArchiveInput) {
-    const { bucket, componentId, rawUrl } = input;
+    const { bucket, componentId, rawUrl, sourceUrl } = input;
 
     const archive = await this.repository.findOrCreateForProcessing(
       componentId,
-      rawUrl
+      rawUrl,
+      'moodle',
+      sourceUrl
     );
 
     const alreadyStored = archive.status === 'stored';
+
+    const lastCheckedAt = archive.last_checked_at;
+    const wasCheckedRecently =
+      lastCheckedAt !== undefined &&
+      lastCheckedAt !== null &&
+      Date.now() - lastCheckedAt.getTime() < ARCHIVE_RECHECK_TTL_MS;
+
+    if (alreadyStored && wasCheckedRecently) {
+      return {
+        archiveId: archive._id,
+        data: {
+          fileName: archive.file_name,
+          s3Key: archive.s3_key,
+        },
+        message: 'PDF checked recently, skipping download',
+        success: true,
+      };
+    }
 
     try {
       const result = await this.engine.downloadAndUpload(
@@ -66,6 +88,8 @@ export class ComponentArchivesService extends BaseService {
       const { checksum, pdfName, s3Key } = result;
 
       if (archive.checksum === checksum) {
+        await this.repository.markChecked(archive._id);
+
         return {
           archiveId: archive._id,
           data: {

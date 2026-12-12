@@ -3,7 +3,6 @@ import type { FastifyEnvOptions } from '@fastify/env';
 import type { FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 
 const NEXT_WEB_LOCAL = 'http://localhost:3000' as const;
 const JWT_SECRET = 'LWp9YJMiUtfQxoepoTL7RkWJi6W5C6ED';
@@ -42,7 +41,7 @@ const configSchema = z.object({
   LOCALSTACK_ENDPOINT: z.string().default('http://localhost:4566'),
   MEMORY_SAMPLE_INTERVAL_SECONDS: z.coerce.number().default(60),
   MEMORY_SNAPSHOT_COOLDOWN_MINUTES: z.coerce.number().default(15),
-  MEMORY_SNAPSHOT_THRESHOLD_MB: z.coerce.number().default(750),
+  MEMORY_SNAPSHOT_THRESHOLD_MB: z.coerce.number().default(1200),
   MONGODB_CONNECTION_URL: z
     .string()
     .default('mongodb://127.0.0.1:27017/ufabc-matricula'),
@@ -69,7 +68,10 @@ const configSchema = z.object({
   WHATSAPP_AUTH_SECRET: z.string().optional(),
 });
 
-const schema = zodToJsonSchema(configSchema);
+const schema = z.toJSONSchema(configSchema, {
+  io: 'input',
+  target: 'draft-7',
+});
 
 export type Config = z.infer<typeof configSchema>;
 export const autoConfig = {
