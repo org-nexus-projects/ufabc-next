@@ -205,12 +205,27 @@ export class ComponentArchivesRepository extends BaseRepository {
       return false;
     }
 
-    await this.model.findByIdAndUpdate(archiveId, {
-      $push: {
-        timeline: { metadata, status: 'failed' },
+    const updated = await this.model.findOneAndUpdate(
+      {
+        _id: archiveId,
+        s3_key: { $in: [null, ''] },
+        status: { $ne: 'stored' },
       },
-      $set: { status: 'failed' },
-    });
+      {
+        $push: {
+          timeline: { metadata, status: 'failed' },
+        },
+        $set: { status: 'failed' },
+      }
+    );
+
+    if (!updated) {
+      this.logger.warn(
+        { archiveId },
+        'Archive already has a stored file, keeping it stored'
+      );
+      return false;
+    }
 
     return true;
   }
