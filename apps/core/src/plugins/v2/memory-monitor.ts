@@ -1,7 +1,7 @@
-import type { FastifyInstance } from 'fastify';
-
-import { fastifyPlugin as fp } from 'fastify-plugin';
 import { randomUUID } from 'node:crypto';
+
+import type { FastifyInstance } from 'fastify';
+import { fastifyPlugin as fp } from 'fastify-plugin';
 
 import { SystemService } from '@/services/system-service.js';
 
@@ -36,5 +36,8 @@ export default fp(
       '[MEMORY-MONITOR] SystemService available at app.systemService'
     );
   },
-  { name: 'memory-monitor', dependencies: ['mongoose', 'redis', 'aws'] }
+  {
+    name: 'memory-monitor',
+    dependencies: ['mongoose-connector', 'redis', 'aws'],
+  }
 );
