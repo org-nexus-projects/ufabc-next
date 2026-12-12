@@ -35,11 +35,6 @@ function buildTeacherCreatedJobData(payload: TeacherCreatedPayload) {
   };
 }
 
-/**
- * The codebase has no precedent for dispatching a job inside an integration
- * spec, so the exported handler is called directly instead of polling a
- * BullMQ queue.
- */
 async function runTeacherCreatedJob(payload: TeacherCreatedPayload) {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- config.handler is generic; the spec only needs the fields the job reads.
   const handler = teacherCreatedJob.config.handler as unknown as
