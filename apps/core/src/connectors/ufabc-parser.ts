@@ -65,10 +65,6 @@ type SyncStudentParams = {
   requesterKey: string;
 };
 
-// GET /v2/students/{identifier}?simplified=true response.
-// Frozen legacy contract: ufabc-next still reads the institutional e-mails
-// from it because /courses does not return them. See
-// docs/migracao-endpoints-legado.html in ufabc-parser.
 export type StudentIdentity = {
   studentKey: string;
   login: string;
@@ -76,7 +72,6 @@ export type StudentIdentity = {
   metadata: Record<string, unknown> | null;
 };
 
-// GET /v2/students/{identifier}/courses response (one item per vínculo).
 export type StudentVinculo = {
   studentCourseKey: string;
   studentHistoryKey: string | null;
@@ -177,9 +172,6 @@ export class UfabcParserConnector extends BaseRequester {
     return response;
   }
 
-  // Identity only: the e-mails are not part of /courses, so the signup still
-  // depends on this frozen route. The caller must not use anything else from
-  // the payload — use getStudentCourses for the vínculos.
   async getStudentIdentity(ra: string) {
     const headers = new Headers();
     headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
@@ -215,15 +207,10 @@ export class UfabcParserConnector extends BaseRequester {
     }
   }
 
-  // One student lookup for the signup: /courses is the source of the vínculos
-  // and the login, and the identity route is kept for the e-mails. The identity
-  // call must run first: it creates the student from SIGAA when the RA is not
-  // in the database yet, which is what makes /courses resolvable afterwards.
   async getSignupStudent(ra: string): Promise<SignupStudent> {
     const identity = await this.getStudentIdentity(ra);
 
     const overview = await this.getStudentCourses(ra).catch((error: unknown) => {
-      // A student created on the fly has no vínculo until the first harvest.
       const isMissingStudent =
         error instanceof UfabcParserError && error.code === 'UFP0015';
       if (isMissingStudent) {
