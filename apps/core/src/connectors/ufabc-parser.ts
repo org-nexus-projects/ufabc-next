@@ -65,6 +65,47 @@ type SyncStudentParams = {
   requesterKey: string;
 };
 
+// GET /v2/students/{identifier}?simplified=true response.
+// Frozen legacy contract: ufabc-next still reads the institutional e-mails
+// from it because /courses does not return them. See
+// docs/migracao-endpoints-legado.html in ufabc-parser.
+export type StudentIdentity = {
+  studentKey: string;
+  login: string;
+  email: string[];
+  metadata: Record<string, unknown> | null;
+};
+
+// GET /v2/students/{identifier}/courses response (one item per vínculo).
+export type StudentVinculo = {
+  studentCourseKey: string;
+  studentHistoryKey: string | null;
+  course: string | null;
+  campus: string | null;
+  shift: string | null;
+  modality: string | null;
+  entryPeriod: string | null;
+  curriculumKey: string | null;
+  season: string | null;
+};
+
+export type StudentOverview = {
+  studentKey: string;
+  login: string;
+  ras: string[];
+  metadata: Record<string, unknown> | null;
+  courses: StudentVinculo[];
+};
+
+export type SignupStudent = {
+  studentKey: string;
+  login: string;
+  email: string[];
+  metadata: Record<string, unknown> | null;
+  ras: string[];
+  courses: StudentVinculo[];
+};
+
 export class UfabcParserConnector extends BaseRequester {
   constructor(
     config: Pick<Config, 'UFABC_PARSER_URL'>,
@@ -136,43 +177,89 @@ export class UfabcParserConnector extends BaseRequester {
     return response;
   }
 
-  async getStudent(ra: string) {
+  // Identity only: the e-mails are not part of /courses, so the signup still
+  // depends on this frozen route. The caller must not use anything else from
+  // the payload — use getStudentCourses for the vínculos.
+  async getStudentIdentity(ra: string) {
     const headers = new Headers();
     headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
 
     try {
-      const response = await this.request<{
-        studentKey: string;
-        login: string;
-        email: string[];
-        metadata: Record<string, unknown>;
-        ra: string;
-      }>(`/v2/students/${ra}`, {
-        headers,
-        query: {
-          simplified: true,
-        },
-      });
+      const response = await this.request<StudentIdentity>(
+        `/v2/students/${ra}`,
+        {
+          headers,
+          query: {
+            simplified: true,
+          },
+        }
+      );
       return response;
     } catch (error: any) {
-      if (error.status === 404) {
-        throw new UfabcParserError({
-          status: 404,
-          code: 'UFP0015',
-          title: 'Student not found',
-          description: 'O RA digitado não existe.',
-        });
-      }
-      if (error.status === 403) {
-        throw new UfabcParserError({
-          status: 403,
-          code: 'UFP0031',
-          title: 'Teacher contract',
-          description: 'O aluno não pode ter contrato com a UFABC.',
-        });
+      throw this.mapStudentLookupError(error);
+    }
+  }
+
+  async getStudentCourses(identifier: string) {
+    const headers = new Headers();
+    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+
+    try {
+      const response = await this.request<StudentOverview>(
+        `/v2/students/${identifier}/courses`,
+        { headers }
+      );
+      return response;
+    } catch (error: any) {
+      throw this.mapStudentLookupError(error);
+    }
+  }
+
+  // One student lookup for the signup: /courses is the source of the vínculos
+  // and the login, and the identity route is kept for the e-mails. The identity
+  // call must run first: it creates the student from SIGAA when the RA is not
+  // in the database yet, which is what makes /courses resolvable afterwards.
+  async getSignupStudent(ra: string): Promise<SignupStudent> {
+    const identity = await this.getStudentIdentity(ra);
+
+    const overview = await this.getStudentCourses(ra).catch((error: unknown) => {
+      // A student created on the fly has no vínculo until the first harvest.
+      const isMissingStudent =
+        error instanceof UfabcParserError && error.code === 'UFP0015';
+      if (isMissingStudent) {
+        return null;
       }
       throw error;
+    });
+
+    return {
+      courses: overview?.courses ?? [],
+      email: identity.email,
+      login: overview?.login ?? identity.login,
+      metadata: overview?.metadata ?? identity.metadata,
+      ras: overview?.ras ?? [ra],
+      studentKey: overview?.studentKey ?? identity.studentKey,
+    };
+  }
+
+  private mapStudentLookupError(error: any) {
+    if (error.status === 404) {
+      return new UfabcParserError({
+        status: 404,
+        code: 'UFP0015',
+        title: 'Student not found',
+        description: 'O RA digitado não existe.',
+      });
     }
+    if (error.status === 403) {
+      return new UfabcParserError({
+        status: 403,
+        code: 'UFP0031',
+        title: 'Teacher contract',
+        description: 'O aluno não pode ter contrato com a UFABC.',
+      });
+    }
+    return error;
   }
 
   async getTeacher(login: string) {
