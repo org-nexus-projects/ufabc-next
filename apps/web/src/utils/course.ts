@@ -1,4 +1,4 @@
-import type { VinculoHistoryPoint } from '@next/services';
+import type { CourseHistoryPoint } from '@next/services';
 
 const CAMPUS_LABELS: Record<string, string> = {
   sa: 'Santo André',
@@ -24,7 +24,7 @@ export const formatShift = (shift: string | null) => {
   return SHIFT_LABELS[shift.toLowerCase()] ?? shift;
 };
 
-export const buildSparklinePoints = (history: VinculoHistoryPoint[]) => {
+export const buildSparklinePoints = (history: CourseHistoryPoint[]) => {
   if (history.length < 2) {
     return null;
   }

@@ -65,7 +65,7 @@ type SyncStudentParams = {
   requesterKey: string;
 };
 
-export type StudentVinculo = {
+export type StudentCourseEntry = {
   studentCourseKey: string;
   studentHistoryKey: string | null;
   course: string | null;
@@ -82,7 +82,7 @@ export type StudentOverview = {
   login: string;
   ras: string[];
   metadata: Record<string, unknown> | null;
-  courses: StudentVinculo[];
+  courses: StudentCourseEntry[];
 };
 
 export class UfabcParserConnector extends BaseRequester {

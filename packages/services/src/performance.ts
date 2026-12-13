@@ -59,26 +59,26 @@ type HistoriesGraduations = {
   pages: number;
 };
 
-export type VinculoCoefficients = {
+export type CourseCoefficients = {
   ca: number | null;
   cp: number | null;
   cr: number | null;
   season: string | null;
 };
 
-export type VinculoHistoryPoint = {
+export type CourseHistoryPoint = {
   ca: number;
   cp: number;
   cr: number;
   season: string;
 };
 
-export type StudentVinculo = {
+export type StudentCourseEntry = {
   campus: string | null;
-  coefficients: VinculoCoefficients | null;
+  coefficients: CourseCoefficients | null;
   course: string | null;
   entryPeriod: string | null;
-  history: VinculoHistoryPoint[];
+  history: CourseHistoryPoint[];
   modality: string | null;
   season: string | null;
   shift: string | null;
@@ -86,9 +86,9 @@ export type StudentVinculo = {
   studentHistoryKey: string | null;
 };
 
-type StudentVinculos = {
+type StudentCourseEntrys = {
   ra: number;
-  vinculos: StudentVinculo[];
+  courses: StudentCourseEntry[];
 };
 
 export const Performance = {
@@ -104,8 +104,8 @@ export const Performance = {
     const { data } = await api.get<HistoriesGraduations>('/courseStats/user/grades');
     return data;
   },
-  getVinculos: async () => {
-    const { data } = await api.get<StudentVinculos>('/courseStats/user/vinculos');
+  getStudentCourses: async () => {
+    const { data } = await api.get<StudentCourseEntrys>('/courseStats/user/courses');
     return data;
   },
 };

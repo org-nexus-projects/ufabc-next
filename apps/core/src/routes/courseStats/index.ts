@@ -1,12 +1,12 @@
 import { calculateCoefficients } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import type { StudentVinculo } from '@/connectors/ufabc-parser.js';
+import type { StudentCourseEntry } from '@/connectors/ufabc-parser.js';
 import type { GraduationHistory } from '@/models/GraduationHistory.js';
 import {
   gradesStatsSchema,
   userGradesSchema,
-  userVinculosSchema,
+  userCoursesSchema,
 } from '@/schemas/courseStats.js';
 
 import {
@@ -14,7 +14,7 @@ import {
   findOneGraduation,
   getCrDistribution,
   getGraduationHistory,
-  listStudentVinculos,
+  listStudentCourseEntrys,
 } from './service.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
@@ -71,11 +71,11 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     return { docs: userHistory };
   });
 
-  app.get('/user/vinculos', { schema: userVinculosSchema }, async (request) => {
+  app.get('/user/courses', { schema: userCoursesSchema }, async (request) => {
     const { user } = request;
     const histories = await getGraduationHistory(user.ra);
 
-    let courses: StudentVinculo[] = [];
+    let courses: StudentCourseEntry[] = [];
     try {
       const connector = app.createUfabcParserConnector(request.id);
       const overview = await connector.getStudentCourses(String(user.ra));
@@ -89,7 +89,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
     return {
       ra: user.ra,
-      vinculos: listStudentVinculos({ courses, histories }),
+      courses: listStudentCourseEntrys({ courses, histories }),
     };
   });
 };

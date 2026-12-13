@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildSparklinePoints, formatCampus, formatShift } from './vinculo';
+import { buildSparklinePoints, formatCampus, formatShift } from './course';
 
 describe('formatCampus', () => {
   it('maps the parser enumerators to labels', () => {

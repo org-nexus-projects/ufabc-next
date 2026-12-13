@@ -1603,9 +1603,9 @@ export const historiesGraduations = {
   pages: 1,
 };
 
-export const studentVinculos = {
+export const studentCourses = {
   ra: 11201810622,
-  vinculos: [
+  courses: [
     {
       campus: 'sbc',
       coefficients: { ca: 3.2, cp: 0.71, cr: 3.05, season: '2026:1' },

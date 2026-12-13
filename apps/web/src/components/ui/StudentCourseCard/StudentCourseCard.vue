@@ -1,9 +1,9 @@
 <template>
-  <v-card class="vinculo-card pa-5 rounded-lg w-100 h-100 d-flex flex-column">
+  <v-card class="course-card pa-5 rounded-lg w-100 h-100 d-flex flex-column">
     <div class="d-flex align-start ga-3">
       <v-icon class="mdi mdi-school-outline text-primary" />
       <div>
-        <span class="text-h6 font-weight-bold">{{ props.vinculo.course }}</span>
+        <span class="text-h6 font-weight-bold">{{ props.course.course }}</span>
         <div class="d-flex flex-wrap ga-2 mt-2">
           <v-chip v-if="campus" size="small" variant="tonal">
             {{ campus }}
@@ -11,30 +11,30 @@
           <v-chip v-if="shift" size="small" variant="tonal">
             {{ shift }}
           </v-chip>
-          <v-chip v-if="props.vinculo.entryPeriod" size="small" variant="tonal">
-            Ingresso {{ props.vinculo.entryPeriod }}
+          <v-chip v-if="props.course.entryPeriod" size="small" variant="tonal">
+            Ingresso {{ props.course.entryPeriod }}
           </v-chip>
         </div>
       </div>
     </div>
 
-    <div v-if="props.vinculo.coefficients" class="mt-4">
+    <div v-if="props.course.coefficients" class="mt-4">
       <div class="d-flex ga-6">
         <div>
           <p class="text-caption text-medium-emphasis ma-0">CR</p>
-          <span class="text-h6">{{ formatNumber(props.vinculo.coefficients.cr) }}</span>
+          <span class="text-h6">{{ formatNumber(props.course.coefficients.cr) }}</span>
         </div>
         <div>
           <p class="text-caption text-medium-emphasis ma-0">CA</p>
-          <span class="text-h6">{{ formatNumber(props.vinculo.coefficients.ca) }}</span>
+          <span class="text-h6">{{ formatNumber(props.course.coefficients.ca) }}</span>
         </div>
         <div>
           <p class="text-caption text-medium-emphasis ma-0">CP</p>
-          <span class="text-h6">{{ formatNumber(props.vinculo.coefficients.cp) }}</span>
+          <span class="text-h6">{{ formatNumber(props.course.coefficients.cp) }}</span>
         </div>
       </div>
-      <p v-if="props.vinculo.coefficients.season" class="text-caption text-medium-emphasis mt-2 mb-0">
-        Último quadrimestre: {{ formatSeason(props.vinculo.coefficients.season) }}
+      <p v-if="props.course.coefficients.season" class="text-caption text-medium-emphasis mt-2 mb-0">
+        Último quadrimestre: {{ formatSeason(props.course.coefficients.season) }}
       </p>
     </div>
     <p v-else class="text-body-2 text-medium-emphasis mt-4">
@@ -72,21 +72,21 @@
 </template>
 
 <script setup lang="ts">
-import type { StudentVinculo } from '@next/services';
+import type { StudentCourseEntry } from '@next/services';
 import { computed } from 'vue';
 
 import { formatSeason } from '@/utils/season';
-import { buildSparklinePoints, formatCampus, formatShift } from '@/utils/vinculo';
+import { buildSparklinePoints, formatCampus, formatShift } from '@/utils/course';
 
 type Props = {
-  vinculo: StudentVinculo;
+  course: StudentCourseEntry;
 };
 
 const props = defineProps<Props>();
 
-const campus = computed(() => formatCampus(props.vinculo.campus));
-const shift = computed(() => formatShift(props.vinculo.shift));
-const sparklinePoints = computed(() => buildSparklinePoints(props.vinculo.history));
+const campus = computed(() => formatCampus(props.course.campus));
+const shift = computed(() => formatShift(props.course.shift));
+const sparklinePoints = computed(() => buildSparklinePoints(props.course.history));
 
 const formatNumber = (value: number | null) => {
   if (value === null || value === undefined) {

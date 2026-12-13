@@ -1,8 +1,8 @@
 import { lastQuad } from '@next/utils';
 
-import type { StudentVinculo } from '@/connectors/ufabc-parser.js';
+import type { StudentCourseEntry } from '@/connectors/ufabc-parser.js';
 import type { Graduation } from '@/models/Graduation.js';
-import type { StudentVinculoResponse } from '@/schemas/courseStats.js';
+import type { StudentCourseEntryResponse } from '@/schemas/courseStats.js';
 
 import { GraduationHistoryModel } from '@/models/GraduationHistory.js';
 import { HistoryModel } from '@/models/History.js';
@@ -100,18 +100,18 @@ function getHistoryPoints(coefficients: Record<string, unknown>) {
   return points;
 }
 
-function pickHistoryForVinculo(
-  vinculo: StudentVinculo,
+function pickHistoryForCourse(
+  course: StudentCourseEntry,
   histories: StoredGraduationHistory[]
 ) {
-  const normalizedCourse = normalizeCourseName(vinculo.course);
+  const normalizedCourse = normalizeCourseName(course.course);
   let candidates = histories.filter(
     (history) => normalizeCourseName(history.curso) === normalizedCourse
   );
 
-  if (vinculo.campus) {
+  if (course.campus) {
     const byCampus = candidates.filter(
-      (history) => history.grade?.toLowerCase() === vinculo.campus
+      (history) => history.grade?.toLowerCase() === course.campus
     );
     if (byCampus.length > 0) {
       candidates = byCampus;
@@ -129,15 +129,15 @@ function pickHistoryForVinculo(
   });
 }
 
-export function listStudentVinculos(params: {
-  courses: StudentVinculo[];
+export function listStudentCourseEntrys(params: {
+  courses: StudentCourseEntry[];
   histories: StoredGraduationHistory[];
-}): StudentVinculoResponse[] {
+}): StudentCourseEntryResponse[] {
   const { courses, histories } = params;
 
   if (courses.length === 0) {
     const seen = new Set<string>();
-    const vinculos: StudentVinculoResponse[] = [];
+    const courses: StudentCourseEntryResponse[] = [];
 
     for (const history of histories) {
       const key = normalizeCourseName(history.curso);
@@ -149,7 +149,7 @@ export function listStudentVinculos(params: {
       const points = getHistoryPoints(history.coefficients);
       const latest = points.at(-1) ?? null;
       const isCampus = history.grade === 'sa' || history.grade === 'sbc';
-      vinculos.push({
+      courses.push({
         campus: isCampus ? history.grade : null,
         coefficients: latest,
         course: history.curso,
@@ -163,16 +163,16 @@ export function listStudentVinculos(params: {
       });
     }
 
-    return vinculos;
+    return courses;
   }
 
-  const vinculos: StudentVinculoResponse[] = [];
+  const courses: StudentCourseEntryResponse[] = [];
 
   for (const course of courses) {
-    const history = pickHistoryForVinculo(course, histories);
+    const history = pickHistoryForCourse(course, histories);
     const points = history ? getHistoryPoints(history.coefficients) : [];
 
-    vinculos.push({
+    courses.push({
       campus: course.campus,
       coefficients: points.at(-1) ?? null,
       course: course.course,
@@ -186,7 +186,7 @@ export function listStudentVinculos(params: {
     });
   }
 
-  return vinculos;
+  return courses;
 }
 
 function createDistributionGroup(totalPoints: number, inc: number) {

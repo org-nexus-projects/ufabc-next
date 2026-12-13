@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { StudentVinculo } from '../../src/connectors/ufabc-parser.js';
-import { listStudentVinculos } from '../../src/routes/courseStats/service.js';
+import type { StudentCourseEntry } from '../../src/connectors/ufabc-parser.js';
+import { listStudentCourseEntrys } from '../../src/routes/courseStats/service.js';
 
-const bctVinculo: StudentVinculo = {
+const bctCourse: StudentCourseEntry = {
   campus: 'sa',
   course: 'Bacharelado em Ciência e Tecnologia',
   curriculumKey: '11111111-1111-4111-8111-111111111111',
@@ -15,7 +15,7 @@ const bctVinculo: StudentVinculo = {
   studentHistoryKey: '33333333-3333-4333-8333-333333333333',
 };
 
-const bccVinculo: StudentVinculo = {
+const bccCourse: StudentCourseEntry = {
   campus: 'sa',
   course: 'Bacharelado em Ciência da Computação',
   curriculumKey: '44444444-4444-4444-8444-444444444444',
@@ -40,36 +40,36 @@ const bctHistory = {
   grade: 'sa',
 };
 
-describe('listStudentVinculos', () => {
+describe('listStudentCourseEntrys', () => {
   it('returns one entry per vínculo with the coefficients of that course', () => {
-    const vinculos = listStudentVinculos({
-      courses: [bctVinculo, bccVinculo],
+    const courses = listStudentCourseEntrys({
+      courses: [bctCourse, bccCourse],
       histories: [bctHistory],
     });
 
-    expect(vinculos).toHaveLength(2);
-    expect(vinculos[0]).toMatchObject({
+    expect(courses).toHaveLength(2);
+    expect(courses[0]).toMatchObject({
       campus: 'sa',
       coefficients: { ca: 3.1, cp: 0.6, cr: 3, season: '2026:1' },
       course: 'Bacharelado em Ciência e Tecnologia',
       entryPeriod: '2022.2',
       shift: 'night',
-      studentCourseKey: bctVinculo.studentCourseKey,
+      studentCourseKey: bctCourse.studentCourseKey,
     });
-    expect(vinculos[0].history.map((point) => point.season)).toEqual([
+    expect(courses[0].history.map((point) => point.season)).toEqual([
       '2025:3',
       '2026:1',
     ]);
   });
 
   it('keeps a vínculo whose document was not collected yet', () => {
-    const vinculos = listStudentVinculos({
-      courses: [bccVinculo],
+    const courses = listStudentCourseEntrys({
+      courses: [bccCourse],
       histories: [bctHistory],
     });
 
-    expect(vinculos).toHaveLength(1);
-    expect(vinculos[0]).toMatchObject({
+    expect(courses).toHaveLength(1);
+    expect(courses[0]).toMatchObject({
       coefficients: null,
       course: 'Bacharelado em Ciência da Computação',
       history: [],
@@ -78,13 +78,13 @@ describe('listStudentVinculos', () => {
   });
 
   it('falls back to the synced histories when the parser has no vínculo', () => {
-    const vinculos = listStudentVinculos({
+    const courses = listStudentCourseEntrys({
       courses: [],
       histories: [bctHistory],
     });
 
-    expect(vinculos).toHaveLength(1);
-    expect(vinculos[0]).toMatchObject({
+    expect(courses).toHaveLength(1);
+    expect(courses[0]).toMatchObject({
       campus: 'sa',
       coefficients: { cr: 3 },
       course: 'bacharelado em ciência e tecnologia',

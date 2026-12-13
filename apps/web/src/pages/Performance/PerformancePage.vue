@@ -7,16 +7,16 @@
   />
   <v-layout v-else class="flex-column align-center justify-center">
     <v-container fluid class="pa-0">
-      <section v-if="vinculos.length > 0" class="w-100 mb-4">
+      <section v-if="courses.length > 0" class="w-100 mb-4">
         <h2 class="text-h6 mb-3">Seus vínculos</h2>
         <v-row align="stretch">
           <v-col
-            v-for="(vinculo, index) in vinculos"
-            :key="vinculo.studentCourseKey ?? vinculo.course ?? vinculo.entryPeriod ?? index"
+            v-for="(course, index) in courses"
+            :key="course.studentCourseKey ?? course.course ?? course.entryPeriod ?? index"
             cols="12"
             md="6"
           >
-            <VinculoCard :vinculo="vinculo" />
+            <StudentCourseCard :course="course" />
           </v-col>
         </v-row>
       </section>
@@ -66,7 +66,7 @@ import { useTheme } from 'vuetify';
 import { CenteredLoading } from '@/components/ui/CenteredLoading';
 import { PaperCard } from '@/components/ui/PaperCard';
 import { PerformanceCard } from '@/components/ui/PerformanceCard';
-import { VinculoCard } from '@/components/ui/VinculoCard';
+import { StudentCourseCard } from '@/components/ui/StudentCourseCard';
 import { formatSeason } from '@/utils/season';
 
 const theme = useTheme();
@@ -206,12 +206,12 @@ const { data: crDistributionData, isPending: isPendingCrDistributionData } =
     queryFn: Performance.getCrDistribution,
   });
 
-const { data: vinculosData } = useQuery({
-  queryKey: ['courseStats', 'user', 'vinculos'],
-  queryFn: Performance.getVinculos,
+const { data: coursesData } = useQuery({
+  queryKey: ['courseStats', 'user', 'courses'],
+  queryFn: Performance.getStudentCourses,
 });
 
-const vinculos = computed(() => vinculosData.value?.vinculos ?? []);
+const courses = computed(() => coursesData.value?.courses ?? []);
 
 const crDistributionSeries = computed(() => {
   const arrCrDistribution = crDistributionData.value?.map((element) => {
