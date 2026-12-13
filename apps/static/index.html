@@ -1,16 +1,9 @@
 <!doctype html>
-<html lang="pt-br">
+<html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
     <title>UFABC Next - Juntos somos mais fortes</title>
-    <link
-      rel="icon"
-      href="assets/images/favicon.png"
-      type="image/png"
-      sizes="16x16"
-    />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta
       name="description"
       content="Sabemos que a vida na UFABC pode se tornar muito complicada, portanto o objetivo do Next é te ajudar a planejar melhor a sua graduação."
@@ -20,1131 +13,372 @@
       content="UFABC Next, ufabc next, next, ufabc, UFABC, Matrícula, UFABC Matrícula, Extensão, UFABC Extensão, Extensão Chrome, Extensão da Matrícula, UFABC Help"
     />
     <meta name="robots" content="index, follow" />
-    <meta name="revisit-after" content="1 day" />
-    <link
-      href="assets/css/bootstrap.min.css"
-      rel="stylesheet"
-      type="text/css"
-      media="all"
+    <meta name="theme-color" content="#0a0e14" />
+    <meta property="og:title" content="UFABC Next - Juntos somos mais fortes" />
+    <meta
+      property="og:description"
+      content="Avaliações de professores, conceitos, histórico e planejamento de matrícula para você planejar melhor a sua graduação na UFABC."
     />
+    <link rel="icon" href="assets/images/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600%7COpen+Sans:400%7CVarela+Round"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=Exo+2:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/css/animate.css" />
-    <!-- Resource style -->
-    <link rel="stylesheet" href="assets/css/owl.carousel.css" />
-    <link rel="stylesheet" href="assets/css/owl.theme.css" />
-    <link rel="stylesheet" href="assets/css/jquery.accordion.css" />
-    <link rel="stylesheet" href="assets/css/magnific-popup.css" />
-    <link rel="stylesheet" href="assets/css/ionicons.min.css" />
-    <!-- Resource style -->
-    <link
-      href="assets/css/style.css"
-      rel="stylesheet"
-      type="text/css"
-      media="all"
-    />
-    <link
-      rel="stylesheet"
-      href="https://use.fontawesome.com/releases/v5.8.1/css/all.css"
-      integrity="sha384-50oBUHEmvpQ+1lW4y57PTFmhCaXp0ML5d60M1M7uH2+nqUivzIebhndOJK28anvf"
-      crossorigin="anonymous"
-    />
-    <style>
-      .home-image {
-        border-radius: 10px;
-        -webkit-box-shadow: 0 9px 68px 0 rgba(62, 57, 107, 0.2);
-        box-shadow: 0 9px 68px 0 rgba(62, 57, 107, 0.2);
-        margin-bottom: 20px;
-      }
-      .registration-image {
-        border-radius: 12px;
-        -webkit-box-shadow: 0 9px 68px 0 rgba(62, 57, 107, 0.2);
-        box-shadow: 0 9px 68px 0 rgba(62, 57, 107, 0.2);
-      }
-
-      .ufabc-icon {
-        width: auto !important;
-        height: 22px !important;
-        object-fit: contain;
-      }
-
-      .google-button {
-        background: linear-gradient(
-          to right,
-          #0f5a3d 0%,
-          #0f5a3d 3px,
-          white 3px,
-          white calc(100% - 3px),
-          #0f5a3d calc(100% - 3px),
-          #0f5a3d 100%
-        );
-        box-shadow:
-          0 2px 8px rgba(15, 90, 61, 0.15),
-          0 1px 3px rgba(0, 0, 0, 0.08);
-        color: #2c3e50 !important;
-        border-radius: 8px;
-        border: 1px solid rgba(15, 90, 61, 0.12);
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: 0.3px;
-        height: 56px;
-        margin-bottom: 12px;
-        padding: 16px 24px 16px 90px;
-        position: relative;
-        transition: all 0.2s ease;
-        width: 263px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        font-family:
-          'Montserrat',
-          -apple-system,
-          BlinkMacSystemFont,
-          'Segoe UI',
-          sans-serif;
-        text-decoration: none !important;
-        overflow: hidden;
-      }
-      .google-button:hover {
-        box-shadow:
-          0 4px 12px rgba(15, 90, 61, 0.2),
-          0 2px 4px rgba(0, 0, 0, 0.1);
-        transform: translateY(-1px);
-        border-color: rgba(15, 90, 61, 0.2);
-      }
-      .google-button:active {
-        transform: translateY(0);
-        box-shadow: 0 1px 4px rgba(15, 90, 61, 0.15);
-      }
-      .google-button-icon-container {
-        margin-right: 5px;
-      }
-      .google-button-icon-wrapper {
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .google-button-icon {
-        width: 22px;
-        height: 22px;
-        margin: 0 !important;
-        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
-      }
-      .google-button-separator {
-        color: #0f5a3d;
-        font-weight: 600;
-        font-size: 12px;
-        opacity: 0.7;
-      }
-      .google-button-text-container {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        line-height: 1.3;
-      }
-      .google-button-text {
-        white-space: nowrap;
-      }
-      .recovery-button {
-        background-color: #777777 !important;
-        box-shadow: 1px 1px 1px 2px #868686;
-        color: #fff !important;
-        border-radius: 3px;
-        font-size: 12px;
-        font-weight: bold;
-        height: 56px;
-        margin-bottom: 6px;
-        padding: 18px 22px 16px 60px;
-        position: relative;
-        transition: all 0.3s;
-        width: 263px;
-        cursor: pointer;
-        display: inline-block;
-        font-family: Montserrat;
-        text-decoration: none !important;
-      }
-      .recovery-button > img {
-        left: 13px;
-        position: absolute;
-        width: 32px;
-        margin-top: -16px !important;
-        top: 50%;
-      }
-      .recovery-button:hover,
-      .recovery-button:focus {
-        text-decoration: none !important;
-      }
-
-      .download-badges {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-
-      .chromestore-download {
-        max-height: 64px;
-        background: #fff;
-        border-radius: 4px;
-        padding: 4px;
-        transition: background 0.5s;
-        cursor: pointer;
-      }
-      .chromestore-download:hover {
-        background-color: #f7f2f2;
-      }
-      .store-button {
-        height: 64px;
-        cursor: pointer;
-      }
-      .extension-link {
-        color: #0000ff !important;
-        cursor: pointer;
-      }
-      .navbar.past-main > .container > .logo-normal {
-        display: block !important;
-      }
-      .navbar.past-main > .container > .logo-white {
-        display: none;
-      }
-      @media only screen and (max-width: 768px) {
-        .navbar-nav {
-          padding-bottom: 1.5rem;
-          background: rgba(255, 255, 255, 0.99) !important;
-        }
-        .navbar-light .navbar-toggler-icon {
-          background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba(250, 250, 250, 1)' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
-        }
-        .navbar.past-main .navbar-toggler-icon {
-          background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba(46, 126, 237, 1)' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
-        }
-      }
-      .cta-big {
-        background-image: url('assets/images/concepts.png');
-      }
-      h1.thanks {
-        font-size: 24px;
-        font-weight: 600;
-        line-height: 1.2;
-        margin-top: 40px;
-        display: flex;
-        flex: 1 1 auto;
-        justify-content: center;
-      }
-      @media only screen and (min-width: 240px) {
-        .review-single {
-          text-align: center;
-          padding: 50px 0 50px 0;
-        }
-      }
-      .coming-soon {
-        height: 50px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        background: #ccc;
-        border: 4px dashed #c1c1c1;
-        font-family: 'Montserrat';
-        font-size: 16px;
-        font-weight: 700;
-        color: #364655;
-        line-height: 1.2;
-        letter-spacing: -1px;
-      }
-      .hidden {
-        display: none;
-      }
-
-      .mobile-info-toast {
-        display: none;
-      }
-
-      .mobile-info-toast.notification-dark {
-        background: #1e1e1e !important;
-        border-color: #2d2d2d !important;
-        color: #ffffff !important;
-        cursor: pointer !important;
-      }
-
-      .mobile-info-toast.notification-dark .mobile-info-toast__title {
-        color: #ffffff !important;
-      }
-
-      .mobile-info-toast.notification-dark .mobile-info-toast__content {
-        color: rgba(255, 255, 255, 0.87) !important;
-      }
-
-      .mobile-info-toast.notification-light {
-        background: #ffffff !important;
-        border-color: #e0e0e0 !important;
-        color: #000000 !important;
-        cursor: pointer !important;
-        transition:
-          transform 0.2s ease,
-          box-shadow 0.2s ease !important;
-      }
-
-      .mobile-info-toast.notification-light:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
-      }
-
-      .mobile-info-toast.notification-light .mobile-info-toast__title {
-        color: #000000 !important;
-      }
-
-      .mobile-info-toast.notification-light .mobile-info-toast__content {
-        color: rgba(0, 0, 0, 0.87) !important;
-      }
-
-      @media only screen and (max-width: 768px) {
-        .mobile-info-toast {
-          position: fixed;
-          left: 12px;
-          right: 12px;
-          bottom: 14px;
-          z-index: 1200;
-          border-radius: 14px;
-          padding: 12px 14px;
-          align-items: center;
-          justify-content: center;
-          gap: 10px;
-        }
-
-        .mobile-info-toast.is-visible {
-          display: flex;
-        }
-
-        .mobile-info-toast__icon {
-          flex: 0 0 auto;
-          width: 24px;
-          height: 24px;
-          border-radius: 50%;
-          background: #2e7eed;
-          color: #fff;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: 700;
-          font-size: 14px;
-          margin-top: 0;
-        }
-
-        .mobile-info-toast__title {
-          font-weight: 600;
-          font-size: 14px;
-          margin: 0 0 4px 0;
-        }
-
-        .mobile-info-toast__content {
-          flex: 1;
-          font-size: 13px;
-          line-height: 1.4;
-          text-align: center;
-        }
-
-        .mobile-info-toast__close {
-          flex: 0 0 auto;
-          border: 0;
-          background: transparent;
-          color: inherit;
-          font-size: 24px;
-          line-height: 1;
-          padding: 0;
-          margin: -4px -2px -2px 0;
-          cursor: pointer;
-        }
-      }
-    </style>
-    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mustache.js/3.2.1/mustache.js"></script>
+    <link rel="stylesheet" href="assets/css/landing.css" />
+    <script src="assets/js/landing.js" defer></script>
   </head>
   <body>
-    <div class="wrapper">
-      <div class="container">
-        <nav
-          class="navbar navbar-expand-md nav-white navbar-light bg-light fixed-top"
-        >
-          <div class="container">
-            <img
-              class="logo-white"
-              src="assets/images/logo_white.png"
-              width="156"
-            />
-            <img
-              class="logo-normal"
-              src="assets/images/logo.png"
-              width="156"
-              style="display: none"
-            />
-            <!-- <a class="navbar-brand" href="#">Label</a> -->
-            <button
-              class="navbar-toggler"
-              type="button"
-              data-toggle="collapse"
-              data-target="#navbarSupportedContent"
-              aria-controls="navbarSupportedContent"
-              aria-expanded="false"
-              aria-label="Toggle navigation"
-              style="color: #fff !important"
-            >
-              <span
-                class="navbar-toggler-icon"
-                style="color: #fff !important"
-              ></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarSupportedContent">
-              <ul class="navbar-nav ml-auto navbar-right">
-                <li class="nav-item">
-                  <a class="nav-link js-scroll-trigger" href="#main">Home</a>
-                </li>
-                <li class="nav-item">
-                  <a class="nav-link js-scroll-trigger" href="#about"
-                    >Sobre nós</a
-                  >
-                </li>
-                <li class="nav-item">
-                  <a class="nav-link js-scroll-trigger" href="#features"
-                    >Funcionalidades</a
-                  >
-                </li>
-                <li class="nav-item">
-                  <a class="nav-link js-scroll-trigger" href="#faq">FAQ</a>
-                </li>
-                <li class="nav-item">
-                  <a class="nav-link js-scroll-trigger" href="#data">Dados</a>
-                </li>
-                <li class="nav-item">
-                  <a
-                    class="nav-link js-scroll-trigger"
-                    href="https://ufabc-matricula-snapshot.vercel.app"
-                    >Snapshot</a
-                  >
-                </li>
-              </ul>
-            </div>
-          </div>
-        </nav>
-      </div>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 
-      <div id="main" class="main">
-        <div class="features home-2">
-          <div class="container">
-            <div class="row align-center">
-              <div class="col-md-12 col-lg-5">
-                <div class="hero-content">
-                  <h1>Juntos somos mais fortes</h1>
-                  <p>
-                    Sabemos que a vida na UFABC pode se tornar muito complicada,
-                    portanto o objetivo do Next é te ajudar a planejar melhor a
-                    sua graduação.
-                  </p>
-                  <div
-                    class="subform subform-alt wow fadeInDown"
-                    data-wow-delay="0.3s"
-                  >
-                    <a
-                      class="google-button"
-                      onclick="
-                        window.location.href = GOOGLE_LINK;
-                        return false;
-                      "
-                      id="googleAuthBtn"
-                      data-toggle="tooltip"
-                      data-placement="right"
-                      title="Use seu e-mail institucional (@aluno.ufabc.edu.br ou @ufabc.edu.br) para acesso imediato, sem precisar confirmar a conta."
-                    >
-                      <div class="google-button-icon-container">
-                        <span class="google-button-icon-wrapper">
-                          <img
-                            src="assets/icons/google-logo.png"
-                            class="google-button-icon"
-                            alt="Logo do Google"
-                          />
-                          <span class="google-button-separator">+</span>
-                          <img
-                            src="assets/icons/ufabc.png"
-                            class="google-button-icon ufabc-icon"
-                          />
-                        </span>
-                      </div>
-
-                      <div class="google-button-text-container">
-                        <span class="google-button-text">Login</span>
-                        <span class="google-button-text">institucional</span>
-                      </div>
-                    </a>
-                    <a
-                      class="recovery-button"
-                      href="https://ufabcnext.com/app/recovery"
-                    >
-                      <img src="assets/icons/warn.png" />
-                      Já tenho conta mas estou com problemas para acessar
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-12 col-lg-7 text-center">
-                <img
-                  class="img-fluid home-image"
-                  src="assets/images/reviews.png"
-                  alt="Home"
-                />
-                <div class="download-badges">
-                  <a
-                    onclick="
-                      window.open(EXTENSION_URL, '_blank');
-                      return false;
-                    "
-                    target="_blank"
-                    ><img
-                      src="assets/icons/chromestore.png"
-                      class="chromestore-download"
-                  /></a>
-                  <a
-                    onclick="
-                      window.open(FIREFOX_EXTENSION_URL, '_blank');
-                      return false;
-                    "
-                    target="_blank"
-                    ><img
-                      src="assets/icons/firefox-badge.png"
-                      class="chromestore-download"
-                  /></a>
-                </div>
-                <!-- <a onclick="window.open(IOS_URL,'_blank'); return false;" target="_blank"><img src="assets/icons/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" class="store-button" /></a> -->
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="about" class="lbl-services">
-          <div class="container">
-            <div class="row justify-center">
-              <div class="col-md-8">
-                <div class="service-intro text-center">
-                  <h1 class="wow fadeInDown">
-                    Queremos facilitar as informações
-                  </h1>
-                  <h6>
-                    Somos uma plataforma onde reunimos avaliações de
-                    professores, estatísticas pessoais da graduação, histórico
-                    completo e planejamento da matrícula.
-                  </h6>
-                </div>
-              </div>
-            </div>
-            <div class="row">
-              <div class="col-sm-4 wow fadeInDown" data-wow-delay="0.1s">
-                <div class="lbl-service-card">
-                  <div class="card-icon">
-                    <img
-                      src="assets/icons/pricing-1.png"
-                      width="60"
-                      alt="Feature"
-                    />
-                  </div>
-                  <div class="card-text">
-                    <h1>Distribuição de notas</h1>
-                    <p>
-                      Seja o dono da sua grade! Planejar é fundamental para se
-                      dar bem na UFABC.
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div class="col-sm-4 wow fadeInDown" data-wow-delay="0.1s">
-                <div class="lbl-service-card">
-                  <div class="card-icon">
-                    <img
-                      src="assets/icons/downloads.png"
-                      width="60"
-                      alt="Feature"
-                    />
-                  </div>
-                  <div class="card-text">
-                    <h1>Dados sobre disciplinas</h1>
-                    <p>
-                      Veja um ranking atualizado dos conceitos distribuidos
-                      pelos professores.
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div class="col-sm-4 wow fadeInDown" data-wow-delay="0.1s">
-                <div class="lbl-service-card">
-                  <div class="card-icon">
-                    <img
-                      src="assets/icons/projects.png"
-                      width="60"
-                      alt="Feature"
-                    />
-                  </div>
-                  <div class="card-text">
-                    <h1>Seja um aluno formado!</h1>
-                    <p>
-                      Sabemos o quanto é dificil conciliar a grade e saber
-                      quanto falta para se formar, que tal saber isso
-                      automaticamente?
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="features" class="product-tour features">
-          <div class="hero-inner">
-            <div class="container">
-              <div class="row align-center">
-                <div class="col-md-5">
-                  <div class="tour-list">
-                    <ul>
-                      <li>
-                        <div class="tour-icon">
-                          <img
-                            src="assets/icons/feature-1.png"
-                            width="45"
-                            alt="Icon"
-                          />
-                        </div>
-                        <div class="tour-text">
-                          <h3>Informações na matrícula</h3>
-                          <p>
-                            Utilizando a nossa
-                            <a
-                              class="extension-link"
-                              onclick="
-                                window.open(EXTENSION_URL, '_blank');
-                                return false;
-                              "
-                              target="_blank"
-                              >extensão para Google Chrome</a
-                            >, deixamos para você o processo de matrícula mais
-                            completo e simples.
-                          </p>
-                        </div>
-                      </li>
-                      <li>
-                        <div class="tour-icon">
-                          <img
-                            src="assets/icons/growth.png"
-                            width="45"
-                            alt="Icon"
-                          />
-                        </div>
-                        <div class="tour-text">
-                          <h3>Estatísticas da Graduação</h3>
-                          <p>
-                            Saiba o seu CR ao longo do tempo, como seu CR está
-                            entre os demais e um preenchimento automático da
-                            grade. (EM BREVE)
-                          </p>
-                        </div>
-                      </li>
-                      <li>
-                        <div class="tour-icon">
-                          <img
-                            src="assets/icons/feature-3.png"
-                            width="45"
-                            alt="Segurança dos dados"
-                          />
-                        </div>
-                        <div class="tour-text">
-                          <h3>Segurança dos dados</h3>
-                          <p>
-                            Todos seus dados estão armazenados e protegidos na
-                            Cloud, a qualquer momento você pode exclui-los.
-                          </p>
-                        </div>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div class="col-md-7">
-                  <img
-                    class="tour-img registration-image"
-                    src="assets/images/registration.png"
-                    alt="UFABC Register"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="cta-big">
-          <div class="container">
-            <div class="row">
-              <div class="col-md-6 col-lg-5">
-                <div class="cta-big-inner wow fadeInRight">
-                  <h1>
-                    Você é professor da UFABC e quer acessar sua distribuição de
-                    conceitos?
-                  </h1>
-                  <p>
-                    Por enquanto não conseguimos desenvolver o acesso dos
-                    professores à plataforma, contudo se quiser ter acesso aos
-                    dados dos seus conceitos, clique no botão abaixo
-                  </p>
-                  <a
-                    href="#"
-                    onclick="
-                      window.open(TEACHER_FORM, '_blank');
-                      return false;
-                    "
-                    target="_blank"
-                    style="cursor: pointer"
-                    class="btn btn-action btn-white"
-                    >Clique aqui</a
-                  >
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="faq" class="faq">
-          <div class="container">
-            <div class="row">
-              <div class="col-sm-12">
-                <div class="faq-intro text-center">
-                  <h1>Perguntas frequentes (FAQ)</h1>
-                  <p>
-                    Caso sua dúvida não seja respondida abaixo, entre em contato
-                    conosco por <a href="mailto:contato@ufabcnext.com">email</a>
-                  </p>
-                </div>
-                <div data-accordion-group class="accordion-box">
-                  <div class="accordion" data-accordion>
-                    <div data-control>
-                      <span><i class="icon-bar"></i></span>
-                      <h2>O que é exatamente o UFABC Next?</h2>
-                    </div>
-                    <div data-content>
-                      <p>
-                        O UFABC Next é uma plataforma colaborativa que reúne os
-                        dados da universidade com objetivo de facilitar a vida
-                        do aluno.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div class="accordion" data-accordion>
-                    <div data-control>
-                      <span><i class="icon-bar"></i></span>
-                      <h2>O Next é uma ferramenta oficial?</h2>
-                    </div>
-                    <div data-content>
-                      <p>
-                        Não. A ferramenta foi criada por alunos para ser usada
-                        pelos alunos.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div class="accordion" data-accordion>
-                    <div data-control>
-                      <span><i class="icon-bar"></i></span>
-                      <h2>Posso confiar no UFABC Next?</h2>
-                    </div>
-                    <div data-content>
-                      <p>
-                        Com certeza! Todo
-                        <a href="https://github.com/ufabc-next" target="_blank"
-                          >código do projeto</a
-                        >
-                        é open source (código aberto), logo qualquer um pode ver
-                        o que estamos fazendo e contribuir :) <br />
-                        <br />Caso queira contribuir de alguma forma, entre em
-                        contato conosco por
-                        <a href="mailto:contato@ufabcnext.com">email</a>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div class="accordion" data-accordion>
-                    <div data-control>
-                      <h2>Como o UFABC Next funciona?</h2>
-                    </div>
-                    <div data-content>
-                      <p>
-                        O UFABC Next tem um portal e uma
-                        <a
-                          href="#"
-                          onclick="
-                            window.open(EXTENSION_URL, '_blank');
-                            return false;
-                          "
-                          target="_blank"
-                          >extensão para navegador</a
-                        >
-                        que nos permite fazer um binding de vários dados
-                        públicos da UFABC (disciplinas ofertadas, chutes, e
-                        etc...) com informações fornecidas pelos alunos
-                        (avaliações e histórico).
-                      </p>
-                    </div>
-                  </div>
-                  <div class="accordion" data-accordion>
-                    <div data-control>
-                      <h2>O que é Extensão de Matrícula/Extensão Next?</h2>
-                    </div>
-                    <div data-content>
-                      <p>
-                        A extensão é uma das nossas ferramentas criadas para
-                        auxiliar no processo de matrícula. Inserimos informações
-                        auxiliares no site da matrícula e fazemos um ranking
-                        previsto dos chutes com um filtro personalizado.
-                      </p>
-                    </div>
-                  </div>
-                  <div class="accordion no-border" data-accordion>
-                    <div data-control>
-                      <h2>
-                        Tem algum custo para acessar a plataforma? Como faço
-                        para utilizar?
-                      </h2>
-                    </div>
-                    <div data-content>
-                      <p>
-                        O UFABC Next é gratuito e sempre será! Qualquer aluno
-                        pode se cadastrar usando o login do Google e acessar os
-                        dados. <br /><br />
-                        Recomendamos sempre utilizar a
-                        <a
-                          href="#"
-                          onclick="
-                            window.open(EXTENSION_URL, '_blank');
-                            return false;
-                          "
-                          target="_blank"
-                          >extensão</a
-                        >
-                        na hora que for fazer a matrícula para colaborar com as
-                        estatísticas dos chutes :)
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="data" class="section-r">
-          <div class="container">
-            <div class="row">
-              <div class="col-lg-5">
-                <div class="review-pitch">
-                  <h2>Estamos sempre tentando te oferecer o melhor</h2>
-                  <p>
-                    Conforme mais pessoas usam, mais dados são compartilhados e
-                    podemos usá-los para o bem de todos.
-                  </p>
-                </div>
-                <div class="counter-section">
-                  <div
-                    class="row text-center"
-                    id="stats-counter"
-                    type="x-tmpl-mustache"
-                  >
-                    <div class="col-sm-3 col-xs-6">
-                      <div class="counter-up">
-                        <div class="counter-icon">
-                          <img
-                            src="assets/icons/user.png"
-                            width="60"
-                            alt="Usuários"
-                          />
-                        </div>
-                        <h3>
-                          <span> {{ usersCount }} </span>
-                        </h3>
-                        <div class="counter-text">
-                          <h4>Usuários</h4>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-sm-3 col-xs-6">
-                      <div class="counter-up">
-                        <div class="counter-icon">
-                          <img
-                            src="assets/icons/press.png"
-                            width="60"
-                            alt="Conceitos"
-                          />
-                        </div>
-                        <h3><span>{{ conceptsCount }}</span></h3>
-                        <div class="counter-text">
-                          <h4>Conceitos</h4>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-sm-3 col-xs-6">
-                      <div class="counter-up">
-                        <div class="counter-icon">
-                          <img
-                            src="assets/icons/awards.png"
-                            width="60"
-                            alt="Reviews"
-                          />
-                        </div>
-                        <h3><span>{{ reviewsCount }}</span></h3>
-                        <div class="counter-text">
-                          <h4>Avaliações</h4>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-sm-3 col-xs-6">
-                      <div class="counter-up">
-                        <div class="counter-icon">
-                          <img
-                            src="assets/icons/downloads.png"
-                            width="60"
-                            alt="Press"
-                          />
-                        </div>
-                        <h3><span class="counter">7</span>K+</h3>
-                        <div class="counter-text">
-                          <h4>Downloads</h4>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="review-pitch">
-                  <p>* Dados real-time</p>
-                </div>
-              </div>
-              <div class="col-lg-6 offset-lg-1">
-                <div class="review-section">
-                  <div id="reviews" class="review-section">
-                    <div class="container">
-                      <div class="row text-center">
-                        <h1 class="thanks">Agradecimentos</h1>
-                        <div class="col-sm-12">
-                          <div class="reviews owl-carousel owl-theme">
-                            <div class="review-single">
-                              <img
-                                class="rounded-circle"
-                                src="assets/images/fesnt.jpg"
-                                alt="Felipe Santos"
-                              />
-                              <div class="review-text">
-                                <p>
-                                  O Felipe percebeu uma necessidade imensa no
-                                  processo de matrícula nas disciplinas da
-                                  UFABC. Faltavam diversas informações como nome
-                                  do professor, ordenamento por campus/turno e
-                                  etc. A partir disso, ele criou uma extensão
-                                  para Google Chrome adicionando as informações
-                                  que os alunos precisavam. A extensão chegou a
-                                  ter 4000 alunos utilizando durante um processo
-                                  de matrícula. A extensão evoluiu e foi
-                                  incorporada ao UFABC Next. Somos muito gratos
-                                  por todo trabalho desenvolvido pelo Felipe,
-                                  foi fundamental.
-                                </p>
-                                <h3>Felipe Santos</h3>
-                                <h4>Criador da Extensão da Matrícula</h4>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="footer">
-          <div class="container">
-            <div class="row">
-              <div class="col-md-6">
-                <img src="assets/images/logo_white.png" width="120" />
-                <p>
-                  Sabemos que a vida na UFABC pode se tornar muito complicada,
-                  portanto o objetivo do Next é te ajudar a planejar melhor a
-                  sua graduação.
-                </p>
-                <ul class="footer-sub">
-                  <li>&copy; 2019 UFABC Next.</li>
-                  <li><a href="termos-de-uso.html">Termos de uso</a></li>
-                </ul>
-              </div>
-              <div class="col-md-6 text-right d-none d-md-block">
-                <ul class="social">
-                  <li>
-                    <a
-                      onclick="
-                        window.open(EXTENSION_URL, '_blank');
-                        return false;
-                      "
-                      target="_blank"
-                      style="cursor: pointer"
-                      ><img
-                        src="assets/icons/google-logo.png"
-                        width="35"
-                        alt="Social"
-                    /></a>
-                  </li>
-                </ul>
-                <ul class="footer-nav">
-                  <li><a href="#about">Sobre nós</a></li>
-                  <li><a href="#features">Funcionalidades</a></li>
-                  <li><a href="#data">Dados</a></li>
-                </ul>
-                <br />
-                <a class="f-mail" href="mailto:contato@ufabcnext.com"
-                  >contato@ufabcnext.com</a
-                >
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Scroll To Top -->
-        <a id="back-top" class="back-to-top js-scroll-trigger" href="#main">
-          <i class="ion-android-navigate"></i>
+    <!-- ===================== HERO ===================== -->
+    <section id="inicio" class="hero" aria-labelledby="hero-title">
+      <span id="main"></span>
+      <header class="site-header container">
+        <a class="brand" href="#inicio" aria-label="UFABC Next — início">
+          <img src="assets/images/logo_white.png" alt="UFABC Next" width="854" height="188" />
         </a>
-        <!-- Scroll To Top Ends-->
+        <nav class="site-nav" aria-label="Principal">
+          <a class="navlink navlink--secondary" href="#sobre">Sobre</a>
+          <a class="navlink navlink--secondary" href="#funcionalidades">Funcionalidades</a>
+          <a class="navlink" href="#dados">Dados</a>
+          <a class="navlink" href="#faq">FAQ</a>
+        </nav>
+      </header>
+
+      <div class="hero__grid container" id="conteudo">
+        <div class="hero__copy rise">
+          <h1 id="hero-title">Juntos somos mais fortes.</h1>
+          <div class="hero__text">
+            <p class="hero__lead">
+              A vida na UFABC pode ficar complicada. O Next reúne
+              <strong>avaliações de professores, conceitos, histórico e planejamento de matrícula</strong>
+              para você planejar melhor a sua graduação.
+            </p>
+            <p class="hero__sub">
+              Feito por alunos, para alunos.
+              <a class="soft-link" href="https://github.com/ufabc-next">Código aberto</a> e gratuito, sempre.
+            </p>
+          </div>
+          <div class="hero__cta">
+            <a class="btn" id="googleAuthBtn" href="/app/login" data-link="login">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path></svg>
+              Entrar com login institucional
+            </a>
+            <a class="soft-link" href="https://ufabcnext.com/app/recovery">Problemas para acessar sua conta?</a>
+          </div>
+        </div>
+
+        <div class="hero__media rise rise--late">
+          <div class="browser">
+            <div class="browser__bar" aria-hidden="true">
+              <span class="browser__dot"></span><span class="browser__dot"></span><span class="browser__dot"></span>
+              <span class="browser__url inter">ufabcnext.com/app</span>
+            </div>
+            <div class="browser__screen">
+              <img class="fade-layer is-on" data-hero-layer="reviews" src="assets/images/reviews.png" width="800" height="444" alt="Tela de avaliações de professores do UFABC Next, com a distribuição de conceitos e comentários de alunos" />
+              <img class="fade-layer" data-hero-layer="registration" src="assets/images/registration.png" width="1440" height="764" aria-hidden="true" loading="lazy" alt="Página de matrícula da UFABC com as informações extras da extensão do Next" />
+            </div>
+          </div>
+          <div class="segmented" role="group" aria-label="Ver tela">
+            <button type="button" aria-pressed="true" data-hero-view="reviews">Avaliações</button>
+            <button type="button" aria-pressed="false" data-hero-view="registration">Matrícula</button>
+          </div>
+          <p class="hero__caption inter">O seu feedback vira referência de escolha para os próximos.</p>
+        </div>
       </div>
-      <!-- Main -->
-    </div>
-    <!-- Wrapper -->
+    </section>
 
-    <!-- Jquery and Js Plugins -->
-    <script src="assets/js/jquery-2.1.1.js"></script>
-    <script src="assets/js/popper.min.js"></script>
-    <script src="assets/js/bootstrap.min.js"></script>
-    <script src="assets/js/jquery.validate.min.js"></script>
-    <script src="assets/js/plugins.js"></script>
-    <script src="assets/js/jquery.accordion.js"></script>
-    <script src="assets/js/validator.js"></script>
-    <script src="assets/js/contact.js"></script>
-    <script src="assets/js/custom.js"></script>
-    <script type="text/javascript">
-      const requesterKey = 'ufabc-next';
-      const isLocalEnvironment = () =>
-        window.location.protocol === 'file:' ||
-        window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1' ||
-        window.location.origin.includes('file://');
+    <!-- ===================== FUNCIONALIDADES ===================== -->
+    <section id="funcionalidades" class="section features weave light" aria-labelledby="func-title">
+      <span id="sobre"></span><span id="about"></span><span id="features"></span>
+      <div class="features__grid container">
+        <div class="features__copy">
+          <h2 id="func-title" class="h2-light">Sua graduação, <span class="accent">em um lugar só.</span></h2>
+          <p class="lead-light">
+            Juntamos dados públicos da UFABC com avaliações e históricos enviados pelos alunos. Planejar é fundamental para se dar bem por aqui.
+          </p>
 
-      const resolveEndpoint = () =>
-        isLocalEnvironment()
-          ? `http://localhost:5000/login/google?requesterKey=${requesterKey}`
-          : `https://api.v2.ufabcnext.com/login/google?requesterKey=${requesterKey}`;
-      var template = $('#stats-counter').html();
-      Mustache.parse(template);
-      var rendered = Mustache.render(template, {
-        usersCount: 0,
-        conceptsCount: 0,
-        reviewsCount: 0,
-      });
-      $('#stats-counter').html(rendered);
+          <div class="tabs" role="tablist" aria-label="Funcionalidades">
+            <button class="tab" type="button" role="tab" id="aba-avaliacoes" aria-controls="painel-avaliacoes" aria-selected="true" data-feature="avaliacoes" data-caption="Matemática Discreta: conceitos por professor, ordenados por aprovação.">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Avaliações
+            </button>
+            <button class="tab" type="button" role="tab" id="aba-resumos" aria-controls="painel-resumos" aria-selected="false" tabindex="-1" data-feature="resumos" data-caption="Resumo das avaliações de um professor, gerado por IA.">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg>
+              Resumos
+            </button>
+            <button class="tab" type="button" role="tab" id="aba-matricula" aria-controls="painel-matricula" aria-selected="false" tabindex="-1" data-feature="matricula" data-caption="A extensão em ação no site da matrícula.">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 10h18"></path><path d="M8 2v4"></path><path d="M16 2v4"></path></svg>
+              Matrícula
+            </button>
+            <button class="tab" type="button" role="tab" id="aba-estatisticas" aria-controls="painel-estatisticas" aria-selected="false" tabindex="-1" data-feature="estatisticas" data-caption="Estatísticas da graduação · em desenvolvimento.">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M14 7h7v7"></path></svg>
+              Estatísticas
+            </button>
+          </div>
 
-      const EXTENSION_URL =
-        'https://chrome.google.com/webstore/detail/ufabc-matricula/gphjopenfpnlnffmhhhhdiecgdcopmhk';
-      const FIREFOX_EXTENSION_URL =
-        'https://addons.mozilla.org/pt-BR/firefox/addon/ufabc-next/';
-      const TEACHER_FORM =
-        'https://docs.google.com/forms/d/e/1FAIpQLSfbwaJCw-t4SlHJ4akwQNCMNAEBREDcdfrqHs7ROhkuUUwDRQ/viewform?usp=sf_link';
-      const GOOGLE_LINK = resolveEndpoint();
-      const ANDROID_URL =
-        'https://play.google.com/store/apps/details?id=com.ufabcnext';
-      const IOS_URL = 'https://apps.apple.com/us/app/id1505243398';
+          <div class="tabpanel" role="tabpanel" id="painel-avaliacoes" aria-labelledby="aba-avaliacoes" tabindex="0">
+            <h3>Saiba com quem, e o que, você vai estudar.</h3>
+            <p>Busque uma disciplina e veja a distribuição de conceitos de todas as turmas, compare o aproveitamento médio dos alunos com cada professor e leia o que eles dizem antes de montar a grade.</p>
+          </div>
+          <div class="tabpanel" role="tabpanel" id="painel-resumos" aria-labelledby="aba-resumos" tabindex="0" hidden>
+            <p class="badge"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path></svg>Gerado por IA</p>
+            <h3>Dezenas de avaliações, lidas em segundos.</h3>
+            <p>Um resumo feito por IA junta o que os alunos mais elogiam e criticam em cada professor, com tags como “Boa didática” e “Não cobra presença”.</p>
+          </div>
+          <div class="tabpanel" role="tabpanel" id="painel-matricula" aria-labelledby="aba-matricula" tabindex="0" hidden>
+            <h3>A matrícula, com as informações que faltavam.</h3>
+            <p>
+              Nossa extensão para <a href="#" data-link="chrome" target="_blank" rel="noopener noreferrer">Chrome</a>
+              e <a href="#" data-link="firefox" target="_blank" rel="noopener noreferrer">Firefox</a>
+              adiciona nome do professor, filtros por campus e turno e um ranking previsto dos chutes direto no site da matrícula.
+            </p>
+          </div>
+          <div class="tabpanel" role="tabpanel" id="painel-estatisticas" aria-labelledby="aba-estatisticas" tabindex="0" hidden>
+            <p class="badge"><span class="live-dot" aria-hidden="true"></span>Em breve</p>
+            <h3>Quanto falta para você se formar?</h3>
+            <p>Acompanhe seu CR ao longo do tempo, veja como ele se compara ao dos colegas e deixe o Next preencher sua grade automaticamente.</p>
+          </div>
+        </div>
 
-      let self = this;
-      axios
-        .get('https://api.v2.ufabcnext.com/public/stats/usage')
-        .then(function (res) {
-          self.stats = res.data;
-          var newRendered = Mustache.render(template, {
-            usersCount: self.stats.users || 0,
-            conceptsCount: self.stats.enrollments || 0,
-            reviewsCount: self.stats.comments || 0,
-          });
-          $('#stats-counter').html(newRendered);
-        })
-        .catch(function (err) {
-          console.log(err);
-        });
+        <figure class="feature-figure">
+          <div class="feature-figure__frame">
+            <div class="fade-layer layer-contain layer-contain--dark is-on" data-feature-layer="avaliacoes">
+              <img src="assets/images/disciplina-conceitos.png" width="2372" height="1426" loading="lazy" alt="Busca pela disciplina Matemática Discreta: gráfico com a distribuição de conceitos e tabela com os professores ordenados por aprovação" />
+            </div>
+            <div class="fade-layer layer-contain layer-contain--light" data-feature-layer="resumos">
+              <img src="assets/images/resumo-ia.jpg" width="1353" height="457" loading="lazy" alt="Resumo gerado por IA das avaliações de um professor, com as tags Boa didática e Não cobra presença" />
+            </div>
+            <img class="fade-layer" data-feature-layer="matricula" src="assets/images/registration.png" width="1440" height="764" loading="lazy" alt="Site da matrícula da UFABC com as colunas extras da extensão do Next" />
+            <div class="fade-layer layer-contain layer-contain--graphite" data-feature-layer="estatisticas">
+              <img src="assets/images/cp-grafico.png" width="2312" height="998" loading="lazy" alt="Gráfico Seu CP ao longo do tempo, com o CP do aluno subindo quadrimestre a quadrimestre" />
+            </div>
+          </div>
+          <figcaption class="inter" id="feature-caption" aria-live="polite">Matemática Discreta: conceitos por professor, ordenados por aprovação.</figcaption>
+        </figure>
+      </div>
+    </section>
 
-    </script>
+    <!-- ===================== DADOS ===================== -->
+    <section id="dados" class="section data grid-lines" aria-labelledby="dados-title">
+      <span id="data"></span>
+      <div class="data__inner container">
+        <div class="data__head">
+          <div class="data__title">
+            <p class="eyebrow"><span class="live-dot live-dot--white" aria-hidden="true"></span>Dados em tempo real</p>
+            <h2 id="dados-title" class="exo">Quanto mais gente usa, melhor fica.</h2>
+          </div>
+          <p class="data__lead">Cada avaliação e cada histórico enviado deixam os dados mais completos, e usamos tudo isso para o bem de todos.</p>
+        </div>
+
+        <dl class="stats">
+          <div class="stat"><dt>01 / USUÁRIOS</dt><dd class="exo" data-stat="users">—</dd></div>
+          <div class="stat"><dt>02 / CONCEITOS</dt><dd class="exo" data-stat="concepts">—</dd></div>
+          <div class="stat"><dt>03 / AVALIAÇÕES</dt><dd class="exo" data-stat="reviews">—</dd></div>
+          <div class="stat"><dt>04 / DOWNLOADS DA EXTENSÃO</dt><dd class="exo">7K+</dd></div>
+        </dl>
+
+        <div class="nexus-row">
+          <div class="nexus-row__head">
+            <div>
+              <h3 class="exo">O Next faz parte do Nexus.</h3>
+              <p>Uma organização sem fins lucrativos que desenvolve tecnologia para estudantes. Conheça os outros projetos da comunidade.</p>
+            </div>
+            <a class="bluelink" href="https://fundacaonexus.com/" target="_blank" rel="noopener noreferrer">Conheça o Nexus <span aria-hidden="true">↗</span></a>
+          </div>
+          <ul class="projects exo">
+            <li><img src="assets/images/projetos/next.png" alt="" width="80" height="80" loading="lazy" />UFABC Next</li>
+            <li><img src="assets/images/projetos/parser.png" alt="" width="80" height="80" loading="lazy" />UFABC Parser</li>
+            <li><img src="assets/images/projetos/cronos.png" alt="" width="80" height="80" loading="lazy" />UFABC Cronos</li>
+            <li><img src="assets/images/projetos/communications.png" alt="" width="80" height="80" loading="lazy" />Communications</li>
+            <li><img src="assets/images/projetos/tamanduai.png" alt="" width="80" height="80" loading="lazy" />TamanduAI</li>
+            <li><img src="assets/images/projetos/auloes.png" alt="" width="80" height="80" loading="lazy" />Aulões Next</li>
+          </ul>
+        </div>
+      </div>
+      <div class="stripe" aria-hidden="true"></div>
+    </section>
+
+    <!-- ===================== FAQ ===================== -->
+    <section id="faq" class="section faq light" aria-labelledby="faq-title">
+      <div class="faq__grid container">
+        <div class="faq__intro">
+          <h2 id="faq-title" class="h2-light">Perguntas <span class="accent">frequentes.</span></h2>
+          <p>Não achou sua dúvida aqui? Fale com a gente por e-mail ou mande uma DM no Instagram.</p>
+          <div class="faq__contacts">
+            <a class="btn btn--sm" href="https://www.instagram.com/fundacao_nexus/" target="_blank" rel="noopener noreferrer">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor"></circle></svg>
+              @fundacao_nexus
+            </a>
+            <a class="btn btn--sm btn--outline" href="mailto:contato@ufabcnext.com">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>
+              contato@ufabcnext.com
+            </a>
+          </div>
+        </div>
+
+        <div class="faq__list">
+          <details class="faq__item" name="faq" open>
+            <summary>O que é o UFABC Next?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <p>Uma plataforma colaborativa que reúne os dados da universidade para facilitar a vida do aluno: avaliações de professores, conceitos, histórico e planejamento da matrícula.</p>
+          </details>
+          <details class="faq__item" name="faq">
+            <summary>O Next é uma ferramenta oficial da UFABC?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <p>Não. O Next foi criado por alunos para ser usado pelos alunos.</p>
+          </details>
+          <details class="faq__item" name="faq">
+            <summary>Posso confiar no UFABC Next?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <p>Com certeza! Todo o <a href="https://github.com/ufabc-next">código do projeto</a> é aberto, então qualquer pessoa pode ver o que estamos fazendo e contribuir. Quer ajudar? Escreva para <a href="mailto:contato@ufabcnext.com">contato@ufabcnext.com</a>.</p>
+          </details>
+          <details class="faq__item" name="faq">
+            <summary>Como o UFABC Next funciona?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <p>O Next tem um portal e uma extensão para navegador que cruzam dados públicos da UFABC (disciplinas ofertadas, chutes etc.) com informações enviadas pelos alunos, como avaliações e histórico.</p>
+          </details>
+          <details class="faq__item" id="extensao" name="faq">
+            <summary>O que é a extensão de matrícula?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <p>Uma das nossas ferramentas para a matrícula: ela insere informações extras no site da matrícula e monta um ranking previsto dos chutes com um filtro personalizado. Instale no <a href="#" data-link="chrome" target="_blank" rel="noopener noreferrer">Chrome</a> ou no <a href="#" data-link="firefox" target="_blank" rel="noopener noreferrer">Firefox</a> e use na hora de se matricular para colaborar com as estatísticas.</p>
+          </details>
+          <details class="faq__item" name="faq">
+            <summary>Tem algum custo? Como começo a usar?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a5ce0" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <p>O UFABC Next é gratuito e sempre será. Qualquer aluno pode se cadastrar com o login institucional e acessar os dados.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HISTÓRIA ===================== -->
+    <section id="historia" class="section history weave light" aria-labelledby="historia-title">
+      <div class="history__inner container">
+        <div class="history__head">
+          <div>
+            <p class="eyebrow">Nossa história</p>
+            <h2 id="historia-title" class="h2-light">Tudo começou <span class="accent">na matrícula.</span></h2>
+          </div>
+        </div>
+
+        <div class="carousel" data-carousel role="region" aria-roledescription="carrossel" aria-label="História do UFABC Next">
+          <div class="carousel__viewport">
+            <article class="slide" aria-roledescription="slide" aria-label="1 de 5">
+              <div class="slide__media">
+                <img class="cover" src="assets/images/turmas-ofertadas.png" width="2670" height="1632" loading="lazy" alt="Planilha de turmas ofertadas da UFABC: uma tabela enorme de cursos, horários, vagas e docentes" />
+              </div>
+              <div class="slide__text">
+                <p class="kicker">01 / O PROBLEMA</p>
+                <h3 class="exo">Montar a grade era no escuro.</h3>
+                <p>O site da matrícula não mostrava o nome do professor, nem deixava ordenar as turmas por campus ou turno. Escolher disciplina era quase um chute.</p>
+              </div>
+            </article>
+            <article class="slide" aria-roledescription="slide" aria-label="2 de 5" hidden>
+              <div class="slide__media slide__media--blue grid-lines">
+                <img class="portrait" src="assets/images/fesnt.jpg" width="320" height="320" loading="lazy" alt="Felipe Santos" />
+              </div>
+              <div class="slide__text">
+                <p class="kicker">02 / A EXTENSÃO</p>
+                <h3 class="exo">Um aluno resolveu com código.</h3>
+                <p>Felipe Santos criou uma extensão para o Google Chrome que colocava no site da matrícula as informações que os alunos precisavam. Somos muito gratos por esse começo.</p>
+              </div>
+            </article>
+            <article class="slide" aria-roledescription="slide" aria-label="3 de 5" hidden>
+              <div class="slide__media slide__media--dark">
+                <p class="big-number exo">4.000</p>
+                <p class="eyebrow">alunos em uma matrícula</p>
+              </div>
+              <div class="slide__text">
+                <p class="kicker">03 / O BOCA A BOCA</p>
+                <h3 class="exo">A ideia se espalhou pelos campi.</h3>
+                <p>Em um único período de matrícula, cerca de 4.000 alunos usaram a extensão. Ficou claro que a comunidade precisava de algo maior.</p>
+              </div>
+            </article>
+            <article class="slide" aria-roledescription="slide" aria-label="4 de 5" hidden>
+              <div class="slide__media">
+                <img class="cover" src="assets/images/reviews.png" width="800" height="444" loading="lazy" alt="Tela de avaliações de professores do UFABC Next" />
+              </div>
+              <div class="slide__text">
+                <p class="kicker">04 / NASCE O NEXT</p>
+                <h3 class="exo">A extensão virou plataforma.</h3>
+                <p>A extensão foi incorporada ao UFABC Next, que passou a reunir avaliações de professores, distribuição de conceitos e histórico, tudo colaborativo, gratuito e de código aberto.</p>
+              </div>
+            </article>
+            <article class="slide" aria-roledescription="slide" aria-label="5 de 5" hidden>
+              <div class="slide__media slide__media--mascots grid-lines" aria-hidden="true">
+                <img src="assets/images/projetos/next.png" alt="" width="88" height="88" loading="lazy" />
+                <img src="assets/images/projetos/parser.png" alt="" width="88" height="88" loading="lazy" />
+                <img src="assets/images/projetos/cronos.png" alt="" width="88" height="88" loading="lazy" />
+                <img src="assets/images/projetos/communications.png" alt="" width="88" height="88" loading="lazy" />
+                <img src="assets/images/projetos/tamanduai.png" alt="" width="88" height="88" loading="lazy" />
+                <img src="assets/images/projetos/auloes.png" alt="" width="88" height="88" loading="lazy" />
+              </div>
+              <div class="slide__text">
+                <p class="kicker">05 / DO NEXT AO NEXUS</p>
+                <h3 class="exo">E a história continua.</h3>
+                <p>Hoje o Next é um dos projetos do Nexus, ao lado do Parser, do Cronos, do TamanduAI e de outras iniciativas de estudantes da UFABC.</p>
+                <a href="https://fundacaonexus.com/" target="_blank" rel="noopener noreferrer">Conheça o Nexus <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+          </div>
+
+          <div class="carousel__controls">
+            <div class="carousel__dots" role="group" aria-label="Capítulos">
+              <button class="carousel__dot" type="button" aria-label="Capítulo 1: O problema"><span></span></button>
+              <button class="carousel__dot" type="button" aria-label="Capítulo 2: A extensão"><span></span></button>
+              <button class="carousel__dot" type="button" aria-label="Capítulo 3: O boca a boca"><span></span></button>
+              <button class="carousel__dot" type="button" aria-label="Capítulo 4: Nasce o Next"><span></span></button>
+              <button class="carousel__dot" type="button" aria-label="Capítulo 5: Do Next ao Nexus"><span></span></button>
+            </div>
+            <div class="carousel__nav">
+              <span class="carousel__position" aria-live="polite">01 / 05</span>
+              <button class="round-btn round-btn--outline" type="button" data-prev aria-label="Capítulo anterior">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+              </button>
+              <button class="round-btn round-btn--solid" type="button" data-next aria-label="Próximo capítulo">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== RODAPÉ ===================== -->
+    <footer class="site-footer">
+      <div class="site-footer__inner container">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="#inicio" aria-label="UFABC Next — voltar ao início">
+              <img src="assets/images/logo_white.png" alt="UFABC Next" width="854" height="188" loading="lazy" />
+            </a>
+            <p class="slogan exo">Juntos somos mais fortes.</p>
+            <p>Te ajudando a planejar melhor a sua graduação na UFABC.</p>
+          </div>
+          <nav aria-label="Rodapé">
+            <a class="navlink" href="#sobre">Sobre</a>
+            <a class="navlink" href="#funcionalidades">Funcionalidades</a>
+            <a class="navlink" href="#dados">Dados</a>
+            <a class="navlink" href="mailto:contato@ufabcnext.com">contato@ufabcnext.com</a>
+            <a class="navlink" href="https://www.instagram.com/fundacao_nexus/" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a>
+            <a class="navlink" href="#inicio">Voltar ao início <span aria-hidden="true">↑</span></a>
+          </nav>
+        </div>
+        <div class="site-footer__bottom inter">
+          <p>© UFABC Next · <a class="navlink" href="termos-de-uso.html">Termos de uso</a> · <a class="navlink" href="privacidade.html">Privacidade</a></p>
+          <a class="made-by" href="https://fundacaonexus.com/" target="_blank" rel="noopener noreferrer" aria-label="powered by Fundação Nexus">
+            <span>powered by</span><img src="assets/images/nexus.svg" alt="" width="1148" height="248" loading="lazy" />
+          </a>
+        </div>
+      </div>
+    </footer>
+
     <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=UA-138205557-1"
-    ></script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-138205557-1"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag() {
         dataLayer.push(arguments);
       }
       gtag('js', new Date());
-
       gtag('config', 'UA-138205557-1');
-    </script>
-
-
-    <script>
-      $(function () {
-        $('[data-toggle="tooltip"]').tooltip({ html: true });
-      });
-    </script>
-    <script>
-      $(function () {
-        $('[data-toggle="popover"]').popover();
-      });
-    </script>
-    <script>
-      (function () {
-        const mobileMedia = window.matchMedia('(max-width: 768px)');
-
-        if (!mobileMedia.matches) {
-          return;
-        }
-
-        const toastThemeClass = 'notification-light';
-
-        const toast = document.createElement('div');
-        toast.className = `mobile-info-toast is-visible ${toastThemeClass}`;
-        toast.setAttribute('role', 'status');
-        toast.setAttribute('aria-live', 'polite');
-        toast.innerHTML = `
-          <span class="mobile-info-toast__icon" aria-hidden="true">i</span>
-          <div class="mobile-info-toast__content">
-              Para melhor experiência, todas as contas foram migradas para acesso via e-mail institucional vinculado ao Google.
-          </div>
-          <button class="mobile-info-toast__close" type="button" aria-label="Fechar aviso">&times;</button>
-        `;
-
-        const closeToast = () => {
-          toast.remove();
-        };
-
-        toast
-          .querySelector('.mobile-info-toast__close')
-          .addEventListener('click', closeToast);
-
-        document.body.appendChild(toast);
-      })();
     </script>
   </body>
 </html>
