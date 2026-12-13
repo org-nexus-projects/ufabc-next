@@ -72,7 +72,7 @@ export type StudentIdentity = {
   metadata: Record<string, unknown> | null;
 };
 
-export type StudentVinculo = {
+export type StudentCourseEntry = {
   studentCourseKey: string;
   studentHistoryKey: string | null;
   course: string | null;
@@ -89,7 +89,7 @@ export type StudentOverview = {
   login: string;
   ras: string[];
   metadata: Record<string, unknown> | null;
-  courses: StudentVinculo[];
+  courses: StudentCourseEntry[];
 };
 
 export type SignupStudent = {
@@ -98,7 +98,7 @@ export type SignupStudent = {
   email: string[];
   metadata: Record<string, unknown> | null;
   ras: string[];
-  courses: StudentVinculo[];
+  courses: StudentCourseEntry[];
 };
 
 export class UfabcParserConnector extends BaseRequester {
