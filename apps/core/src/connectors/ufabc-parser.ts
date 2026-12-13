@@ -65,6 +65,27 @@ type SyncStudentParams = {
   requesterKey: string;
 };
 
+// GET /v2/students/{identifier}/courses response: one item per vínculo.
+export type StudentVinculo = {
+  studentCourseKey: string;
+  studentHistoryKey: string | null;
+  course: string | null;
+  campus: string | null;
+  shift: string | null;
+  modality: string | null;
+  entryPeriod: string | null;
+  curriculumKey: string | null;
+  season: string | null;
+};
+
+export type StudentOverview = {
+  studentKey: string;
+  login: string;
+  ras: string[];
+  metadata: Record<string, unknown> | null;
+  courses: StudentVinculo[];
+};
+
 export class UfabcParserConnector extends BaseRequester {
   constructor(
     config: Pick<Config, 'UFABC_PARSER_URL'>,
@@ -170,6 +191,26 @@ export class UfabcParserConnector extends BaseRequester {
           title: 'Teacher contract',
           description: 'O aluno não pode ter contrato com a UFABC.',
         });
+      }
+      throw error;
+    }
+  }
+
+  // One item per vínculo, with the latest studentHistoryKey of each one.
+  // Returns null when the student is not in the parser database yet.
+  async getStudentCourses(identifier: string) {
+    const headers = new Headers();
+    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+
+    try {
+      const response = await this.request<StudentOverview>(
+        `/v2/students/${identifier}/courses`,
+        { headers }
+      );
+      return response;
+    } catch (error: any) {
+      if (error.status === 404) {
+        return null;
       }
       throw error;
     }

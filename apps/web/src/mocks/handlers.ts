@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw';
 
 import { archiveDownload, archives, componentPlan } from './archives';
 import { enrollment, enrollments } from './enrollments';
-import { historiesGraduations } from './performance';
+import { historiesGraduations, studentVinculos } from './performance';
 import {
   comments,
   subject,
@@ -75,6 +75,9 @@ export const handlers = [
     HttpResponse.json(historiesGraduations),
   ),
   http.get(`${baseUrl}/courseStats/grades`, () => HttpResponse.json(grades)),
+  http.get(`${baseUrl}/courseStats/user/vinculos`, () =>
+    HttpResponse.json(studentVinculos),
+  ),
   http.get(`${baseUrl}/entities/teachers/search`, () => {
     return HttpResponse.json(teacherSearch);
   }),

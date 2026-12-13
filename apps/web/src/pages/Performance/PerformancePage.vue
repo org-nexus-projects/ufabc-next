@@ -7,6 +7,19 @@
   />
   <v-layout v-else class="flex-column align-center justify-center">
     <v-container fluid class="pa-0">
+      <section v-if="vinculos.length > 0" class="w-100 mb-4">
+        <h2 class="text-h6 mb-3">Seus vínculos</h2>
+        <v-row align="stretch">
+          <v-col
+            v-for="(vinculo, index) in vinculos"
+            :key="vinculo.studentCourseKey ?? vinculo.course ?? vinculo.entryPeriod ?? index"
+            cols="12"
+            md="6"
+          >
+            <VinculoCard :vinculo="vinculo" />
+          </v-col>
+        </v-row>
+      </section>
       <v-row align="stretch">
         <v-col v-for="card in cards" :key="card.title" cols="12" sm="6" md="3">
           <PerformanceCard
@@ -53,6 +66,7 @@ import { useTheme } from 'vuetify';
 import { CenteredLoading } from '@/components/ui/CenteredLoading';
 import { PaperCard } from '@/components/ui/PaperCard';
 import { PerformanceCard } from '@/components/ui/PerformanceCard';
+import { VinculoCard } from '@/components/ui/VinculoCard';
 import { formatSeason } from '@/utils/season';
 
 const theme = useTheme();
@@ -191,6 +205,15 @@ const { data: crDistributionData, isPending: isPendingCrDistributionData } =
     queryKey: ['stats', 'grades'],
     queryFn: Performance.getCrDistribution,
   });
+
+// One entry per vínculo (course/campus/shift) with the coefficients of that
+// vínculo. Optional: the page still renders the charts when it is unavailable.
+const { data: vinculosData } = useQuery({
+  queryKey: ['courseStats', 'user', 'vinculos'],
+  queryFn: Performance.getVinculos,
+});
+
+const vinculos = computed(() => vinculosData.value?.vinculos ?? []);
 
 const crDistributionSeries = computed(() => {
   const arrCrDistribution = crDistributionData.value?.map((element) => {

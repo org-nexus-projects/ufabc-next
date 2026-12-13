@@ -1602,3 +1602,36 @@ export const historiesGraduations = {
   limit: 10,
   pages: 1,
 };
+
+export const studentVinculos = {
+  ra: 11201810622,
+  vinculos: [
+    {
+      campus: 'sbc',
+      coefficients: { ca: 3.2, cp: 0.71, cr: 3.05, season: '2026:1' },
+      course: 'Bacharelado em Ciência e Tecnologia',
+      entryPeriod: '2022.2',
+      history: [
+        { ca: 2.9, cp: 0.62, cr: 2.95, season: '2025:3' },
+        { ca: 3.2, cp: 0.71, cr: 3.05, season: '2026:1' },
+      ],
+      modality: 'in_person',
+      season: '2026:1',
+      shift: 'night',
+      studentCourseKey: '3f0a6f0a-1111-4111-8111-111111111111',
+      studentHistoryKey: '4b1c7b1c-2222-4222-8222-222222222222',
+    },
+    {
+      campus: 'sbc',
+      coefficients: null,
+      course: 'Bacharelado em Ciência da Computação',
+      entryPeriod: '2026.2',
+      history: [],
+      modality: 'in_person',
+      season: null,
+      shift: 'night',
+      studentCourseKey: '5c2d8c2d-3333-4333-8333-333333333333',
+      studentHistoryKey: null,
+    },
+  ],
+};
