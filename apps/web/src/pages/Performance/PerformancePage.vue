@@ -206,8 +206,6 @@ const { data: crDistributionData, isPending: isPendingCrDistributionData } =
     queryFn: Performance.getCrDistribution,
   });
 
-// One entry per vínculo (course/campus/shift) with the coefficients of that
-// vínculo. Optional: the page still renders the charts when it is unavailable.
 const { data: vinculosData } = useQuery({
   queryKey: ['courseStats', 'user', 'vinculos'],
   queryFn: Performance.getVinculos,

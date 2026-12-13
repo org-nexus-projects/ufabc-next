@@ -65,7 +65,6 @@ type SyncStudentParams = {
   requesterKey: string;
 };
 
-// GET /v2/students/{identifier}/courses response: one item per vínculo.
 export type StudentVinculo = {
   studentCourseKey: string;
   studentHistoryKey: string | null;
@@ -196,8 +195,6 @@ export class UfabcParserConnector extends BaseRequester {
     }
   }
 
-  // One item per vínculo, with the latest studentHistoryKey of each one.
-  // Returns null when the student is not in the parser database yet.
   async getStudentCourses(identifier: string) {
     const headers = new Headers();
     headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);

@@ -24,7 +24,6 @@ export const formatShift = (shift: string | null) => {
   return SHIFT_LABELS[shift.toLowerCase()] ?? shift;
 };
 
-// Polyline points for a 100x28 box: one x step per season, y from the CR range.
 export const buildSparklinePoints = (history: VinculoHistoryPoint[]) => {
   if (history.length < 2) {
     return null;

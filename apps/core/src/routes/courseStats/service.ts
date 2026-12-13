@@ -109,8 +109,6 @@ function pickHistoryForVinculo(
     (history) => normalizeCourseName(history.curso) === normalizedCourse
   );
 
-  // Legacy documents store the graduation year in `grade`; the vínculo ones
-  // store the campus, so prefer the document that matches this vínculo.
   if (vinculo.campus) {
     const byCampus = candidates.filter(
       (history) => history.grade?.toLowerCase() === vinculo.campus
@@ -137,8 +135,6 @@ export function listStudentVinculos(params: {
 }): StudentVinculoResponse[] {
   const { courses, histories } = params;
 
-  // The parser is the source of truth for the vínculos. Without it, fall back
-  // to the documents already synced so the page keeps working.
   if (courses.length === 0) {
     const seen = new Set<string>();
     const vinculos: StudentVinculoResponse[] = [];

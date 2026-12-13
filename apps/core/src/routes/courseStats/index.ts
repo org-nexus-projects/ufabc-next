@@ -71,9 +71,6 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     return { docs: userHistory };
   });
 
-  // One entry per vínculo: the identity comes from the parser, the coefficients
-  // from the history synced for that same course. The old /user/grades shape is
-  // kept while the web deploys separately.
   app.get('/user/vinculos', { schema: userVinculosSchema }, async (request) => {
     const { user } = request;
     const histories = await getGraduationHistory(user.ra);
