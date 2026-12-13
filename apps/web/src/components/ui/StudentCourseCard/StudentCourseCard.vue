@@ -22,19 +22,29 @@
       <div class="d-flex ga-6">
         <div>
           <p class="text-caption text-medium-emphasis ma-0">CR</p>
-          <span class="text-h6">{{ formatNumber(props.course.coefficients.cr) }}</span>
+          <span class="text-h6">{{
+            formatter.formatCoefficient(props.course.coefficients.cr)
+          }}</span>
         </div>
         <div>
           <p class="text-caption text-medium-emphasis ma-0">CA</p>
-          <span class="text-h6">{{ formatNumber(props.course.coefficients.ca) }}</span>
+          <span class="text-h6">{{
+            formatter.formatCoefficient(props.course.coefficients.ca)
+          }}</span>
         </div>
         <div>
           <p class="text-caption text-medium-emphasis ma-0">CP</p>
-          <span class="text-h6">{{ formatNumber(props.course.coefficients.cp) }}</span>
+          <span class="text-h6">{{
+            formatter.formatCoefficient(props.course.coefficients.cp)
+          }}</span>
         </div>
       </div>
-      <p v-if="props.course.coefficients.season" class="text-caption text-medium-emphasis mt-2 mb-0">
-        Último quadrimestre: {{ formatSeason(props.course.coefficients.season) }}
+      <p
+        v-if="props.course.coefficients.season"
+        class="text-caption text-medium-emphasis mt-2 mb-0"
+      >
+        Último quadrimestre:
+        {{ formatSeason(props.course.coefficients.season) }}
       </p>
     </div>
     <p v-else class="text-body-2 text-medium-emphasis mt-4">
@@ -75,8 +85,8 @@
 import type { StudentCourseEntry } from '@next/services';
 import { computed } from 'vue';
 
+import { CourseFormatter } from '@/utils/course';
 import { formatSeason } from '@/utils/season';
-import { buildSparklinePoints, formatCampus, formatShift } from '@/utils/course';
 
 type Props = {
   course: StudentCourseEntry;
@@ -84,14 +94,11 @@ type Props = {
 
 const props = defineProps<Props>();
 
-const campus = computed(() => formatCampus(props.course.campus));
-const shift = computed(() => formatShift(props.course.shift));
-const sparklinePoints = computed(() => buildSparklinePoints(props.course.history));
+const formatter = new CourseFormatter();
 
-const formatNumber = (value: number | null) => {
-  if (value === null || value === undefined) {
-    return '-';
-  }
-  return value.toFixed(2);
-};
+const campus = computed(() => formatter.formatCampus(props.course.campus));
+const shift = computed(() => formatter.formatShift(props.course.shift));
+const sparklinePoints = computed(() =>
+  formatter.buildSparklinePoints(props.course.history)
+);
 </script>
