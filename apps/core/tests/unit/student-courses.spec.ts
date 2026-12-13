@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { StudentCourseEntry } from '../../src/connectors/ufabc-parser.js';
-import { listStudentCourseEntrys } from '../../src/routes/courseStats/service.js';
+import { StudentCourseEntryService } from '../../src/routes/courseStats/service.js';
 
 const bctCourse: StudentCourseEntry = {
   campus: 'sa',
@@ -40,9 +40,9 @@ const bctHistory = {
   grade: 'sa',
 };
 
-describe('listStudentCourseEntrys', () => {
+describe('StudentCourseEntryService', () => {
   it('returns one entry per vínculo with the coefficients of that course', () => {
-    const courses = listStudentCourseEntrys({
+    const courses = new StudentCourseEntryService().listEntries({
       courses: [bctCourse, bccCourse],
       histories: [bctHistory],
     });
@@ -63,7 +63,7 @@ describe('listStudentCourseEntrys', () => {
   });
 
   it('keeps a vínculo whose document was not collected yet', () => {
-    const courses = listStudentCourseEntrys({
+    const courses = new StudentCourseEntryService().listEntries({
       courses: [bccCourse],
       histories: [bctHistory],
     });
@@ -78,7 +78,7 @@ describe('listStudentCourseEntrys', () => {
   });
 
   it('falls back to the synced histories when the parser has no vínculo', () => {
-    const courses = listStudentCourseEntrys({
+    const courses = new StudentCourseEntryService().listEntries({
       courses: [],
       histories: [bctHistory],
     });

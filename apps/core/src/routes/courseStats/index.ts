@@ -14,7 +14,7 @@ import {
   findOneGraduation,
   getCrDistribution,
   getGraduationHistory,
-  listStudentCourseEntrys,
+  StudentCourseEntryService,
 } from './service.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
@@ -89,7 +89,10 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
     return {
       ra: user.ra,
-      courses: listStudentCourseEntrys({ courses, histories }),
+      courses: new StudentCourseEntryService().listEntries({
+        courses,
+        histories,
+      }),
     };
   });
 };
