@@ -20,6 +20,10 @@ const subjectSchema = new Schema(
       type: Number,
       required: true,
     },
+    alias: {
+      type: [String],
+      default: [],
+    },
   },
   { timestamps: true }
 );
@@ -29,6 +33,7 @@ subjectSchema.pre('save', function () {
 });
 
 subjectSchema.index({ uf_subject_code: 1 }, { unique: true, sparse: true });
+subjectSchema.index({ alias: 1 });
 
 export type Subject = InferSchemaType<typeof subjectSchema>;
 export type SubjectDocument = ReturnType<(typeof SubjectModel)['hydrate']>;

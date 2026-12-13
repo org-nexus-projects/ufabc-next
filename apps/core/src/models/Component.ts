@@ -34,7 +34,6 @@ const componentSchema = new Schema(
     },
     moodleCourseId: {
       type: Number,
-      sparse: true,
       default: null,
     },
     // lista de alunos matriculados no momento
@@ -94,6 +93,7 @@ const componentSchema = new Schema(
 );
 
 componentSchema.index({ identifier: 'asc' });
+componentSchema.index({ moodleCourseId: 1 });
 componentSchema.index({ origin_key: 'asc' });
 
 export type Component = InferSchemaType<typeof componentSchema>;

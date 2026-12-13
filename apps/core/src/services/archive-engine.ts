@@ -1,14 +1,12 @@
 import { createHash, type Hash } from 'node:crypto';
 import { Readable } from 'node:stream';
 
-import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
 
 import { MoodleConnector } from '@/connectors/moodle.js';
 import type { S3Connector } from '@/connectors/s3-connector.js';
 import {
   ARCHIVE_RECHECK_TTL_MS,
-  DISCIPLINE_CODE_PATTERN,
   MAX_ARCHIVE_BYTES,
   PDF_VALIDATION_CONCURRENCY,
 } from '@/constants.js';
@@ -17,10 +15,7 @@ import {
   ArchiveParseFailed,
   ArchiveStorageUnavailable,
 } from '@/errors/custom-errors.js';
-import type { ComponentDocument } from '@/models/Component.js';
-import { findTeacher } from '@/models/Teacher.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
-import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
 import { logger as baseLogger } from '@/utils/logger.js';
 
@@ -29,32 +24,9 @@ export type MoodleSession = {
   sessKey: string;
 };
 
-export type MoodleCourse = {
-  viewurl: string;
-  fullname: string;
-  shortname?: string;
-  idnumber?: string;
-  id: number;
-  startdate?: number;
-};
-
-const MAX_KEYWORDS = 5;
-const NOISE_KEYWORDS = new Set([
-  'turma',
-  'prof',
-  'profa',
-  'professor',
-  'professora',
-  'noturno',
-  'diurno',
-  'matutino',
-  'vespertino',
-]);
-
 export class ArchiveEngine {
   private readonly logger;
   private readonly moodleConnector;
-  private readonly componentsRepository: ComponentsRepository;
   private readonly archivesRepository: ComponentArchivesRepository;
   private readonly session?: MoodleSession;
   private readonly s3Connector?: S3Connector;
@@ -70,344 +42,11 @@ export class ArchiveEngine {
   } = {}) {
     this.logger = baseLogger.child({ globalTraceId });
     this.moodleConnector = new MoodleConnector({ globalTraceId });
-    this.componentsRepository = new ComponentsRepository({ globalTraceId });
     this.archivesRepository = new ComponentArchivesRepository({
       globalTraceId,
     });
     this.session = session;
     this.s3Connector = s3Connector;
-  }
-
-  async findComponentByMoodleCourse(
-    moodleCourse: MoodleCourse,
-    teacherNames?: string[],
-    enrolledCodigos?: string[]
-  ) {
-    this.logger.info(
-      { courseId: moodleCourse.id, courseName: moodleCourse.fullname },
-      'Matching moodle course to internal component'
-    );
-
-    const candidates: string[] = [];
-
-    if (moodleCourse.idnumber != null) {
-      candidates.push(moodleCourse.idnumber);
-    }
-
-    if (moodleCourse.shortname != null) {
-      const codeMatch = DISCIPLINE_CODE_PATTERN.exec(moodleCourse.shortname);
-      if (codeMatch) {
-        candidates.push(codeMatch[0]);
-      }
-    }
-
-    const codeMatch = DISCIPLINE_CODE_PATTERN.exec(moodleCourse.fullname);
-    if (codeMatch) {
-      candidates.push(codeMatch[0]);
-    }
-
-    const uniqueCandidates = [...new Set(candidates)];
-    this.logger.info(
-      {
-        candidates: uniqueCandidates,
-        hasEnrolledFilter: (enrolledCodigos?.length ?? 0) > 0,
-      },
-      'Extracted candidate codes from moodle course'
-    );
-
-    const teacherIds: string[] = [];
-    if (teacherNames && teacherNames.length > 0) {
-      for (const teacherName of teacherNames) {
-        const teacherId = await findTeacher(teacherName, {
-          createIfMissing: false,
-        });
-        if (teacherId) {
-          teacherIds.push(teacherId.toString());
-        }
-      }
-    }
-
-    const uniqueTeacherIds = [...new Set(teacherIds)];
-
-    this.logger.info(
-      { count: uniqueTeacherIds.length, teacherIds: uniqueTeacherIds },
-      'Resolved teachers for matching'
-    );
-
-    let seasonFilter =
-      parseSeasonFromName(moodleCourse.fullname) ??
-      parseSeasonFromName(moodleCourse.shortname ?? '');
-
-    if (seasonFilter === null && moodleCourse.startdate !== undefined) {
-      seasonFilter = findArchiveQuarter(
-        new Date(moodleCourse.startdate * 1000)
-      );
-    }
-
-    if (seasonFilter) {
-      this.logger.info(
-        { derivedSeason: `${seasonFilter.year}:${seasonFilter.quad}` },
-        'Derived season from moodle course startdate'
-      );
-    }
-
-    let matchedComponent: ComponentDocument | null = null;
-
-    // Try with season filter first
-    const seasonExtra = seasonFilter
-      ? { quad: seasonFilter.quad, year: seasonFilter.year }
-      : {};
-
-    matchedComponent = await this.matchComponentStrategies(
-      moodleCourse,
-      uniqueCandidates,
-      uniqueTeacherIds,
-      enrolledCodigos,
-      seasonExtra
-    );
-
-    // Fall back to tenant-free if no match
-    if (!matchedComponent) {
-      this.logger.info(
-        'No match with season filter, falling back to tenant-free'
-      );
-      matchedComponent = await this.matchComponentStrategies(
-        moodleCourse,
-        uniqueCandidates,
-        uniqueTeacherIds,
-        enrolledCodigos
-      );
-    }
-
-    if (matchedComponent) {
-      await this.componentsRepository.setMoodleCourseId(
-        matchedComponent._id,
-        moodleCourse.id
-      );
-
-      this.logger.info(
-        {
-          componentDbId: matchedComponent._id,
-          componentName: matchedComponent.disciplina,
-          moodleCourseId: moodleCourse.id,
-        },
-        'Updated component with moodleCourseId'
-      );
-
-      return matchedComponent;
-    }
-
-    this.logger.warn(
-      { courseName: moodleCourse.fullname, moodleCourseId: moodleCourse.id },
-      'No matching component found'
-    );
-    return null;
-  }
-
-  private async matchComponentStrategies(
-    moodleCourse: MoodleCourse,
-    uniqueCandidates: string[],
-    uniqueTeacherIds: string[],
-    enrolledCodigos: string[] | undefined,
-    extraFilter: Record<string, unknown> = {}
-  ): Promise<ComponentDocument | null> {
-    const findByKeywords = async (
-      keywords: string[],
-      extraFilterInner: Record<string, unknown> = {}
-    ): Promise<ComponentDocument | null> =>
-      await this.componentsRepository.findByDisciplinaKeywords(
-        keywords,
-        extraFilterInner
-      );
-
-    const enrolledCodigosFilter =
-      enrolledCodigos && enrolledCodigos.length > 0
-        ? { codigo: { $in: enrolledCodigos } }
-        : {};
-
-    const isCodeAllowed =
-      enrolledCodigos && enrolledCodigos.length > 0
-        ? (code: string) => enrolledCodigos.includes(code)
-        : () => true;
-
-    // Strategy 1: candidate code + teacher
-    if (uniqueCandidates.length > 0) {
-      const teacherFilter =
-        uniqueTeacherIds.length > 0
-          ? {
-              $or: [
-                { teoria: { $in: uniqueTeacherIds } },
-                { pratica: { $in: uniqueTeacherIds } },
-              ],
-            }
-          : {};
-
-      for (const candidateCode of uniqueCandidates) {
-        if (!isCodeAllowed(candidateCode)) {
-          this.logger.info(
-            { candidateCode },
-            'Skipping candidate code not in enrollments'
-          );
-          continue;
-        }
-
-        const result = await this.componentsRepository.findByCodigo(
-          candidateCode,
-          { ...teacherFilter, ...extraFilter }
-        );
-
-        if (result) {
-          this.logger.info(
-            {
-              candidateCode,
-              componentDbId: result._id,
-              componentName: result.disciplina,
-              season: `${result.year}:${result.quad}`,
-            },
-            'Matched component by candidate code'
-          );
-          return result;
-        }
-      }
-
-      // Strategy 2: candidate code only
-      if (uniqueTeacherIds.length > 0) {
-        for (const candidateCode of uniqueCandidates) {
-          if (!isCodeAllowed(candidateCode)) {
-            continue;
-          }
-          const result = await this.componentsRepository.findByCodigo(
-            candidateCode,
-            extraFilter
-          );
-
-          if (result) {
-            this.logger.info(
-              {
-                candidateCode,
-                componentDbId: result._id,
-                componentName: result.disciplina,
-                season: `${result.year}:${result.quad}`,
-              },
-              'Matched component by candidate code (no teacher)'
-            );
-            return result;
-          }
-        }
-      }
-    }
-
-    // Strategy 3: disciplina keyword + teacher
-    if (uniqueTeacherIds.length > 0) {
-      const keywords = ArchiveEngine.extractKeywords(moodleCourse.fullname);
-      this.logger.info(
-        { keywords },
-        'No candidate match, trying disciplina keywords'
-      );
-
-      const match = await ArchiveEngine.relaxedKeywordSearch(
-        keywords,
-        {
-          $or: [
-            { teoria: { $in: uniqueTeacherIds } },
-            { pratica: { $in: uniqueTeacherIds } },
-          ],
-          ...extraFilter,
-          ...enrolledCodigosFilter,
-        },
-        findByKeywords
-      );
-
-      if (match) {
-        this.logger.info(
-          {
-            componentDbId: match.component._id,
-            componentName: match.component.disciplina,
-            keywords: match.keywordsUsed,
-            season: `${match.component.year}:${match.component.quad}`,
-          },
-          'Matched component by disciplina keywords'
-        );
-        return match.component;
-      }
-    }
-
-    // Strategy 4: disciplina keyword only
-    const hasNarrowingSignal =
-      uniqueCandidates.length > 0 ||
-      uniqueTeacherIds.length > 0 ||
-      enrolledCodigosFilter.codigo !== undefined;
-    if (hasNarrowingSignal) {
-      const keywords = ArchiveEngine.extractKeywords(moodleCourse.fullname);
-
-      const match = await ArchiveEngine.relaxedKeywordSearch(
-        keywords,
-        { ...extraFilter, ...enrolledCodigosFilter },
-        findByKeywords
-      );
-
-      if (match) {
-        this.logger.info(
-          {
-            componentDbId: match.component._id,
-            componentName: match.component.disciplina,
-            keywords: match.keywordsUsed,
-            season: `${match.component.year}:${match.component.quad}`,
-          },
-          'Matched component by disciplina keywords (no teacher)'
-        );
-        return match.component;
-      }
-    }
-
-    return null;
-  }
-
-  private static extractKeywords(fullname: string): string[] {
-    const words = fullname
-      .toLowerCase()
-      .replaceAll(/&[a-z]+;|&#\d+;/gu, ' ')
-      .replaceAll(/(\p{L})(\d)/gu, '$1 $2')
-      .replaceAll(/(\d)(\p{L})/gu, '$1 $2')
-      .split(/[^\p{L}\p{N}]+/u);
-
-    const keywords: string[] = [];
-    for (const word of words) {
-      if (word.length <= 3 || /\d/u.test(word) || NOISE_KEYWORDS.has(word)) {
-        continue;
-      }
-      keywords.push(word);
-    }
-
-    return keywords.slice(0, MAX_KEYWORDS);
-  }
-
-  private static async relaxedKeywordSearch(
-    keywords: string[],
-    extraFilter: Record<string, unknown>,
-    finder: (
-      subset: string[],
-      filter: Record<string, unknown>
-    ) => Promise<ComponentDocument | null>
-  ): Promise<{ component: ComponentDocument; keywordsUsed: string[] } | null> {
-    const cleanKeywords = keywords.filter(
-      (w) => w.length > 3 && !/\d/u.test(w)
-    );
-    if (cleanKeywords.length === 0) {
-      return null;
-    }
-
-    for (let count = cleanKeywords.length; count >= 1; count -= 1) {
-      for (let start = 0; start + count <= cleanKeywords.length; start += 1) {
-        const subset = cleanKeywords.slice(start, start + count);
-        const result = await finder(subset, extraFilter);
-        if (result) {
-          return { component: result, keywordsUsed: subset };
-        }
-      }
-    }
-
-    return null;
   }
 
   async getUserEmail(sessionId: string): Promise<string | null> {

@@ -38,8 +38,11 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
         globalTraceId: request.id,
         manager: app.manager,
       });
-      await componentsService.verifyUserForArchives(session);
-      await componentsService.processComponentArchives(session);
+      const user = await componentsService.verifyUserForArchives(session);
+      await componentsService.processComponentArchives(session, {
+        globalTraceId: request.id,
+        requestingRa: typeof user.ra === 'number' ? user.ra : undefined,
+      });
 
       return await reply.status(202).send({
         status: 'success',

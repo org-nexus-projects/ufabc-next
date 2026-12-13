@@ -1,10 +1,9 @@
 import { defineJob } from '@next/queues/client';
-import { UnrecoverableError } from 'bullmq';
 import z from 'zod';
 
 import { JOB_NAMES } from '@/constants.js';
-import { ArchiveEngine } from '@/services/archive-engine.js';
 import { ComponentArchivesService } from '@/services/component-archives-service.js';
+import { ComponentsService } from '@/services/components-service.js';
 
 const componentSchema = z.object({
   fullname: z.string(),
@@ -21,8 +20,8 @@ export const componentsArchivesProcessingJob = defineJob(
   .input(
     z.object({
       component: componentSchema.array(),
-      enrolledCodigos: z.array(z.string()).optional(),
       globalTraceId: z.string().optional(),
+      requestingRa: z.number().int().positive().optional(),
       session: z.object({
         sessKey: z.string(),
         sessionId: z.string(),
@@ -32,84 +31,19 @@ export const componentsArchivesProcessingJob = defineJob(
   .iterator('component')
   .concurrency(3)
   .handler(async ({ job, manager }) => {
-    const { component, session, enrolledCodigos } = job.data;
+    const { component, session, requestingRa } = job.data;
     const { globalTraceId } = job.data;
 
-    const engine = new ArchiveEngine({ globalTraceId, session });
-
-    const teacherNames = await engine.extractTeacherNames(component.id);
-
-    const matchedComponent = await engine.findComponentByMoodleCourse(
-      component,
-      teacherNames,
-      enrolledCodigos
-    );
-
-    if (!matchedComponent) {
-      throw new UnrecoverableError(
-        `No matching component found for Moodle course: "${component.fullname}" (id: ${component.id}). ` +
-          `Could not find a matching component in the system.`
-      );
-    }
-
-    const componentId = matchedComponent._id.toString();
-
-    const files = await engine.extractFiles(
-      component.viewurl,
-      component.id,
-      componentId
-    );
-
-    if (files.length === 0) {
-      return {
-        data: [],
-        message: 'No PDFs found in component',
-        success: true,
-      };
-    }
-
-    const pendingFiles: Array<{ sourceUrl: string; url: string }> = [];
-
-    for (const file of files) {
-      if (file.isFresh || file.url === undefined) {
-        continue;
-      }
-
-      pendingFiles.push({ sourceUrl: file.sourceUrl, url: file.url });
-    }
-
-    if (pendingFiles.length === 0) {
-      return {
-        componentId,
-        message: 'All archives are up to date',
-        success: true,
-      };
-    }
-
-    await manager.dispatchFlow({
-      children: pendingFiles.map((file) => ({
-        data: {
-          component: component.fullname,
-          componentId,
-          globalTraceId,
-          rawUrl: file.url,
-          session,
-          sourceUrl: file.sourceUrl,
-        },
-        name: JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_PDF,
-        queueName: JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_PDF,
-      })),
-      data: { globalTraceId, name: component.fullname, total: files.length },
-      name: `summary-${component.fullname}`,
-      queueName: JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY,
+    const componentsService = new ComponentsService({
+      globalTraceId,
+      manager,
+      session,
     });
 
-    return {
-      componentId,
-      flowStarted: true,
-      moodleCourseId: component.id,
-      success: true,
-    };
+    return await componentsService.processMoodleCourse({
+      course: component,
+      requestingRa,
+    });
   });
 
 export const pdfDownloadJob = defineJob(
