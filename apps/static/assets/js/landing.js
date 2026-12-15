@@ -147,6 +147,86 @@
     go(0);
   }
 
+  /* ---------- Como funciona: passos com vídeo ---------- */
+  var how = document.querySelector('[data-how]');
+  if (how) {
+    var steps = Array.prototype.slice.call(how.querySelectorAll('.how__step'));
+    var videos = Array.prototype.slice.call(how.querySelectorAll('[data-step-video]'));
+    var bars = Array.prototype.slice.call(how.querySelectorAll('.how__progress span'));
+    var urlLabel = how.querySelector('[data-how-url]');
+    var screen = document.getElementById('passo-video');
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var visible = false;
+    var currentStep = 0;
+
+    var playCurrent = function () {
+      var v = videos[currentStep];
+      if (!v || reduceMotion || !visible) return;
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {});
+    };
+    var showStep = function (index, focus) {
+      currentStep = (index + steps.length) % steps.length;
+      steps.forEach(function (st, i) {
+        var on = i === currentStep;
+        st.setAttribute('aria-selected', String(on));
+        st.tabIndex = on ? 0 : -1;
+      });
+      videos.forEach(function (v, i) {
+        var on = i === currentStep;
+        v.classList.toggle('is-on', on);
+        if (!on) {
+          v.pause();
+          try { v.currentTime = 0; } catch (e) {}
+        } else if (v.preload === 'none') {
+          v.preload = 'auto';
+        }
+      });
+      bars.forEach(function (b, i) {
+        b.classList.toggle('is-on', i <= currentStep);
+      });
+      if (urlLabel) urlLabel.textContent = steps[currentStep].getAttribute('data-url');
+      if (screen) screen.setAttribute('aria-labelledby', steps[currentStep].id);
+      if (focus) steps[currentStep].focus();
+      playCurrent();
+    };
+
+    steps.forEach(function (st, i) {
+      st.addEventListener('click', function () {
+        showStep(i, false);
+      });
+      st.addEventListener('keydown', function (e) {
+        var next = null;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = i + 1;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = i - 1;
+        if (e.key === 'Home') next = 0;
+        if (e.key === 'End') next = steps.length - 1;
+        if (next !== null) {
+          e.preventDefault();
+          showStep(next, true);
+        }
+      });
+    });
+    videos.forEach(function (v) {
+      if (reduceMotion) v.controls = true;
+      v.addEventListener('ended', function () {
+        showStep(currentStep + 1, false);
+      });
+    });
+
+    // Só toca quando a seção está na tela.
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        if (visible) playCurrent();
+        else if (videos[currentStep]) videos[currentStep].pause();
+      }, { threshold: 0.35 }).observe(how);
+    } else {
+      visible = true;
+      playCurrent();
+    }
+  }
+
   /* ---------- FAQ: uma pergunta aberta por vez ---------- */
   var faqItems = document.querySelectorAll('.faq__item');
   faqItems.forEach(function (item) {
