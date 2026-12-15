@@ -39,10 +39,14 @@
         <a class="brand" href="#inicio" aria-label="UFABC next — início">
           <img src="assets/images/logo_white.png" alt="UFABC next" width="854" height="188" />
         </a>
-        <nav class="site-nav" aria-label="Principal">
-          <a class="navlink navlink--secondary" href="#sobre">Sobre</a>
-          <a class="navlink navlink--secondary" href="#como-funciona">Como funciona</a>
-          <a class="navlink navlink--secondary" href="#funcionalidades">Funcionalidades</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path></svg>
+          Menu
+        </button>
+        <nav class="site-nav" id="menu-principal" aria-label="Principal">
+          <a class="navlink" href="#sobre">Sobre</a>
+          <a class="navlink" href="#como-funciona">Como funciona</a>
+          <a class="navlink" href="#funcionalidades">Funcionalidades</a>
           <a class="navlink" href="#dados">Dados</a>
           <a class="navlink" href="#faq">FAQ</a>
         </nav>
@@ -125,10 +129,18 @@
               </button>
             </div>
             <div class="how__cta">
-              <a class="btn btn--sm" href="#" data-link="chrome" target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--sm how__cta-desktop" href="#" data-link="chrome" target="_blank" rel="noopener noreferrer">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
                 Instalar no Chrome
               </a>
+              <div class="how__cta-mobile">
+                <p>A extensão funciona no Chrome do computador. Envie o link para abrir lá.</p>
+                <button class="btn btn--sm" type="button" data-share-extension>
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v13"></path></svg>
+                  Enviar link da extensão
+                </button>
+                <span class="how__share-status" role="status" aria-live="polite"></span>
+              </div>
             </div>
           </div>
 

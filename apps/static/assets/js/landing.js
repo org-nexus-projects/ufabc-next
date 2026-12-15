@@ -32,6 +32,49 @@
     a.href = FIREFOX_EXTENSION_URL;
   });
 
+  /* ---------- Menu no celular ---------- */
+  var navToggle = document.querySelector('.nav-toggle');
+  var siteNav = document.getElementById('menu-principal');
+  if (navToggle && siteNav) {
+    var setMenu = function (open) {
+      navToggle.setAttribute('aria-expanded', String(open));
+      siteNav.classList.toggle('is-open', open);
+    };
+    navToggle.addEventListener('click', function () {
+      setMenu(navToggle.getAttribute('aria-expanded') !== 'true');
+    });
+    siteNav.addEventListener('click', function (e) {
+      if (e.target.closest('a')) setMenu(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && siteNav.classList.contains('is-open')) {
+        setMenu(false);
+        navToggle.focus();
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.site-header')) setMenu(false);
+    });
+  }
+
+  /* ---------- Link da extensão no celular ---------- */
+  var shareBtn = document.querySelector('[data-share-extension]');
+  if (shareBtn) {
+    var shareStatus = document.querySelector('.how__share-status');
+    shareBtn.addEventListener('click', function () {
+      var data = { title: 'Extensão do UFABC next', text: 'Instale a extensão do UFABC next no Chrome do computador:', url: EXTENSION_URL };
+      if (navigator.share) {
+        navigator.share(data).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(EXTENSION_URL).then(function () {
+          if (shareStatus) shareStatus.textContent = 'Link copiado. Abra no Chrome do computador.';
+        });
+      } else {
+        window.open(EXTENSION_URL, '_blank');
+      }
+    });
+  }
+
   /* ---------- Números em tempo real ---------- */
   var numberFormat = new Intl.NumberFormat('pt-BR');
   function setStat(key, value) {
