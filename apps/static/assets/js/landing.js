@@ -71,7 +71,8 @@
   });
 
   /* ---------- Abas de funcionalidades ---------- */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  // Só as abas de funcionalidades: os passos de "Como funciona" têm o próprio controle.
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
   var figCaption = document.getElementById('feature-caption');
   function selectTab(tab, focus) {
     tabs.forEach(function (t) {

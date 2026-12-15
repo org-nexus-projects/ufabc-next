@@ -425,16 +425,16 @@ a:hover {
 }
 
 /* ---------- Marca: next / nexus ---------- */
-.brand {
+.nx-word {
   color: #0a5ce0;
   font-weight: 700;
   text-transform: none;
   letter-spacing: normal;
 }
-.brand--dark {
+.nx-word--dark {
   color: #8fb8ff;
 }
-.brand--blue {
+.nx-word--blue {
   color: #fff;
   text-decoration: underline;
   text-decoration-color: #c4d0f2;
@@ -581,11 +581,6 @@ a:hover {
 }
 .how__progress span.is-on {
   background: #0a5ce0;
-}
-.how__media figcaption {
-  font-size: 14px;
-  line-height: 1.5;
-  color: #4c5563;
 }
 
 /* ---------- Funcionalidades ---------- */
