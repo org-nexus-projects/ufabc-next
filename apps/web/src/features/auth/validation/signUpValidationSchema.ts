@@ -7,14 +7,16 @@ const emailSchema = z
         ? 'Este campo é obrigatório'
         : 'Digite um email UFABC válido',
   })
-  .refine((email) => /^\S+$/.test(email), 'Não digite espaços em branco');
+  .refine((email) => /^\S+$/u.test(email), 'Não digite espaços em branco');
 
 const raFieldSchema = z
   .string({
     error: (issue) =>
-      issue.input === undefined ? 'Este campo é obrigatório' : 'Digite um RA válido',
+      issue.input === undefined
+        ? 'Este campo é obrigatório'
+        : 'Digite um RA válido',
   })
-  .regex(/^\d+$/, {
+  .regex(/^\d+$/u, {
     message: 'Insira apenas números',
   })
   .refine(
@@ -25,23 +27,25 @@ const raFieldSchema = z
 // Combined RA and confirmation schema
 const raSchema = z
   .object({
-    ra: raFieldSchema,
     confirm: z.string({
       error: (issue) =>
-        issue.input === undefined ? 'Este campo é obrigatório' : 'Digite um RA válido',
+        issue.input === undefined
+          ? 'Este campo é obrigatório'
+          : 'Digite um RA válido',
     }),
+    ra: raFieldSchema,
   })
   .refine((data) => data.ra === data.confirm, {
     message: 'Os campos RA devem ser iguais',
     path: ['confirm'],
   });
 
-const termsSchema = z.boolean().refine((accepted) => accepted === true, {
+const termsSchema = z.boolean().refine((accepted) => accepted, {
   message: 'Você precisa aceitar os termos de uso',
 });
 
 export const SignUpSchema = z.object({
+  check: termsSchema,
   email: emailSchema,
   ra: raSchema,
-  check: termsSchema,
 });

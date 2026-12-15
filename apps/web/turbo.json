@@ -2,6 +2,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "dependsOn": ["^build", "tsc"],
       "env": [
         "NEXT_WEB_TARGET",
         "WEB_PRODUCTION_API_BASE_URL",
