@@ -2,94 +2,144 @@ import { defineJob } from '@next/queues/client';
 import z from 'zod';
 
 import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
-import {
-  TeacherModel,
-  normalizeName,
-  findBestLevenshteinMatch,
-  type TeacherDocument,
-} from '@/models/Teacher.js';
+import type { TeacherDocument } from '@/models/Teacher.js';
+import { TeacherModel, normalizeName } from '@/models/Teacher.js';
 import { TeacherCreatedEventSchema } from '@/schemas/v2/webhook/ufabc-parser.js';
 
-async function updateTeacherAndLink(
-  teacher: TeacherDocument,
-  data: { name: string; siape?: string; teacherKey?: string }
-) {
-  if (teacher.siape && data.siape && teacher.siape !== data.siape) {
-    throw new Error(
-      `SIAPE conflict for teacher ${teacher._id}: existing=${teacher.siape}, incoming=${data.siape}`
-    );
+type IncomingTeacher = {
+  teacherKey: string;
+  name: string;
+  siape?: string;
+};
+
+function throwLinkConflict(kind: string, teacherKey: string): never {
+  throw new Error(
+    `Teacher link conflict (${kind}) for teacherKey ${teacherKey}`
+  );
+}
+
+function hasSiapeConflict(
+  existingSiape?: string | null,
+  incomingSiape?: string | null
+): boolean {
+  if (existingSiape == null || existingSiape === '') {
+    return false;
+  }
+  if (incomingSiape == null || incomingSiape === '') {
+    return false;
+  }
+  return existingSiape !== incomingSiape;
+}
+
+function getAliasValues(name: string) {
+  return [normalizeName(name), name.toLowerCase()];
+}
+
+async function linkTeacher(teacher: TeacherDocument, data: IncomingTeacher) {
+  if (teacher.externalKey != null) {
+    throwLinkConflict('externalKey', data.teacherKey);
   }
 
   const updates: Record<string, string> = {
+    externalKey: data.teacherKey,
     name: data.name,
   };
-  if (data.teacherKey) updates.externalKey = data.teacherKey;
-  if (data.siape) updates.siape = data.siape;
+  if (data.siape != null) {
+    updates.siape = data.siape;
+  }
 
   await teacher.updateOne({
-    $set: updates,
     $addToSet: {
-      alias: { $each: [normalizeName(data.name), data.name.toLowerCase()] },
+      alias: { $each: getAliasValues(data.name) },
     },
+    $set: updates,
   });
   return teacher;
+}
+
+async function findUnlinkedTeachersMatchingName(
+  normalizedName: string
+): Promise<TeacherDocument[]> {
+  const unlinkedTeachers = await TeacherModel.find({ externalKey: null });
+  const matches: TeacherDocument[] = [];
+
+  for (const candidate of unlinkedTeachers) {
+    if (normalizeName(candidate.name) === normalizedName) {
+      matches.push(candidate);
+      continue;
+    }
+
+    for (const candidateAlias of candidate.alias) {
+      if (candidateAlias === normalizedName) {
+        matches.push(candidate);
+        break;
+      }
+    }
+  }
+
+  return matches;
 }
 
 export const teacherCreatedJob = defineJob(JOB_NAMES.TEACHER_CREATED)
   .input(
     z.object({
-      deliveryId: z.string().uuid().describe('Unique webhook delivery ID'),
+      data: TeacherCreatedEventSchema.shape.data,
+      deliveryId: z.uuid().describe('Unique webhook delivery ID'),
       event: z.enum(PARSER_WEBHOOK_SUPPORTED_EVENTS),
       timestamp: z.string().describe('Event timestamp'),
-      data: TeacherCreatedEventSchema.shape.data,
     })
   )
   .handler(async ({ job, app }) => {
     const { data } = job.data;
     const { teacherKey, name, siape } = data;
 
-    let teacher = await TeacherModel.findOne({ externalKey: teacherKey });
-    if (teacher) {
+    const teacherByExternalKey = await TeacherModel.findOne({
+      externalKey: teacherKey,
+    });
+    if (teacherByExternalKey) {
       app.log.info({ teacherKey }, 'Updating teacher by externalKey');
-      await teacher.updateOne({
-        $set: { name, siape },
+      await teacherByExternalKey.updateOne({
         $addToSet: {
-          alias: { $each: [normalizeName(name), name.toLowerCase()] },
+          alias: { $each: getAliasValues(name) },
         },
+        $set: { name, siape },
       });
-      return { teacher };
+      return { teacher: teacherByExternalKey };
     }
 
-    teacher = await TeacherModel.findOne({ siape });
-    if (teacher) {
-      app.log.info({ siape }, 'Updating teacher by siape');
-      await updateTeacherAndLink(teacher, { name, siape, teacherKey });
-      return { teacher };
+    if (siape != null) {
+      const teacherBySiape = await TeacherModel.findOne({ siape });
+      if (teacherBySiape) {
+        app.log.info({ teacherKey }, 'Linking teacher by siape');
+        await linkTeacher(teacherBySiape, { name, siape, teacherKey });
+        return { teacher: teacherBySiape };
+      }
     }
 
-    teacher = await TeacherModel.findOne({ name: normalizeName(name) });
-    if (teacher) {
-      app.log.info({ name }, 'Updating teacher by normalized name');
-      await updateTeacherAndLink(teacher, { name, siape, teacherKey });
-      return { teacher };
+    const normalizedName = normalizeName(name);
+    const nameMatches = await findUnlinkedTeachersMatchingName(normalizedName);
+
+    if (nameMatches.length > 1) {
+      throwLinkConflict('duplicate name', teacherKey);
     }
 
-    const allTeachers = await TeacherModel.find({});
-    const levMatch = findBestLevenshteinMatch(name, allTeachers);
-    if (levMatch) {
-      app.log.info(
-        { name, matchId: levMatch._id },
-        'Updating teacher by Levenshtein match'
-      );
-      await updateTeacherAndLink(levMatch, { name, siape, teacherKey });
-      return { teacher: levMatch };
+    if (nameMatches.length === 1) {
+      const [matchedTeacher] = nameMatches;
+
+      if (hasSiapeConflict(matchedTeacher.siape, siape)) {
+        throwLinkConflict('siape', teacherKey);
+      }
+
+      app.log.info({ teacherKey }, 'Linking teacher by normalized name');
+      await linkTeacher(matchedTeacher, { name, siape, teacherKey });
+      return { teacher: matchedTeacher };
     }
 
-    app.log.info({ teacherKey, name }, 'Creating new teacher');
+    app.log.info({ teacherKey }, 'Creating new teacher');
     const newTeacher = await TeacherModel.create({
       externalKey: teacherKey,
-      siape,
       name,
+      siape,
     });
     return { teacher: newTeacher };
   });

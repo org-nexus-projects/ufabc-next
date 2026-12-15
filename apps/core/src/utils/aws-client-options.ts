@@ -1,3 +1,4 @@
+import { S3_UPLOAD_STREAM_BUFFER_BYTES } from '@/constants.js';
 import type { Config } from '@/plugins/external/config.js';
 
 export function getAWSClientOptions(config: Config) {
@@ -7,6 +8,7 @@ export function getAWSClientOptions(config: Config) {
       accessKeyId: config.AWS_ACCESS_KEY_ID,
       secretAccessKey: config.AWS_SECRET_ACCESS_KEY,
     },
+    requestStreamBufferSize: S3_UPLOAD_STREAM_BUFFER_BYTES,
   };
 
   if (config.USE_LOCALSTACK) {

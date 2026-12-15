@@ -20,9 +20,6 @@ allowBuilds:
   protobufjs: true
   ssh2: true
   weak-napi: true
-injectWorkspacePackages: true
-syncInjectedDepsAfterScripts:
-  - build
 overrides:
   "@smithy/types": 4.14.3
   "@smithy/core": 3.33.2
