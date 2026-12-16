@@ -62,4 +62,4 @@ jobs:
         run: pnpm turbo run build lint tsc --filter=...[origin/${{ github.base_ref }}]
 
       - name: Test frontend
-        run: pnpm --filter @next/container test
+        run: pnpm --filter @next/web --fail-if-no-match test
