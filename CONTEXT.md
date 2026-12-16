@@ -15,7 +15,7 @@ Use os identificadores de código em crases como vocabulário técnico canônico
 - **Teacher**: docente associado a um Component como teoria ou prática. Aliases ajudam a conciliar variações de nome.
 - **Comment**: avaliação de um Teacher, vinculada a um Enrollment, Subject e ao papel de teoria ou prática.
 - **Reaction**: manifestação de uma conta sobre um Comment: `like`, `recommendation` ou `star`.
-- **History**: histórico acadêmico de um Student, com disciplinas cursadas e coeficientes por período.
+- **History**: histórico acadêmico de um Student, com disciplinas cursadas e coeficientes por período. Um documento por vínculo (`curso`), porque CP/CA/CR são do curso e não do aluno.
 - **Graduation**: conjunto de exigências de uma combinação de curso e grade. Seus subjects têm categorias como obrigatória, opção limitada e livre escolha.
 
 ## Tempo acadêmico
