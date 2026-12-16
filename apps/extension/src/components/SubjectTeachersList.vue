@@ -7,37 +7,72 @@
     </el-radio-group>
   </div>
 
-  <el-table ref="teachersList" @sort-change="onSortChange" :data="teachersSorted" class="w-full"
-    empty-text="Nenhum resultado encontrado" border>
-    <el-table-column fixed="left" prop="teacher.name" sortable label="Nome do professor" min-width="220" width="180px">
+  <el-table
+    ref="teachersList"
+    @sort-change="onSortChange"
+    :data="teachersSorted"
+    class="w-full"
+    empty-text="Nenhum resultado encontrado"
+    border
+  >
+    <el-table-column
+      fixed="left"
+      prop="teacher.name"
+      sortable
+      label="Nome do professor"
+      min-width="220"
+      width="180px"
+    >
       <template #default="scope">
-        <span v-if="scope.row.teacher && scope.row.teacher.name" class="break-words">
+        <span
+          v-if="scope.row.teacher && scope.row.teacher.name"
+          class="break-words"
+        >
           {{ scope.row.teacher.name }}
         </span>
-        <span v-else class="break-words">
-          Professor desconhecido
-        </span>
+        <span v-else class="break-words"> Professor desconhecido </span>
       </template>
     </el-table-column>
 
     <el-table-column label="Conceitos">
       <template #default="scope">
         <div class="grading">
-          <el-tooltip v-for="concept in concepts" :key="concept.code" placement="top" :hide-after="0"
-            :content="`${concept.code}: ${scope.row.concepts[concept.code]['percentage']?.toFixed(0)}% (${scope.row.concepts[concept.code]['count']} notas)`">
-            <span class="grading-segment" :class="scope.row.count < unthrustableThreshold ? 'unthrustable' : ''" :style="{
-              background: concept.color,
-              width: `${scope.row.concepts[concept.code]?.percentage?.toFixed(0)}%`
-            }">
+          <el-tooltip
+            v-for="concept in concepts"
+            :key="concept.code"
+            placement="top"
+            :hide-after="0"
+            :content="`${concept.code}: ${scope.row.concepts[concept.code]['percentage']?.toFixed(0)}% (${scope.row.concepts[concept.code]['count']} notas)`"
+          >
+            <span
+              class="grading-segment"
+              :class="
+                scope.row.count < unthrustableThreshold ? 'unthrustable' : ''
+              "
+              :style="{
+                background: concept.color,
+                width: `${scope.row.concepts[concept.code]?.percentage?.toFixed(0)}%`,
+              }"
+            >
             </span>
           </el-tooltip>
 
-          <span v-if="scope.row.count < unthrustableThreshold" class="low-samples">Dados sem muitas amostras</span>
+          <span
+            v-if="scope.row.count < unthrustableThreshold"
+            class="low-samples"
+            >Dados sem muitas amostras</span
+          >
         </div>
       </template>
     </el-table-column>
 
-    <el-table-column sortable align="center" prop="count" label="Amostras" width="120">
+    <el-table-column
+      sortable
+      align="center"
+      prop="count"
+      label="Amostras"
+      width="120"
+    >
     </el-table-column>
   </el-table>
 </template>
@@ -53,26 +88,26 @@ type TeacherListProps = {
       _id?: string;
       name?: string;
       mainTeacher?: string;
-    }
+    };
     cr_medio: number;
-    cr_professor: number
+    cr_professor: number;
     count: number;
-    amount: number
+    amount: number;
     numeric: number;
     numericWeight: number;
     weight: number;
-    distribution: Distribution[]
-    concepts?: { count: number; percentage: number }
-    approval?: number
-    reproof?: number
-  }>
-}
+    distribution: Distribution[];
+    concepts?: { count: number; percentage: number };
+    approval?: number;
+    reproof?: number;
+  }>;
+};
 
-const { teachers = [] } = defineProps<TeacherListProps>()
+const { teachers = [] } = defineProps<TeacherListProps>();
 
-const sortButton = ref(0)
-const teachersList = useTemplateRef('teachersList')
-const unthrustableThreshold = 10
+const sortButton = ref(0);
+const teachersList = useTemplateRef('teachersList');
+const unthrustableThreshold = 10;
 
 const concepts = [
   { code: 'A', color: 'rgb(63, 207, 140)' },
@@ -84,28 +119,39 @@ const concepts = [
 ];
 
 const findGradeCount = (distribution: Distribution[], concept: Grade) => {
-  const conceptTarget = distribution.find(({ conceito }) => conceito === concept);
+  const conceptTarget = distribution.find(
+    ({ conceito }) => conceito === concept
+  );
   return conceptTarget?.count ?? null;
 };
 
 const findGradeCountTotal = (distribution: Distribution[]) => {
-  const summed = distribution.reduce((acc, item) => acc + item.count, 0)
+  const summed = distribution.reduce((acc, item) => acc + item.count, 0);
   return summed;
-}
+};
 
-const calculateGradePercentage = (distribution: Distribution[], concept: Grade) => {
-  return (100 * (findGradeCount(distribution, concept) ?? 0)) / findGradeCountTotal(distribution)
-}
+const calculateGradePercentage = (
+  distribution: Distribution[],
+  concept: Grade
+) => {
+  return (
+    (100 * (findGradeCount(distribution, concept) ?? 0)) /
+    findGradeCountTotal(distribution)
+  );
+};
 
 const onSortChange = () => {
   sortButton.value = 0;
 };
 
-watch(() => sortButton, (val) => {
-  if (val !== null && teachersList.value) {
-    teachersList.value?.clearSort();
+watch(
+  () => sortButton,
+  (val) => {
+    if (val !== null && teachersList.value) {
+      teachersList.value?.clearSort();
+    }
   }
-});
+);
 
 const teachersSorted = computed(() => {
   let order = [['teacher.name'], ['desc']];
@@ -127,36 +173,42 @@ const teachersSorted = computed(() => {
 });
 
 const teachersPopulated = computed(() => {
-  const teachersToPopulate = [...teachers || []]
-  const possibleConcepts = ['A', 'B', 'C', 'D', 'F', 'O']
-  const approvalConcepts = ['A', 'B', 'C', 'D']
-  const reproofConcepts = ['F', 'O']
+  const teachersToPopulate = [...(teachers || [])];
+  const possibleConcepts = ['A', 'B', 'C', 'D', 'F', 'O'];
+  const approvalConcepts = ['A', 'B', 'C', 'D'];
+  const reproofConcepts = ['F', 'O'];
 
-  return teachersToPopulate.map(teacher => {
+  return teachersToPopulate.map((teacher) => {
     teacher.concepts = {
       count: 0,
-      percentage: 0
-    }
+      percentage: 0,
+    };
 
     // biome-ignore lint/complexity/noForEach: <explanation>
-    possibleConcepts.forEach(c => {
+    possibleConcepts.forEach((c) => {
       // @ts-ignore
       teacher.concepts[c] = {
         percentage: calculateGradePercentage(teacher.distribution, c as Grade),
-        count: findGradeCount(teacher.distribution, c as Grade)
-      }
-    })
+        count: findGradeCount(teacher.distribution, c as Grade),
+      };
+    });
 
-    teacher.approval = approvalConcepts.reduce((total, c) =>
-      // @ts-ignore
-      total + teacher.concepts[c].percentage, 0)
+    teacher.approval = approvalConcepts.reduce(
+      (total, c) =>
+        // @ts-ignore
+        total + teacher.concepts[c].percentage,
+      0
+    );
 
-    teacher.reproof = reproofConcepts.reduce((total, c) =>
-      // @ts-ignore
-      total + teacher.concepts[c].percentage, 0)
+    teacher.reproof = reproofConcepts.reduce(
+      (total, c) =>
+        // @ts-ignore
+        total + teacher.concepts[c].percentage,
+      0
+    );
 
-    return teacher
-  })
+    return teacher;
+  });
 });
 </script>
 
@@ -168,7 +220,9 @@ const teachersPopulated = computed(() => {
 .grading-segment {
   height: 100%;
   flex: 1 1 auto;
-  transition: opacity 0.2s ease-in-out, width 0.9s ease-in-out;
+  transition:
+    opacity 0.2s ease-in-out,
+    width 0.9s ease-in-out;
 }
 
 .grading {

@@ -12,7 +12,9 @@ const emailSchema = z
 const raFieldSchema = z
   .string({
     error: (issue) =>
-      issue.input === undefined ? 'Este campo é obrigatório' : 'Digite um RA válido',
+      issue.input === undefined
+        ? 'Este campo é obrigatório'
+        : 'Digite um RA válido',
   })
   .regex(/^\d+$/, {
     message: 'Insira apenas números',
@@ -28,7 +30,9 @@ const raSchema = z
     ra: raFieldSchema,
     confirm: z.string({
       error: (issue) =>
-        issue.input === undefined ? 'Este campo é obrigatório' : 'Digite um RA válido',
+        issue.input === undefined
+          ? 'Este campo é obrigatório'
+          : 'Digite um RA válido',
     }),
   })
   .refine((data) => data.ra === data.confirm, {

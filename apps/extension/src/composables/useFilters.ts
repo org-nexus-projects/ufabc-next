@@ -1,11 +1,11 @@
-import { ref } from 'vue'
+import { ref } from 'vue';
 
 export type Filter = {
-  name: 'Santo André' | 'São Bernardo' | 'Noturno' | 'Matutino'
-  val: boolean
-  comparator: 'bernardo' | 'andr' | 'diurno' | 'noturno'
-  class: 'notAndre' | 'notBernardo' | 'notNoturno' | 'notMatutino'
-}
+  name: 'Santo André' | 'São Bernardo' | 'Noturno' | 'Matutino';
+  val: boolean;
+  comparator: 'bernardo' | 'andr' | 'diurno' | 'noturno';
+  class: 'notAndre' | 'notBernardo' | 'notNoturno' | 'notMatutino';
+};
 
 export function useFilters() {
   const campusFilters = ref<Filter[]>([
@@ -21,7 +21,7 @@ export function useFilters() {
       val: true,
       comparator: 'bernardo',
     },
-  ])
+  ]);
 
   const shiftFilters = ref<Filter[]>([
     {
@@ -36,24 +36,28 @@ export function useFilters() {
       val: true,
       comparator: 'noturno',
     },
-  ])
+  ]);
 
   function applyFilter(params: Filter) {
     if (!params.val) {
-      const tableData = document.querySelectorAll<HTMLTableElement>('#tabeladisciplinas tr td:nth-child(3)')
+      const tableData = document.querySelectorAll<HTMLTableElement>(
+        '#tabeladisciplinas tr td:nth-child(3)'
+      );
       for (const data of tableData) {
-        const subject = data.textContent?.toLocaleLowerCase()
+        const subject = data.textContent?.toLocaleLowerCase();
         if (!subject?.includes(params.comparator.toLocaleLowerCase())) {
           // biome-ignore lint/style/noNonNullAssertion: <explanation>
-          data.parentElement!.style.display = 'none'
+          data.parentElement!.style.display = 'none';
         }
       }
-      return
+      return;
     }
 
-    const allTr = document.querySelectorAll<HTMLTableRowElement>('#tabeladisciplinas tr')
+    const allTr = document.querySelectorAll<HTMLTableRowElement>(
+      '#tabeladisciplinas tr'
+    );
     for (const tr of allTr) {
-      tr.style.display = ''
+      tr.style.display = '';
     }
   }
 
@@ -61,5 +65,5 @@ export function useFilters() {
     campusFilters,
     shiftFilters,
     applyFilter,
-  }
+  };
 }
