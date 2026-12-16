@@ -1,6 +1,10 @@
 import { type FetchOptions, type FetchRequest, ofetch } from 'ofetch';
 
-import { MAX_LOG_SIZE, TRACING_DIRECTION, TRACING_MESSAGES } from './constants.ts';
+import {
+  MAX_LOG_SIZE,
+  TRACING_DIRECTION,
+  TRACING_MESSAGES,
+} from './constants.ts';
 
 type LogFn = (obj: unknown, msg?: string) => void;
 
@@ -37,7 +41,14 @@ export class BaseRequester {
   private loggerPromise: Promise<Logger>;
 
   constructor(options?: RequesterOptions) {
-    const { baseURL, globalTraceId, component, module, timeout, defaultHeaders } = options ?? {};
+    const {
+      baseURL,
+      globalTraceId,
+      component,
+      module,
+      timeout,
+      defaultHeaders,
+    } = options ?? {};
     this.baseURL = baseURL;
     this.defaultHeaders = defaultHeaders;
 
@@ -148,7 +159,8 @@ export class BaseRequester {
 
     if (this.isBrowser()) {
       const { createBrowserLogger } = await import('@next/logger/browser');
-      const viteEnv = (import.meta as { env?: Record<string, string> }).env ?? {};
+      const viteEnv =
+        (import.meta as { env?: Record<string, string> }).env ?? {};
       const env = viteEnv.PROD ? 'production' : 'dev';
       BaseRequester._rootLogger = createBrowserLogger(env, {
         axiomDataset: viteEnv.VITE_AXIOM_DATASET,
@@ -176,7 +188,8 @@ export class BaseRequester {
     const bindings: Record<string, unknown> = {
       globalTraceId: this.traceContext.globalTraceId,
     };
-    if (this.traceContext.component) bindings.component = this.traceContext.component;
+    if (this.traceContext.component)
+      bindings.component = this.traceContext.component;
     if (this.traceContext.module) bindings.module = this.traceContext.module;
 
     this.logger = root.child(bindings);
@@ -258,7 +271,9 @@ export class BaseRequester {
 
   private getNodeEnv(): string {
     try {
-      const nodeEnv = (globalThis as any).process?.env?.NODE_ENV as string | undefined;
+      const nodeEnv = (globalThis as any).process?.env?.NODE_ENV as
+        | string
+        | undefined;
       return nodeEnv || 'dev';
     } catch {
       return 'dev';

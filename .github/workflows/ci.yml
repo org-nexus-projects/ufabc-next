@@ -53,6 +53,9 @@ jobs:
       - name: Install dependencies
         run: pnpm i
 
+      - name: Check formatting
+        run: pnpm fmt:check
+
       - name: Build (all)
         if: github.event_name != 'pull_request'
         run: pnpm turbo run build lint tsc
