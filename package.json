@@ -6,11 +6,13 @@
     "build": "turbo run build --continue",
     "dev": "node scripts/dev.ts",
     "dev:all": "turbo run dev",
+    "fmt": "oxfmt 'apps/web/**/*.{ts,vue}' 'apps/extension/**/*.{ts,vue}' 'packages/connectors/**/*.{ts,vue}' 'packages/services/**/*.{ts,vue}'",
+    "fmt:check": "pnpm fmt --check",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
     "test": "turbo run test",
     "tsc": "turbo run tsc --parallel",
-    "validate": "tsgo -p scripts/tsconfig.json && turbo run lint tsc test build --continue"
+    "validate": "pnpm fmt:check && tsgo -p scripts/tsconfig.json && turbo run lint tsc test build --continue"
   },
   "devDependencies": {
     "@clack/prompts": "1.5.1",
