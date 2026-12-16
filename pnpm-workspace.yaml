@@ -27,7 +27,7 @@ overrides:
   "brace-expansion@<1.1.21": ^1.1.21
   "brace-expansion@>=2.0.0 <2.1.7": ^2.1.7
   "brace-expansion@>=3.0.0 <5.0.12": ^5.0.12
-  "tar@<7.5.21": ^7.5.21
+  "tar@<7.5.21": ^8.0.0
   "fast-uri@>=3.0.0 <3.1.9": ^3.1.9
   "tinypool@<2.1.2": ^2.1.2
   "shell-quote@<1.9.0": ^1.9.0
@@ -143,7 +143,7 @@ catalog:
   unplugin-auto-import: ^0.18.3
   unplugin-vue-components: ^0.27.4
   vee-validate: 4.15.1
-  vite: 6.4.5
+  vite: 6.4.6
   vite-tsconfig-paths: ^6.0.3
   vitest: 3.2.4
   vue-sonner: ^1.2.5
