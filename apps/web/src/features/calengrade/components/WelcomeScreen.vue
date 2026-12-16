@@ -29,12 +29,12 @@
 import { CalengradeSteps } from '../types';
 
 const emit = defineEmits<{
-  (e: 'nextStep', step: CalengradeSteps): boolean;
+  nextStep: [step: CalengradeSteps];
 }>();
 
-const nextStep = (step: CalengradeSteps) => {
+function nextStep(step: CalengradeSteps) {
   emit('nextStep', step);
-};
+}
 </script>
 
 <style scoped>
