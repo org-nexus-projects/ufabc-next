@@ -87,7 +87,7 @@ catalog:
   "@typescript/native-preview": 7.0.0-dev.20260606.1
   "@vee-validate/zod": 4.15.1
   "@vitejs/plugin-vue": 6.0.10
-  "@vitest/coverage-v8": 3.2.7
+  "@vitest/coverage-v8": 4.1.11
   "@vueuse/integrations": ^11.1.0
   "@webext-core/messaging": ^2.2.0
   "@wxt-dev/module-vue": ^1.0.0
@@ -145,7 +145,7 @@ catalog:
   vee-validate: 4.15.1
   vite: 6.4.6
   vite-tsconfig-paths: ^6.0.3
-  vitest: 3.2.4
+  vitest: 4.1.11
   vue-sonner: ^1.2.5
   vue-tsgo: ^0.2.2
   vue-zustand: 0.6.0
