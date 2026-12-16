@@ -65,6 +65,42 @@ type SyncStudentParams = {
   requesterKey: string;
 };
 
+export type StudentIdentity = {
+  studentKey: string;
+  login: string;
+  email: string[];
+  metadata: Record<string, unknown> | null;
+};
+
+export type StudentCourseEntry = {
+  studentCourseKey: string;
+  studentHistoryKey: string | null;
+  course: string | null;
+  campus: string | null;
+  shift: string | null;
+  modality: string | null;
+  entryPeriod: string | null;
+  curriculumKey: string | null;
+  season: string | null;
+};
+
+export type StudentOverview = {
+  studentKey: string;
+  login: string;
+  ras: string[];
+  metadata: Record<string, unknown> | null;
+  courses: StudentCourseEntry[];
+};
+
+export type SignupStudent = {
+  studentKey: string;
+  login: string;
+  email: string[];
+  metadata: Record<string, unknown> | null;
+  ras: string[];
+  courses: StudentCourseEntry[];
+};
+
 export class UfabcParserConnector extends BaseRequester {
   constructor(
     config: Pick<Config, 'UFABC_PARSER_URL'>,
@@ -136,43 +172,81 @@ export class UfabcParserConnector extends BaseRequester {
     return response;
   }
 
-  async getStudent(ra: string) {
+  async getStudentIdentity(ra: string) {
     const headers = new Headers();
     headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
 
     try {
-      const response = await this.request<{
-        studentKey: string;
-        login: string;
-        email: string[];
-        metadata: Record<string, unknown>;
-        ra: string;
-      }>(`/v2/students/${ra}`, {
-        headers,
-        query: {
-          simplified: true,
-        },
-      });
+      const response = await this.request<StudentIdentity>(
+        `/v2/students/${ra}`,
+        {
+          headers,
+          query: {
+            simplified: true,
+          },
+        }
+      );
       return response;
     } catch (error: any) {
-      if (error.status === 404) {
-        throw new UfabcParserError({
-          status: 404,
-          code: 'UFP0015',
-          title: 'Student not found',
-          description: 'O RA digitado não existe.',
-        });
-      }
-      if (error.status === 403) {
-        throw new UfabcParserError({
-          status: 403,
-          code: 'UFP0031',
-          title: 'Teacher contract',
-          description: 'O aluno não pode ter contrato com a UFABC.',
-        });
+      throw this.mapStudentLookupError(error);
+    }
+  }
+
+  async getStudentCourses(identifier: string) {
+    const headers = new Headers();
+    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+
+    try {
+      const response = await this.request<StudentOverview>(
+        `/v2/students/${identifier}/courses`,
+        { headers }
+      );
+      return response;
+    } catch (error: any) {
+      throw this.mapStudentLookupError(error);
+    }
+  }
+
+  async getSignupStudent(ra: string): Promise<SignupStudent> {
+    const identity = await this.getStudentIdentity(ra);
+
+    const overview = await this.getStudentCourses(ra).catch((error: unknown) => {
+      const isMissingStudent =
+        error instanceof UfabcParserError && error.code === 'UFP0015';
+      if (isMissingStudent) {
+        return null;
       }
       throw error;
+    });
+
+    return {
+      courses: overview?.courses ?? [],
+      email: identity.email,
+      login: overview?.login ?? identity.login,
+      metadata: overview?.metadata ?? identity.metadata,
+      ras: overview?.ras ?? [ra],
+      studentKey: overview?.studentKey ?? identity.studentKey,
+    };
+  }
+
+  private mapStudentLookupError(error: any) {
+    if (error.status === 404) {
+      return new UfabcParserError({
+        status: 404,
+        code: 'UFP0015',
+        title: 'Student not found',
+        description: 'O RA digitado não existe.',
+      });
     }
+    if (error.status === 403) {
+      return new UfabcParserError({
+        status: 403,
+        code: 'UFP0031',
+        title: 'Teacher contract',
+        description: 'O aluno não pode ter contrato com a UFABC.',
+      });
+    }
+    return error;
   }
 
   async getTeacher(login: string) {
