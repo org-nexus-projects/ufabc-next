@@ -31,6 +31,9 @@
         "VITE_AXIOM_DATASET"
       ],
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "tsc": {
+      "dependsOn": ["^build", "build"]
     }
   }
 }
