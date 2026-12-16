@@ -17,6 +17,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
+      include: ['src/**/*.{ts,vue}'],
       exclude: [
         '**/dist/**',
         '**/node_modules/**',
@@ -32,7 +33,6 @@ export default defineConfig({
         'src/main.ts',
         '**/*.d.ts',
       ],
-      all: true,
       reportOnFailure: true,
     },
     alias: {
