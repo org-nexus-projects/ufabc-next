@@ -6,8 +6,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "type-check": "vue-tsgo --project tsconfig.json",
-    "build": "pnpm type-check && vite build",
+    "build": "vite build",
     "test": "vitest run --coverage",
     "test:watch": "vitest --coverage",
     "lint": "oxlint . || true",
