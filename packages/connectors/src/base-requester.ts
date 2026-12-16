@@ -329,11 +329,8 @@ export class BaseRequester {
 }
 
 function readImportMetaEnv(): Record<string, unknown> {
-  const meta: object = import.meta;
-  if (!('env' in meta) || typeof meta.env !== 'object' || meta.env === null) {
-    return {};
-  }
-  return { ...meta.env };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vite only replaces the literal import.meta.env
+  return (import.meta as { env?: Record<string, unknown> }).env ?? {};
 }
 
 function readString(value: unknown): string | undefined {

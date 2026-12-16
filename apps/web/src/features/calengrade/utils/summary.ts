@@ -20,8 +20,8 @@ function matchOrFallback(string: string) {
   };
 }
 
-function isFilled(value: string | null) {
-  return value !== null && value !== '';
+function isFilled(value: string | null | undefined) {
+  return value !== undefined && value !== null && value !== '';
 }
 
 function matchOrNull(string: string) {

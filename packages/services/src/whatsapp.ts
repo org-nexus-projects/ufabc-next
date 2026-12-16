@@ -24,7 +24,7 @@ export type UfabcParserComponent = {
     UFCourseId: number;
     category: 'limited' | 'mandatory';
   }>;
-  teachers: Array<{
+  teachers?: Array<{
     name: string;
     role: 'professor' | 'practice';
     isSecondary: boolean;

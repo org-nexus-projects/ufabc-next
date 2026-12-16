@@ -829,9 +829,9 @@ const componentsByCode = computed(() => {
 
   for (const component of parserComponents.value) {
     const teoriaRaw =
-      component.teachers.find((t) => t.role === 'professor')?.name ?? '';
+      component.teachers?.find((t) => t.role === 'professor')?.name ?? '';
     const praticaRaw =
-      component.teachers.find((t) => t.role === 'practice')?.name ?? '';
+      component.teachers?.find((t) => t.role === 'practice')?.name ?? '';
 
     const teoria = capitalizeName(teoriaRaw);
     const pratica = capitalizeName(praticaRaw);
