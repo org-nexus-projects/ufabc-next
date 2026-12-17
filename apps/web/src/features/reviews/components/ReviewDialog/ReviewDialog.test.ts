@@ -1,5 +1,6 @@
 import { ElMessage } from 'element-plus';
 import { http, HttpResponse } from 'msw';
+import { createPinia, setActivePinia } from 'pinia';
 
 import { enrollment } from '@/mocks/enrollments';
 import { userCreateComment, userUpdateComment } from '@/mocks/reviews';
@@ -20,6 +21,7 @@ const commentAreaPlaceholder =
 
 describe('<ReviewDialog />', () => {
   beforeEach(() => {
+    setActivePinia(createPinia());
     vitest.resetAllMocks();
     server.resetHandlers();
     ElMessage('');

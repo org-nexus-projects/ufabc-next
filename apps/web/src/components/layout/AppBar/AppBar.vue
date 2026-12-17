@@ -138,6 +138,8 @@
       </div>
     </v-navigation-drawer>
 
+    <TeacherChatPanel v-if="teacherChat.isAllowed" />
+
     <v-app-bar
       v-if="authStore.user?.confirmed || layout === 'include-sidebar'"
       app
@@ -212,10 +214,13 @@ import logoDark from '@/assets/logo.svg';
 import logoLight from '@/assets/logo_white.svg';
 import { applyChartsTheme } from '@/config/highcharts';
 import { UserMenu } from '@/features/auth/components/UserMenu';
+import { TeacherChatPanel } from '@/features/reviews/components/TeacherChat';
 import { eventTracker } from '@/helpers/EventTracker';
 import { WebEvent } from '@/helpers/WebEvent';
 import { useAuthStore } from '@/stores/auth';
+import { useTeacherChatStore } from '@/stores/teacherChat';
 
+import { useCollapseOnTeacherChat } from './useCollapseOnTeacherChat';
 import { useNavigationItems } from './useNavigationItems';
 
 const router = useRouter();
@@ -256,6 +261,9 @@ onMounted(() => {
   drawer.value = window.innerWidth >= 1024;
   updateHighchartsThemeClass(theme.global.current.value.dark);
 });
+
+const teacherChat = useTeacherChatStore();
+useCollapseOnTeacherChat(drawer);
 
 const isDarkMode = computed(() => theme.global.current.value.dark);
 

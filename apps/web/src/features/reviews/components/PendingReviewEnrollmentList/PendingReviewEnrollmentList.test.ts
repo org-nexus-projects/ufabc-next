@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { createPinia, setActivePinia } from 'pinia';
 
 import { enrollments } from '@/mocks/enrollments';
 import { server } from '@/mocks/server';
@@ -7,6 +8,10 @@ import { render, screen, userEvent } from '@/test-utils';
 import { PendingReviewEnrollmentList } from '.';
 
 describe('<PendingReviewEnrollmentList />', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
   test('render Pending Review Enrollments List with a reviewable subjects', async () => {
     render(PendingReviewEnrollmentList);
     expect(

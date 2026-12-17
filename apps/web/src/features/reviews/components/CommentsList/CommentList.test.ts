@@ -1,12 +1,37 @@
 import { http, HttpResponse } from 'msw';
+import { createPinia, setActivePinia } from 'pinia';
 
 import { comments } from '@/mocks/reviews';
 import { server } from '@/mocks/server';
+import { useAuthStore } from '@/stores/auth';
 import { render, screen } from '@/test-utils';
 
 import { CommentsList } from '.';
 
 describe('<CommentsList />', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  test('shows the teacher chat button only to students with the permission', async () => {
+    const auth = useAuthStore();
+    const view = render(CommentsList, {
+      props: {
+        teacherId: '111',
+        selectedSubject: 'Todas as matérias',
+      },
+    });
+
+    expect(screen.queryByRole('button', { name: /Perguntar à IA/ })).toBeNull();
+
+    auth.$patch({ user: { permissions: ['teacher-chat'] } as never });
+
+    expect(
+      await screen.findByRole('button', { name: /Perguntar à IA/ })
+    ).toBeInTheDocument();
+    view.unmount();
+  });
+
   test('render Comments List', async () => {
     render(CommentsList, {
       props: {

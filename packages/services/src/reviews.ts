@@ -2,6 +2,8 @@ import type {
   SearchSubject,
   SearchTeacher,
   SubjectInfo,
+  TeacherChatRequest,
+  TeacherChatResponse,
   TeacherReview,
   TeacherSummary,
 } from './types';
@@ -32,5 +34,9 @@ export const Reviews = {
   getTeacherSummary: async (id: string) => {
     const { data } = await api.get(`/v2/teachers/${id}/summary`);
     return data as TeacherSummary;
+  },
+  chatWithTeacher: async (id: string, payload: TeacherChatRequest) => {
+    const { data } = await api.post(`/v2/teachers/${id}/chat`, payload);
+    return data as TeacherChatResponse;
   },
 };

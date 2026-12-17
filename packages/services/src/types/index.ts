@@ -356,3 +356,26 @@ export type User = {
   iat: number;
   isSynced: boolean;
 };
+
+export type TeacherChatMessage = {
+  role: 'user' | 'assistant';
+  content: string;
+};
+
+export type TeacherChatRequest = {
+  messages: TeacherChatMessage[];
+  subjectId?: string;
+};
+
+export type TeacherChatResponse = {
+  answer: string;
+  sources: {
+    commentsCount: number;
+    enrollmentsCount: number;
+    hasPlan: boolean;
+    subjectName: string | null;
+  };
+  usage: {
+    remainingToday: number;
+  };
+};
