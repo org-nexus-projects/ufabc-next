@@ -32,6 +32,8 @@ const configSchema = z.object({
     .default('next.dev@aluno.ufabc.edu.br')
     .transform((emails) => emails.split(',')),
   BOARD_PATH: z.string().optional(),
+  CHAT_DAILY_LIMIT: z.coerce.number().int().positive().default(20),
+  CHAT_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
   CMCC_URL: z.string(),
   CRONOS_URL: z.string().default('http://localhost:5173'),
   EXTRACTOR_URL: z.string(),
