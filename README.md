@@ -88,6 +88,11 @@ Na primeira inicialização com um volume vazio, o MongoDB local cria um
 comentário fictício de Geometria Analítica, associado a um docente de exemplo.
 Para encontrá-lo, pesquise por `docente de exemplo` na barra de busca.
 
+O mesmo docente traz resumo, conceitos e plano de ensino de exemplo para o chat
+sobre docentes, e o usuário `next.dev@aluno.ufabc.edu.br` já recebe a permissão
+`teacher-chat`. Selecione Geometria Analítica e clique em Perguntar à IA. As
+respostas vêm do TamanduAI configurado em `NEXT_AGENT_URL`.
+
 Inicie apenas a aplicação necessária:
 
 ```sh
