@@ -4,9 +4,9 @@ import { eventTracker } from '@/helpers/EventTracker';
 import { WebEvent } from '@/helpers/WebEvent';
 import { useAuthStore } from '@/stores/auth';
 
-export const TEACHER_CHAT_PERMISSIONS = ['admin', 'teacher-chat'];
+const TEACHER_CHAT_PERMISSIONS = ['admin', 'teacher-chat'];
 
-export type TeacherChatContext = {
+type TeacherChatContext = {
   teacherId: string;
   teacherName: string;
   subjectId: string;

@@ -7,6 +7,6 @@ db.users.insertMany([
     active: true,
     ra: 1234567890,
     email: 'next.dev@aluno.ufabc.edu.br',
-    permissions: [],
+    permissions: ['teacher-chat'],
   },
 ]);

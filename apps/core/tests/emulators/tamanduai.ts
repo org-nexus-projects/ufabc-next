@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-export type TamanduaiTeacherChatRequest = {
+type TamanduaiTeacherChatRequest = {
   context: {
     plan: {
       assessment: string;

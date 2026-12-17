@@ -204,7 +204,7 @@
 </template>
 <script setup lang="ts">
 import dayjs from 'dayjs';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useTheme } from 'vuetify';
 
@@ -220,7 +220,6 @@ import { WebEvent } from '@/helpers/WebEvent';
 import { useAuthStore } from '@/stores/auth';
 import { useTeacherChatStore } from '@/stores/teacherChat';
 
-import { useCollapseOnTeacherChat } from './useCollapseOnTeacherChat';
 import { useNavigationItems } from './useNavigationItems';
 
 const router = useRouter();
@@ -263,7 +262,21 @@ onMounted(() => {
 });
 
 const teacherChat = useTeacherChatStore();
-useCollapseOnTeacherChat(drawer);
+let drawerBeforeChat: boolean | null = null;
+watch(
+  () => teacherChat.isOpen,
+  (isOpen) => {
+    if (isOpen) {
+      drawerBeforeChat = drawer.value;
+      drawer.value = false;
+      return;
+    }
+    if (drawerBeforeChat !== null) {
+      drawer.value = drawerBeforeChat;
+      drawerBeforeChat = null;
+    }
+  }
+);
 
 const isDarkMode = computed(() => theme.global.current.value.dark);
 

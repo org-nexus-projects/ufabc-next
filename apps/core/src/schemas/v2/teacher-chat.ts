@@ -1,9 +1,9 @@
 import { Types } from 'mongoose';
 import { z } from 'zod';
 
-export const TEACHER_CHAT_MAX_MESSAGES = 10;
-export const TEACHER_CHAT_MAX_MESSAGE_LENGTH = 500;
-export const TEACHER_CHAT_MAX_ANSWER_LENGTH = 2000;
+const TEACHER_CHAT_MAX_MESSAGES = 10;
+const TEACHER_CHAT_MAX_MESSAGE_LENGTH = 500;
+const TEACHER_CHAT_MAX_ANSWER_LENGTH = 2000;
 
 function objectId(message: string) {
   return z.string().refine((value) => Types.ObjectId.isValid(value), {

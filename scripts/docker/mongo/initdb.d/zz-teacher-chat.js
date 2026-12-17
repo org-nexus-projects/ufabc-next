@@ -15,10 +15,6 @@
   const now = new Date();
   const timestamps = { createdAt: now, updatedAt: now };
 
-  database.users.updateOne(
-    { ra: 1234567890 },
-    { $addToSet: { permissions: 'teacher-chat' } }
-  );
 
   database.teachers.updateOne(
     { _id: teacherId },

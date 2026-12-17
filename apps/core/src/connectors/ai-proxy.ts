@@ -55,7 +55,7 @@ export type TeacherChatContext = {
   teacherName: string;
 };
 
-export type TeacherChatInput = {
+type TeacherChatInput = {
   context: TeacherChatContext;
   messages: Array<{ content: string; role: 'assistant' | 'user' }>;
   timeoutMs: number;

@@ -12,7 +12,7 @@ import { authenticationController } from './controllers/authentication-controlle
 import { componentPlansController } from './controllers/component-plans-controller.js';
 import componentsController from './controllers/components-controller.js';
 import studentsController from './controllers/students-controller.js';
-import { teacherChatController } from './controllers/teacher-chat-controller.js';
+import { teacherChatController } from '@/controllers/teacher-chat-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
 import { UfabcParserIncomingWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
 import { authenticateBoard } from './hooks/board-authenticate.js';
