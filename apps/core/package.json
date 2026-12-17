@@ -19,6 +19,7 @@
     "start:local": "pnpm build && NODE_OPTIONS='--enable-source-maps --max-old-space-size=2048' node --env-file=${ENV_FILE:-../../.env} dist/server.js",
     "test": "vitest",
     "test:integration": "vitest run .test.ts",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "test:watch": "vitest watch"
   },
   "dependencies": {
@@ -75,6 +76,7 @@
     "fastify-tsconfig": "catalog:",
     "ioredis": "^5.11.1",
     "pino-pretty": "catalog:",
+    "playwright": "catalog:",
     "rimraf": "catalog:",
     "testcontainers": "catalog:",
     "ts-patch": "catalog:",

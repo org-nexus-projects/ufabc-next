@@ -45,7 +45,7 @@ Object.assign(process.env, databases, {
 
 const { buildApp } = await import('@/app.js');
 
-const app = fastify();
+export const app = fastify();
 await app.register(fp(buildApp));
 await app.ready();
 await app.rawMongoose.model('subjects').createIndexes();

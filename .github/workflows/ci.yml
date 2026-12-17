@@ -69,3 +69,9 @@ jobs:
 
       - name: Test core integration
         run: pnpm turbo run test:integration --filter=@next/core
+
+      - name: Install Chromium
+        run: pnpm --filter @next/core exec playwright install --with-deps --no-shell chromium
+
+      - name: Test extension end to end
+        run: pnpm turbo run test:e2e --filter=@next/core

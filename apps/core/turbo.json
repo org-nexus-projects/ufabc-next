@@ -38,6 +38,10 @@
     "test:integration": {
       "dependsOn": ["^build"],
       "cache": false
+    },
+    "test:e2e": {
+      "dependsOn": ["^build", "@next/extension#build:e2e"],
+      "cache": false
     }
   }
 }

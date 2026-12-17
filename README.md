@@ -109,6 +109,7 @@ pnpm fmt:check # `pnpm fmt` corrige
 pnpm lint
 pnpm test
 pnpm turbo run test:integration # API com Docker, SIGAA e parser simulados
+pnpm turbo run test:e2e # extensão no Chromium até o banco; antes, `pnpm --filter @next/core exec playwright install chromium`
 pnpm tsc
 ```
 

@@ -11,6 +11,10 @@
       "cache": true,
       "env": ["VITE_*"]
     },
+    "build:e2e": {
+      "dependsOn": ["^build"],
+      "outputs": [".output/e2e/**"]
+    },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
