@@ -2,12 +2,16 @@ import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { UFABC_EMAIL_DOMAINS } from '@/constants.js';
+import { UfabcParserError } from '@/errors/ufabc-parser.js';
+import { jwtVerifyHook } from '@/hooks/jwt-verify.js';
 import { matriculaSession } from '@/hooks/matricula-session.js';
 import { sigaaSession } from '@/hooks/sigaa-session.js';
 import { StudentModel } from '@/models/Student.js';
 import { findRaByLogin } from '@/utils/resolve-student-ra.js';
 
 const CACHE_TTL = 1000 * 60 * 60 * 24; // 1 day
+const HISTORY_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 
 export const studentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
@@ -180,6 +184,102 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
       },
     },
     url: '/students/sigaa',
+  });
+
+  app.route({
+    handler: async (request, reply) => {
+      const { ra, email } = request.user;
+      const [login, domain] = email?.split('@') ?? [];
+      if (!ra || !login || !domain || !UFABC_EMAIL_DOMAINS.includes(domain)) {
+        return await reply.forbidden(
+          'Confirme sua conta com o e-mail da UFABC antes de enviar o histórico.'
+        );
+      }
+
+      if (!request.isMultipart()) {
+        return await reply.badRequest('Arquivo do histórico é obrigatório.');
+      }
+
+      const data = await request.file({
+        limits: { fileSize: HISTORY_DOCUMENT_MAX_BYTES, files: 1 },
+      });
+      if (!data) {
+        return await reply.badRequest('Arquivo do histórico é obrigatório.');
+      }
+
+      if (data.mimetype !== 'application/pdf') {
+        return await reply.badRequest('O histórico precisa ser um arquivo PDF.');
+      }
+
+      const buffer = await data.toBuffer();
+
+      let studentSync = await app.db.StudentSync.findOne({ ra: String(ra) });
+      if (!studentSync) {
+        studentSync = await app.db.StudentSync.create({
+          ra: String(ra),
+          status: 'created',
+          timeline: [
+            {
+              metadata: { login },
+              status: 'created',
+            },
+          ],
+        });
+      }
+
+      // The parser answers only after processing the PDF, so student.synced can
+      // arrive before it returns: mark the sync awaiting before calling it.
+      await studentSync.transition('awaiting', {
+        login,
+        source: 'history-document',
+      });
+
+      const connector = app.createUfabcParserConnector(request.id);
+
+      try {
+        await connector.uploadStudentHistory({
+          file: {
+            buffer,
+            filename: data.filename,
+            mimetype: data.mimetype,
+          },
+          login,
+          requesterKey: app.config.UFABC_PARSER_REQUESTER_KEY,
+        });
+      } catch (error: unknown) {
+        const isParserError = error instanceof UfabcParserError;
+        await studentSync.markFailed(
+          isParserError ? error.description : 'History document upload failed',
+          {
+            code: isParserError ? error.code : undefined,
+            login,
+            source: 'history-document',
+          }
+        );
+        if (isParserError && error.code === 'UFP0002') {
+          return await reply.badRequest(error.description);
+        }
+        if (isParserError && error.code === 'UFP0001') {
+          return await reply.serviceUnavailable(error.description);
+        }
+        throw error;
+      }
+
+      return await reply.status(202).send({
+        status: 'processing',
+      });
+    },
+    method: 'POST',
+    preHandler: [jwtVerifyHook],
+    schema: {
+      consumes: ['multipart/form-data'],
+      response: {
+        202: z.object({
+          status: z.literal('processing'),
+        }),
+      },
+    },
+    url: '/students/history-document',
   });
 };
 
