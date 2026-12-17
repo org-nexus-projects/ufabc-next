@@ -11,7 +11,7 @@ export class StudentGenerator {
 
   student() {
     return {
-      login: `student.${randomUUID()}`,
+      login: `student.${this.word()}`,
       ra: randomInt(10_000_000, 99_999_999),
     };
   }

@@ -8,6 +8,7 @@
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
+    "build:e2e": "NEXT_API_BASE_URL=http://127.0.0.1:4603 VITE_UFABC_PARSER_URL=http://127.0.0.1:4602 wxt build -c wxt.e2e.config.ts",
     "build:firefox": "wxt build -b firefox",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",

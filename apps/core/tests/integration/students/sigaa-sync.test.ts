@@ -11,7 +11,10 @@ it('saves the student history after an access to SIGAA', async () => {
   const delivery = generate.studentSynced(student);
   const portal = api.loginAs(student);
   const snapshot = sigaa.snapshot();
-  snapshot.state.sessions[access.sessionId] = student;
+  snapshot.state.sessions[access.sessionId] = {
+    ...student,
+    viewId: access.viewId,
+  };
   await sigaa.restore(snapshot);
 
   const sync = await api.post('/v2/students/sigaa', student, {
