@@ -71,7 +71,8 @@ describe('<TeacherChatPanel />', () => {
       screen.getByText(/19 perguntas\s+restantes hoje/)
     ).toBeInTheDocument();
     expect(requestBody).toEqual({
-      messages: [{ content: 'Como é a prova?', role: 'user' }],
+      history: [],
+      question: 'Como é a prova?',
       subjectId: 'subject-1',
     });
   });
@@ -109,11 +110,11 @@ describe('<TeacherChatPanel />', () => {
 
     expect(await screen.findByText('Na semana 7.')).toBeInTheDocument();
     expect(bodies[1]).toMatchObject({
-      messages: [
+      history: [
         { content: 'Como é a avaliação?', role: 'user' },
-        { role: 'assistant' },
-        { content: 'E a P1?', role: 'user' },
+        { content: longAnswer, role: 'assistant' },
       ],
+      question: 'E a P1?',
     });
   });
 

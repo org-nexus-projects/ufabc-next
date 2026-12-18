@@ -363,7 +363,8 @@ export type TeacherChatMessage = {
 };
 
 export type TeacherChatRequest = {
-  messages: TeacherChatMessage[];
+  history: TeacherChatMessage[];
+  question: string;
   subjectId?: string;
 };
 

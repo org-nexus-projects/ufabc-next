@@ -105,7 +105,8 @@ export class TeacherChatService extends BaseService {
       const context = await this.buildContext(teacherId, body.subjectId);
       const answer = await this.aiConnector.teacherChat({
         context,
-        messages: body.messages,
+        history: body.history,
+        question: body.question,
         timeoutMs: this.timeoutMs,
       });
 
@@ -115,7 +116,7 @@ export class TeacherChatService extends BaseService {
             hasPlan: context.plan !== null,
             hasSubject: body.subjectId !== undefined,
             latencyMs: Math.round(performance.now() - startedAt),
-            messages: body.messages.length,
+            historyTurns: body.history.length,
             teacherId,
             user,
           },

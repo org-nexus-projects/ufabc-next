@@ -57,7 +57,8 @@ export type TeacherChatContext = {
 
 type TeacherChatInput = {
   context: TeacherChatContext;
-  messages: Array<{ content: string; role: 'assistant' | 'user' }>;
+  history: Array<{ content: string; role: 'assistant' | 'user' }>;
+  question: string;
   timeoutMs: number;
 };
 
@@ -84,10 +85,15 @@ export class AIProxyConnector extends BaseRequester {
     return '[redacted]';
   }
 
-  async teacherChat({ context, messages, timeoutMs }: TeacherChatInput) {
+  async teacherChat({
+    context,
+    history,
+    question,
+    timeoutMs,
+  }: TeacherChatInput) {
     try {
       const response = await this.request<unknown>('/', {
-        body: { context, messages, service: this.serviceHeader },
+        body: { context, history, question, service: this.serviceHeader },
         method: 'POST',
         retry: 0,
         timeout: timeoutMs,

@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { z } from 'zod';
 
-const TEACHER_CHAT_MAX_MESSAGES = 10;
+const TEACHER_CHAT_MAX_HISTORY = 9;
 const TEACHER_CHAT_MAX_MESSAGE_LENGTH = 500;
 const TEACHER_CHAT_MAX_ANSWER_LENGTH = 2000;
 
@@ -27,13 +27,11 @@ const teacherChatMessageSchema = z.discriminatedUnion('role', [
 ]);
 
 export const teacherChatBodySchema = z.object({
-  messages: z
+  history: z
     .array(teacherChatMessageSchema)
-    .min(1)
-    .max(TEACHER_CHAT_MAX_MESSAGES)
-    .refine((messages) => messages.at(-1)?.role === 'user', {
-      message: 'The last message must come from the user',
-    }),
+    .max(TEACHER_CHAT_MAX_HISTORY)
+    .default([]),
+  question: z.string().trim().min(1).max(TEACHER_CHAT_MAX_MESSAGE_LENGTH),
   subjectId: objectId('Invalid subjectId').optional(),
 });
 

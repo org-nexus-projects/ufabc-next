@@ -25,7 +25,8 @@ type TamanduaiTeacherChatRequest = {
     } | null;
     teacherName: string;
   };
-  messages: Array<{ content: string; role: string }>;
+  history: Array<{ content: string; role: string }>;
+  question: string;
   service: string;
 };
 

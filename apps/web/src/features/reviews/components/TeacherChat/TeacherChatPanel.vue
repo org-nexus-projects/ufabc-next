@@ -213,9 +213,16 @@ function scrollToBottom() {
 }
 
 const { mutate, isPending } = useMutation({
-  mutationFn: (history: TeacherChatMessage[]) =>
+  mutationFn: ({
+    history,
+    question,
+  }: {
+    history: TeacherChatMessage[];
+    question: string;
+  }) =>
     Reviews.chatWithTeacher(chat.teacherId, {
-      messages: history,
+      history,
+      question,
       subjectId: chat.subjectId || undefined,
     }),
   onError: (error: AxiosError<RequestError>) => {
@@ -266,6 +273,7 @@ function send(text?: string) {
   }
 
   errorMessage.value = '';
+  const history = messages.value.slice(-MAX_HISTORY);
   messages.value.push({ content, role: 'user' });
   draft.value = '';
   eventTracker.track(WebEvent.TEACHER_CHAT_MESSAGE_SENT, {
@@ -274,7 +282,7 @@ function send(text?: string) {
     turn: messages.value.filter((message) => message.role === 'user').length,
   });
   scrollToBottom();
-  mutate(messages.value.slice(-MAX_HISTORY));
+  mutate({ history, question: content });
 }
 
 function sendSuggestion(suggestion: string, index: number) {
