@@ -34,6 +34,10 @@
         "EXTRACTOR_URL"
       ],
       "inputs": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "cache": false
     }
   }
 }

@@ -66,3 +66,6 @@ jobs:
 
       - name: Test frontend
         run: pnpm --filter @next/web --fail-if-no-match test
+
+      - name: Test core integration
+        run: pnpm turbo run test:integration --filter=@next/core

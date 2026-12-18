@@ -1,8 +1,10 @@
+import type { Config } from '@/plugins/external/config.js';
+
 import { BaseRequester } from './base-requester.js';
 
 export class SigaaConnector extends BaseRequester {
-  constructor(globalTraceId?: string) {
-    super('https://sig.ufabc.edu.br', globalTraceId);
+  constructor(config: Pick<Config, 'SIGAA_URL'>, globalTraceId?: string) {
+    super(config.SIGAA_URL, globalTraceId);
   }
 
   async validateToken(sessionId: string) {

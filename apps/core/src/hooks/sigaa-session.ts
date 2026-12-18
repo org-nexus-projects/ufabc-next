@@ -3,6 +3,7 @@ import type { preHandlerAsyncHookHandler } from 'fastify';
 import { load } from 'cheerio';
 
 import { SigaaConnector } from '@/connectors/sigaa.js';
+import type { Config } from '@/plugins/external/config.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -38,7 +39,11 @@ export const sigaaSession: preHandlerAsyncHookHandler = async (
     return;
   }
 
-  const isValid = await validateToken(sessionId, request.id);
+  const isValid = await validateToken(
+    request.server.config,
+    sessionId,
+    request.id
+  );
   if (!isValid) {
     return reply.forbidden();
   }
@@ -51,8 +56,12 @@ export const sigaaSession: preHandlerAsyncHookHandler = async (
   request.sigaaSession = { sessionId, viewId };
 };
 
-async function validateToken(sessionId: string, traceId: string) {
-  const connector = new SigaaConnector(traceId);
+async function validateToken(
+  config: Pick<Config, 'SIGAA_URL'>,
+  sessionId: string,
+  traceId: string
+) {
+  const connector = new SigaaConnector(config, traceId);
   const response = await connector.validateToken(sessionId);
   const $ = load(response);
   const hasLogout = $('#info-sistema > div > span.sair-sistema > a').length > 0;
