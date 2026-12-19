@@ -1,12 +1,11 @@
 import { JOB_NAMES } from '../constants.js';
-import type { OptionalPluginJobs } from '../plugins/optional.js';
 import { archiveExtractionJob } from './archive-extraction.js';
-import { cmccPlanJob, cmccPlansScheduleJob } from './cmcc-plans.js';
 import {
   componentsArchivesProcessingJob,
   pdfDownloadJob,
   archivesSummaryJob,
 } from './components-archive-processing-flow.js';
+import { cmccPlanJob, cmccPlansScheduleJob } from './cmcc-plans.js';
 import { createComponentJob } from './components-processing.js';
 import {
   enrolledStudentsJob,
@@ -41,4 +40,4 @@ export const jobRegistry = {
   [JOB_NAMES.PROCESS_SETTLED_ENROLLMENTS]: settledEnrollmentsProcessingJob,
 } as const;
 
-export type JobRegistry = typeof jobRegistry & Partial<OptionalPluginJobs>;
+export type JobRegistry = typeof jobRegistry;

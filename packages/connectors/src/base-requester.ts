@@ -24,7 +24,6 @@ export type RequesterOptions = {
   module?: string;
   timeout?: number;
   defaultHeaders?: Record<string, string>;
-  redactRequestBody?: boolean;
 };
 
 export class BaseRequester {
@@ -34,15 +33,13 @@ export class BaseRequester {
   protected readonly traceContext: TraceContext;
   protected readonly baseURL?: string;
   protected readonly defaultHeaders?: Record<string, string>;
-  private readonly redactRequestBody: boolean;
   private logger: Logger | undefined;
   private loggerPromise: Promise<Logger>;
 
   constructor(options?: RequesterOptions) {
-    const { baseURL, globalTraceId, component, module, timeout, defaultHeaders, redactRequestBody = false } = options ?? {};
+    const { baseURL, globalTraceId, component, module, timeout, defaultHeaders } = options ?? {};
     this.baseURL = baseURL;
     this.defaultHeaders = defaultHeaders;
-    this.redactRequestBody = redactRequestBody;
 
     this.traceContext = {
       globalTraceId: globalTraceId ?? globalThis.crypto.randomUUID(),
@@ -82,7 +79,7 @@ export class BaseRequester {
             path: requestPath,
             headers: requestOptions.headers,
             responseType: requestOptions.responseType,
-            body: this.redactRequestBody && requestOptions.body ? '[redacted]' : requestOptions.body,
+            body: requestOptions.body,
           },
           TRACING_MESSAGES.OUTGOING_REQUEST
         );
@@ -212,7 +209,7 @@ export class BaseRequester {
         path: requestPath,
         headers,
         responseType: options?.responseType,
-        body: this.redactRequestBody && options?.body ? '[redacted]' : options?.body,
+        body: options?.body,
       },
       TRACING_MESSAGES.OUTGOING_REQUEST
     );
