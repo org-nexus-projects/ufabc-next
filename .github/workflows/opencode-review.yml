@@ -17,7 +17,7 @@ jobs:
     if: >-
       github.event.issue.pull_request != null &&
       startsWith(github.event.comment.body, '/oc review') &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+      contains(fromJSON('["OWNER","MEMBER"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -43,6 +43,7 @@ jobs:
           model: opencode/deepseek-v4.1-flash-free
           opencode_api_key: ${{ secrets.OPENCODE_API_KEY }}
           mentions: /oc review
+          allowed_associations: OWNER,MEMBER
           prompt: |
             Load the skill "code-patterns-review" and review this pull request with it.
             Follow the skill's review order and output table exactly. Write the review in Portuguese.
