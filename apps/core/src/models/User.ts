@@ -91,7 +91,7 @@ const userSchema = new Schema(
 const userRaHistorySchema = new Schema(
   {
     user_id: { type: Schema.Types.ObjectId, ref: 'users', required: true },
-    previous_ra: { type: String, required: true },
+    ra: { type: Number, required: true },
     status: {
       type: String,
       enum: ['current', 'replaced'],
@@ -101,6 +101,7 @@ const userRaHistorySchema = new Schema(
   { timestamps: true }
 );
 
+userRaHistorySchema.index({ user_id: 1, ra: 1 });
 userRaHistorySchema.index({ user_id: 1, status: 1 });
 
 export type UserRaHistory = InferSchemaType<typeof userRaHistorySchema>;

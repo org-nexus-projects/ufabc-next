@@ -1,12 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Types } from 'mongoose';
 
-import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
-import {
-  RECENT_RA_CHANGE_WINDOW_DAYS,
-  SIGAA_STUDENT_SYNC_CACHE_TTL_MS,
-  UFABC_EMAIL_DOMAINS,
-} from '@/constants.js';
+import { UFABC_EMAIL_DOMAINS } from '@/constants.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
 import { GraduationHistoryModel } from '@/models/GraduationHistory.js';
 import { HistoryModel } from '@/models/History.js';
@@ -17,6 +12,9 @@ import { BaseService } from '@/services/base-service.js';
 import type { BaseServiceOptions } from '@/services/base-service.js';
 
 type SigaaSession = { sessionId: string; viewId: string };
+
+const SIGAA_STUDENT_SYNC_CACHE_TTL_MS = 1000 * 60 * 60 * 24;
+const RECENT_RA_CHANGE_WINDOW_DAYS = 30;
 
 export class StudentService extends BaseService {
   private readonly app: FastifyInstance;  
@@ -55,19 +53,12 @@ export class StudentService extends BaseService {
       return { cacheKey, status: 'cached' } as const;
     }
 
-    const connector = new UfabcParserConnector(this.globalTraceId);
+    const connector = this.app.createUfabcParserConnector(this.globalTraceId);
     await connector.syncStudent({
       requesterKey: this.app.config.UFABC_PARSER_REQUESTER_KEY,
       sessionId: sigaaSession.sessionId,
       viewId: sigaaSession.viewId,
     });
-
-    if (user.ra !== ra) {
-      const conflict = await this.handleRaChange(user, ra);
-      if (conflict) {
-        return conflict;
-      }
-    }
 
     if (!studentSync) {
       studentSync = await this.app.db.StudentSync.create({
@@ -88,15 +79,20 @@ export class StudentService extends BaseService {
     return { data: { login, ra: String(ra) }, status: 'success' } as const;
   }
 
-  private async handleRaChange(user: UserDocument, newRa: number) {
-    const userWithSameRa = await UserModel.findOne({
+  async syncUserRa(user: UserDocument, newRa: number) {
+    if (user.ra === newRa) {
+      await this.recordRa(user._id, newRa, 'current');
+      return null;
+    }
+
+    const conflict = await UserModel.findOne({
       _id: { $ne: user._id },
       ra: newRa,
     });
 
-    if (userWithSameRa) {
+    if (conflict) {
       const isRecentChange =
-        Date.now() - userWithSameRa.updatedAt.getTime() <
+        Date.now() - conflict.updatedAt.getTime() <
         RECENT_RA_CHANGE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
       if (isRecentChange) {
@@ -107,35 +103,40 @@ export class StudentService extends BaseService {
         } as const;
       }
 
-      await this.recordRaHistory(userWithSameRa._id, String(newRa));
-      await this.deactivateRecordsForRa(newRa);
-      await UserModel.updateOne(
-        { _id: userWithSameRa._id },
-        { $set: { ra: null } }
-      );
+      if (conflict.ra !== null && conflict.ra !== undefined) {
+        await this.recordRa(conflict._id, conflict.ra, 'replaced');
+        await this.deactivateRecordsForRa(conflict.ra);
+      }
+      await UserModel.updateOne({ _id: conflict._id }, { $set: { ra: null } });
     }
 
-    if (user.ra !== null && user.ra !== undefined) {
-      await this.recordRaHistory(user._id, String(user.ra));
-      await this.deactivateRecordsForRa(user.ra);
+    const previousRa = user.ra;
+    if (previousRa !== null && previousRa !== undefined) {
+      await this.recordRa(user._id, previousRa, 'replaced');
+      await this.activateRecordsForRa(previousRa);
     }
 
     user.ra = newRa;
     await user.save();
-    this.logger.info({ newRa, userId: user._id }, 'user ra updated');
+    await this.recordRa(user._id, newRa, 'current');
+    this.logger.info(
+      { previousRa, newRa, userId: user._id },
+      'user ra updated'
+    );
 
     return null;
   }
 
-  private async recordRaHistory(userId: Types.ObjectId, previousRa: string) {
-    await UserRaHistoryModel.updateMany(
-      { status: 'current', user_id: userId },
-      { $set: { status: 'replaced' } }
+  private async recordRa(
+    userId: Types.ObjectId,
+    ra: number,
+    status: 'current' | 'replaced'
+  ) {
+    await UserRaHistoryModel.updateOne(
+      { user_id: userId, ra },
+      { $set: { status } },
+      { upsert: true }
     );
-    await UserRaHistoryModel.create({
-      previous_ra: previousRa,
-      user_id: userId,
-    });
   }
 
   private async deactivateRecordsForRa(ra: number) {
@@ -144,6 +145,15 @@ export class StudentService extends BaseService {
       HistoryModel.updateMany({ ra }, { $set: { active: false } }),
       GraduationHistoryModel.updateMany({ ra }, { $set: { active: false } }),
       StudentModel.updateMany({ ra }, { $set: { active: false } }),
+    ]);
+  }
+
+  private async activateRecordsForRa(ra: number) {
+    await Promise.all([
+      EnrollmentModel.updateMany({ ra }, { $set: { active: true } }),
+      HistoryModel.updateMany({ ra }, { $set: { active: true } }),
+      GraduationHistoryModel.updateMany({ ra }, { $set: { active: true } }),
+      StudentModel.updateMany({ ra }, { $set: { active: true } }),
     ]);
   }
 }

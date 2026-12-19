@@ -5,6 +5,7 @@ import { Types, type QueryFilter as FilterQuery } from 'mongoose';
 import { ofetch } from 'ofetch';
 
 import { type UserDocument, UserModel, type User } from '@/models/User.js';
+import { StudentService } from '@/services/student-service.js';
 import { statePayloadType } from '@/plugins/external/oauth2.js';
 import {
   googleCallbackSchema,
@@ -64,6 +65,29 @@ export const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
         }
 
         const user = await createOrLogin(oauthUser, userId, request.log);
+        try {
+          const parserStudent = await app
+            .createUfabcParserConnector(request.id)
+            .getStudentByEmail(user.email ?? oauthUser.email!);
+          const currentRa = Number(parserStudent?.ra);
+          if (parserStudent && Number.isSafeInteger(currentRa) && currentRa > 0) {
+            const studentService = new StudentService(app, {
+              globalTraceId: request.id,
+            });
+            const result = await studentService.syncUserRa(user, currentRa);
+            if (result?.status === 'conflict') {
+              request.log.warn(
+                { userId: user._id, ra: currentRa },
+                'RA update blocked during login'
+              );
+            }
+          }
+        } catch (error) {
+          request.log.warn(
+            { error, userId: user._id },
+            'Could not refresh the user RA from ufabc-parser during login'
+          );
+        }
         request.log.info(
           {
             email: user.email,
@@ -219,7 +243,7 @@ async function createOrLogin(
     await user.save();
 
     // Return user data
-    return user.toJSON();
+    return user;
   } catch (error) {
     logger.error({ error, oauthUser }, 'Error in createOrLogin');
     throw error;
