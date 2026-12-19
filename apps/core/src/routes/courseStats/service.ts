@@ -34,9 +34,9 @@ export async function getCrDistribution(points: number, interval: number) {
   return distribution;
 }
 
-export async function findLatestHistory(ra: number) {
+export async function findLatestHistory(ras: number[]) {
   const lastHistory = await HistoryModel.findOne({
-    ra,
+    ra: { $in: ras },
     active: { $ne: false },
     disciplinas: { $ne: [] },
   }).sort({ updatedAt: -1 });
@@ -54,9 +54,9 @@ export async function findOneGraduation(grade: string, curso: string) {
   return graduation;
 }
 
-export async function getGraduationHistory(ra: number) {
+export async function getGraduationHistory(ras: number[]) {
   const history = await GraduationHistoryModel.find({
-    ra,
+    ra: { $in: ras },
     active: { $ne: false },
   }).lean();
 

@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZodOpenApi } from 'fastify-zod-openapi';
 import { currentQuad } from '@next/utils';
 
 import { listUserEnrollments } from '@/schemas/entities/enrollments.js';
+import { getUserRas } from '@/utils/user-ras.js';
 
 import {
   findComment,
@@ -13,7 +14,8 @@ import {
 
 const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
   app.get('/', { schema: listUserEnrollments }, async ({ user }) => {
-    const userEnrollments = await listByRa(user.ra);
+    const userRas = await getUserRas(user._id, user.ra);
+    const userEnrollments = await listByRa(userRas);
     return userEnrollments;
   });
 
@@ -25,6 +27,7 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
 
     const actualSeason = season ?? currentQuad();
 
+    const userRas = await getUserRas(user._id, user.ra);
     let targetRa = user.ra;
     if (ra !== undefined) {
       targetRa = Number(ra);
@@ -34,13 +37,18 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
       return reply.badRequest('Invalid ra');
     }
 
+    if (targetRa === null || !userRas.includes(targetRa)) {
+      return reply.forbidden();
+    }
+
     const wppEnrollments = await listWithComponents(targetRa, actualSeason);
     return wppEnrollments;
   });
 
   app.get('/:enrollmentId', async (request, reply) => {
     const { enrollmentId } = request.params as { enrollmentId: string };
-    const enrollment = await findOne(enrollmentId, request.user.ra);
+    const userRas = await getUserRas(request.user._id, request.user.ra);
+    const enrollment = await findOne(enrollmentId, userRas);
 
     if (!enrollment) {
       return reply.badRequest('Enrollment not found');

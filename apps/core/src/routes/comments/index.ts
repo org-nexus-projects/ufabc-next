@@ -8,6 +8,7 @@ import {
   updateCommentSchema,
   commentsOnTeacherSchema,
 } from '@/schemas/comments.js';
+import { getUserRas } from '@/utils/user-ras.js';
 
 import {
   createReaction,
@@ -34,7 +35,8 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
       return reply.notFound('Enrollment not found');
     }
 
-    if (Number(user.ra) !== Number(enrollment.ra)) {
+    const userRas = await getUserRas(user._id, user.ra);
+    if (!userRas.includes(Number(enrollment.ra))) {
       request.log.warn(
         { userRa: user.ra, commentRa: enrollment.ra },
         'Unauthorized comment creation attempt'
@@ -93,7 +95,8 @@ const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
         return reply.notFound('Comment not found');
       }
 
-      if (Number(user.ra) !== Number(comment.ra)) {
+      const userRas = await getUserRas(user._id, user.ra);
+      if (!userRas.includes(Number(comment.ra))) {
         request.log.warn(
           { userRa: user.ra, commentRa: comment.ra },
           'Unauthorized comment update attempt'
