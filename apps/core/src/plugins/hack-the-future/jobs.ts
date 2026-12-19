@@ -1,171 +1,163 @@
+import type { DirectMessageWebhookResult } from '@next/connectors/communications';
 import { defineJob } from '@next/queues/client';
-import { UnrecoverableError } from 'bullmq';
 import type { FastifyInstance } from 'fastify';
-import z from 'zod';
 
 import { CampaignLead, CAMPAIGN } from './model.js';
 
-export const confirmationJobName = 'campaign_lead_confirmation';
 const recoveryJobName = 'campaign_lead_confirmation_recovery';
+const minute = 60_000;
+function confirmationKey(leadId: string) {
+  return `shirt-confirmation-${leadId}`;
+}
+const text = `*UFABC Next | Inscrição confirmada*
 
-const retryDelay = 60_000;
-const sendingTimeout = 5 * 60_000;
-const receiptCheckInterval = 60 * 60_000;
-const receiptCheckWindow = 24 * receiptCheckInterval;
-const confirmationKey = (leadId: string) => `shirt-confirmation-${leadId}`;
+Você está na lista de espera da camiseta Hack the Future, uma edição comemorativa de 30 peças numeradas que apoia a fundação do Nexus.
 
-export function enqueueCampaignLeadConfirmation(
-  app: FastifyInstance,
+Quando a pré-venda abrir, nossa equipe vai falar com você por aqui para confirmar seu interesse, as compras serão efetuadas por pix para a conta do next. A inscrição é gratuita e não reserva uma unidade.
+
+Veja a camiseta e a tabela de medidas: https://ufabcnext.com/camiseta`;
+
+export async function applyReceipt(
   leadId: string,
-  globalTraceId?: string
+  receipt: DirectMessageWebhookResult
 ) {
-  return app.manager.dispatch(
-    confirmationJobName,
-    { leadId, globalTraceId },
-    { deduplication: { id: leadId } }
+  if (receipt.status === 'manual_review') {
+    const lead = { _id: leadId, campaign: CAMPAIGN };
+    const marked = await CampaignLead.updateOne(
+      {
+        ...lead,
+        whatsappReviewAt: null,
+        whatsappStatus: { $in: ['pending', 'queued'] },
+      },
+      {
+        $set: { whatsappReviewAt: new Date(), whatsappStatus: receipt.status },
+        $unset: { whatsappNextAttemptAt: 1 },
+      }
+    );
+    // A duplicate or stale review event needs no change on an existing lead.
+    return marked.matchedCount > 0 || Boolean(await CampaignLead.exists(lead));
+  }
+
+  const result = await CampaignLead.updateOne(
+    {
+      _id: leadId,
+      campaign: CAMPAIGN,
+      whatsappStatus: { $in: ['pending', 'queued', 'manual_review'] },
+    },
+    {
+      $set: {
+        whatsappMessageId:
+          receipt.status === 'sent' ? receipt.messageId : undefined,
+        whatsappStatus: receipt.status,
+      },
+      $unset: { whatsappNextAttemptAt: 1, whatsappReviewAt: 1 },
+    }
+  );
+  if (result.matchedCount) {
+    return true;
+  }
+  // A repeated webhook can acknowledge a result that was already applied.
+  return Boolean(
+    await CampaignLead.exists({
+      _id: leadId,
+      campaign: CAMPAIGN,
+      whatsappStatus: receipt.status,
+      ...(receipt.status === 'sent'
+        ? { whatsappMessageId: receipt.messageId }
+        : {}),
+    })
   );
 }
 
-export const campaignLeadConfirmationJob = defineJob(confirmationJobName)
-  .input(
-    z.object({
-      leadId: z.string().regex(/^[a-f0-9]{24}$/),
-      globalTraceId: z.string().optional(),
-    })
-  )
-  .concurrency(1)
-  .rateLimit(1, 2 * 60_000)
-  .handler(async ({ job, app }) => {
-    if (!app.config.COMMUNICATIONS_URL) {
-      throw new UnrecoverableError('COMMUNICATIONS_URL is not configured');
-    }
+function due() {
+  return {
+    $or: [
+      { whatsappNextAttemptAt: null },
+      { whatsappNextAttemptAt: { $lte: new Date() } },
+    ],
+  };
+}
 
-    const lead = await CampaignLead.findOneAndUpdate(
+export async function submitCampaignLeadConfirmation(
+  app: FastifyInstance,
+  leadId: string,
+  traceId?: string
+) {
+  const lead = await CampaignLead.findOneAndUpdate(
+    { _id: leadId, campaign: CAMPAIGN, whatsappStatus: 'pending', ...due() },
+    {
+      $inc: { whatsappAttempts: 1 },
+      $set: {
+        whatsappAttemptedAt: new Date(),
+        whatsappNextAttemptAt: new Date(Date.now() + minute),
+      },
+    },
+    { returnDocument: 'after' }
+  ).lean();
+  if (!lead) {
+    return;
+  }
+  try {
+    const connector = app.createCommunicationsConnector(traceId ?? leadId);
+    await connector.sendDirectMessage({
+      idempotencyKey: confirmationKey(leadId),
+      text,
+      whatsapp: lead.whatsapp,
+    });
+    // A webhook can advance the lead before the POST returns.
+    await CampaignLead.updateOne(
+      { _id: leadId, campaign: CAMPAIGN, whatsappStatus: 'pending' },
       {
-        _id: job.data.leadId,
-        campaign: CAMPAIGN,
+        $set: { whatsappQueuedAt: new Date(), whatsappStatus: 'queued' },
+        $unset: { whatsappNextAttemptAt: 1 },
+      }
+    );
+  } catch {
+    const delay =
+      minute * Math.min(60, 2 ** (lead.whatsappAttempts - 1)) +
+      Math.random() * 15_000;
+    await CampaignLead.updateOne(
+      {
+        _id: leadId,
+        whatsappAttempts: lead.whatsappAttempts,
         whatsappStatus: 'pending',
       },
-      { $set: { whatsappStatus: 'sending', whatsappAttemptedAt: new Date() } },
-      { returnDocument: 'after' }
-    ).lean();
-    if (!lead) return;
-
-    let status: 'pending' | 'sent' | 'uncertain' = 'uncertain';
-    try {
-      const connector = app.createCommunicationsConnector(
-        job.data.globalTraceId ?? job.data.leadId
-      );
-      const result = await connector.sendDirectMessage({
-        idempotencyKey: confirmationKey(job.data.leadId),
-        whatsapp: lead.whatsapp,
-        text: 'Você entrou na lista de espera da camiseta do UFABC Next! Quando a pré-venda começar, nossa equipe entrará em contato por aqui para confirmar seu interesse.',
-      });
-      status = result.status;
-      if (result.statusCode === 401) {
-        app.log.error('Communications rejected the campaign credentials');
-      }
-    } catch {
-      // A lost response can occur after WhatsApp accepted the message.
-      app.log.warn(
-        { leadId: job.data.leadId },
-        'Campaign WhatsApp confirmation outcome is uncertain'
-      );
-    }
-
-    await CampaignLead.updateOne(
-      { _id: lead._id, whatsappStatus: 'sending' },
-      { $set: { whatsappStatus: status } }
+      { $set: { whatsappNextAttemptAt: new Date(Date.now() + delay) } }
     );
-    return { status };
-  });
+    throw new Error('Campaign confirmation submission failed');
+  }
+}
+
+export async function recoverConfirmations(app: FastifyInstance) {
+  const pending = await CampaignLead.find({
+    campaign: CAMPAIGN,
+    whatsappStatus: 'pending',
+    ...due(),
+  })
+    .sort({ whatsappNextAttemptAt: 1 })
+    .limit(20)
+    .select('_id')
+    .lean();
+  let failures = 0;
+  for (let i = 0; i < pending.length; i += 5) {
+    const batch = await Promise.allSettled(
+      pending.slice(i, i + 5).map(async ({ _id }) => {
+        await submitCampaignLeadConfirmation(app, _id.toString());
+      })
+    );
+    failures += batch.filter((result) => result.status === 'rejected').length;
+  }
+  if (failures) {
+    throw new Error(`Failed to reconcile ${failures} campaign confirmation(s)`);
+  }
+}
 
 export const campaignLeadConfirmationRecoveryJob = defineJob(recoveryJobName)
   .every('1 minute')
   .handler(async ({ app }) => {
-    if (!app.config.COMMUNICATIONS_URL) {
-      throw new UnrecoverableError('COMMUNICATIONS_URL is not configured');
-    }
-
-    const now = Date.now();
-    const sendingCutoff = new Date(now - sendingTimeout);
-    await CampaignLead.updateMany(
-      {
-        campaign: CAMPAIGN,
-        whatsappStatus: 'sending',
-        whatsappAttemptedAt: { $lt: sendingCutoff },
-      },
-      { $set: { whatsappStatus: 'uncertain' } }
-    );
-
-    const pending = await CampaignLead.find({
-      campaign: CAMPAIGN,
-      whatsappStatus: 'pending',
-      $or: [
-        { whatsappAttemptedAt: { $exists: false } },
-        { whatsappAttemptedAt: { $lt: new Date(now - retryDelay) } },
-      ],
-    })
-      .select('_id')
-      .sort({ whatsappAttemptedAt: 1 })
-      .limit(100)
-      .lean();
-
-    for (const lead of pending) {
-      await enqueueCampaignLeadConfirmation(app, lead._id.toString());
-    }
-
-    const unconfirmed = await CampaignLead.find({
-      campaign: CAMPAIGN,
-      whatsappStatus: 'uncertain',
-      whatsappAttemptedAt: {
-        $gte: new Date(now - receiptCheckWindow),
-        $lt: sendingCutoff,
-      },
-      $or: [
-        { whatsappReceiptCheckedAt: { $exists: false } },
-        {
-          whatsappReceiptCheckedAt: {
-            $lt: new Date(now - receiptCheckInterval),
-          },
-        },
-      ],
-    })
-      .select('_id')
-      .sort({ whatsappAttemptedAt: 1 })
-      .limit(5)
-      .lean();
-
-    await Promise.all(
-      unconfirmed.map(async ({ _id }) => {
-        const leadId = _id.toString();
-        let confirmed = false;
-        try {
-          const connector = app.createCommunicationsConnector(leadId);
-          confirmed =
-            (await connector.getDirectMessageReceipt(
-              confirmationKey(leadId)
-            )) === 'sent';
-        } catch {
-          app.log.warn(
-            { leadId: _id },
-            'Could not check campaign WhatsApp receipt'
-          );
-        }
-        await CampaignLead.updateOne(
-          { _id, whatsappStatus: 'uncertain' },
-          {
-            $set: {
-              whatsappStatus: confirmed ? 'sent' : 'uncertain',
-              whatsappReceiptCheckedAt: new Date(),
-            },
-          }
-        );
-      })
-    );
+    await recoverConfirmations(app);
   });
 
 export const hackTheFutureJobs = {
-  [confirmationJobName]: campaignLeadConfirmationJob,
   [recoveryJobName]: campaignLeadConfirmationRecoveryJob,
 };

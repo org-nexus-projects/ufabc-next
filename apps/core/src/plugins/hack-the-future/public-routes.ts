@@ -1,11 +1,11 @@
-import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { mongo } from 'mongoose';
 import z from 'zod';
 
-import { enqueueCampaignLeadConfirmation } from './jobs.js';
+import { submitCampaignLeadConfirmation } from './jobs.js';
 import { CampaignLead, CAMPAIGN } from './model.js';
 
-const brazilianPhone = /^[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7})$/;
+const brazilianPhone = /^[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7})$/u;
 const namePart = /^\p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*\.?$/u;
 const leadBody = z.object({
   nome: z
@@ -20,17 +20,17 @@ const leadBody = z.object({
     .string()
     .trim()
     .max(24)
-    .regex(/^\+?[0-9 ()-]+$/)
+    .regex(/^\+?[0-9 ()-]+$/u)
     .transform((phone) => {
-      const digits = phone.replace(/\D/g, '');
-      return /^55\d{10,11}$/.test(digits) ? digits.slice(2) : digits;
+      const digits = phone.replaceAll(/\D/gu, '');
+      return /^55\d{10,11}$/u.test(digits) ? digits.slice(2) : digits;
     })
     .pipe(z.string().regex(brazilianPhone))
     .transform((phone) => `55${phone}`),
 });
 const success = z.object({ ok: z.literal(true) });
 
-const routes: FastifyPluginAsyncZod = async (app) => {
+export default (function publicRoutes(app, _options, done) {
   app.post(
     `/${CAMPAIGN}/lead`,
     {
@@ -52,14 +52,12 @@ const routes: FastifyPluginAsyncZod = async (app) => {
           error instanceof mongo.MongoServerError ? error.code : undefined;
         const context = {
           campaign: CAMPAIGN,
-          name: nome,
-          whatsapp: whatsapp,
           mongoCode,
         };
 
-        if (mongoCode === 11000) {
+        if (mongoCode === 11_000) {
           request.log.info(context, 'Campaign lead already registered');
-          return reply.code(200).send({ ok: true });
+          return await reply.code(200).send({ ok: true });
         }
 
         request.log.error(
@@ -69,24 +67,25 @@ const routes: FastifyPluginAsyncZod = async (app) => {
           },
           'Failed to save a campaign lead'
         );
-        return reply.serviceUnavailable('Não foi possível gravar a inscrição.');
-      }
-
-      if (app.config.NODE_ENV === 'prod' && app.config.COMMUNICATIONS_URL) {
-        const leadId = lead._id.toString();
-        void enqueueCampaignLeadConfirmation(app, leadId, request.id).catch(
-          () => {
-            request.log.warn(
-              { leadId },
-              'Campaign wpp confirmation remains pending'
-            );
-          }
+        return await reply.serviceUnavailable(
+          'Não foi possível gravar a inscrição.'
         );
       }
 
-      return reply.code(201).send({ ok: true });
+      reply.code(201).send({ ok: true });
+      const leadId = lead._id.toString();
+      // oxlint-disable-next-line promise/prefer-await-to-then -- Recovery owns retries after the HTTP response.
+      void submitCampaignLeadConfirmation(app, leadId, request.id).catch(
+        () => {
+          request.log.warn(
+            { leadId },
+            'Campaign wpp confirmation remains pending'
+          );
+        }
+      );
+
+      return await reply;
     }
   );
-};
-
-export default routes;
+  done();
+} satisfies FastifyPluginCallbackZod);

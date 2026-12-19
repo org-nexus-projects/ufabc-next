@@ -8,9 +8,8 @@ type SendAnnouncementParams = {
   message: string;
 };
 
-type SendAnnouncementResponse = {
-  message: string;
-};
+const sendAnnouncementResponse = z.object({ message: z.string() });
+type SendAnnouncementResponse = z.infer<typeof sendAnnouncementResponse>;
 
 type CommunicationsConfig = {
   COMMUNICATIONS_URL?: string;
@@ -23,32 +22,49 @@ type DirectMessage = {
   text: string;
 };
 
-type DirectMessageSendResult = {
-  status: 'sent' | 'pending' | 'uncertain';
-  statusCode: number;
-};
+export const directMessageResult = z.discriminatedUnion('status', [
+  z.object({
+    messageId: z.string().min(1).max(128),
+    status: z.literal('sent'),
+  }),
+  z.object({ status: z.literal('failed') }),
+  z.object({ status: z.literal('manual_review') }),
+]);
+export type DirectMessageWebhookResult = z.infer<typeof directMessageResult>;
 
-const receipt = z.object({ status: z.enum(['sent', 'uncertain']) });
-const providerError = z.object({ code: z.string() });
+const receipt = z.union([
+  directMessageResult,
+  z.object({ status: z.literal('queued') }),
+]);
+export type DirectMessageReceipt = z.infer<typeof receipt>;
+
+const receiptLookup = z.union([
+  receipt,
+  z.object({ status: z.literal('unknown') }),
+]);
+export type DirectMessageReceiptLookup = z.infer<typeof receiptLookup>;
 
 export class CommunicationsConnector extends BaseRequester {
   constructor(config: CommunicationsConfig, globalTraceId?: string) {
-    if (!config.COMMUNICATIONS_URL) {
+    if (
+      config.COMMUNICATIONS_URL === undefined ||
+      config.COMMUNICATIONS_URL === ''
+    ) {
       throw new Error('COMMUNICATIONS_URL is not configured');
     }
     super({
       baseURL: config.COMMUNICATIONS_URL,
+      defaultHeaders: { 'x-internal-token': config.INTERNAL_TOKEN },
       globalTraceId,
       redactRequestBody: true,
-      defaultHeaders: { 'x-internal-token': config.INTERNAL_TOKEN },
     });
   }
 
   async sendAnnouncement(params: SendAnnouncementParams) {
     const { courseIdentifier, season, message } = params;
 
-    return await this.request<SendAnnouncementResponse>(
-      '/groups/announcements',
+    const response = await this.requester<SendAnnouncementResponse>(
+      '/v2/groups/announcements',
       {
         body: {
           courseIdentifier,
@@ -58,45 +74,28 @@ export class CommunicationsConnector extends BaseRequester {
         method: 'POST',
       }
     );
+    return sendAnnouncementResponse.parse(response);
   }
 
-  async sendDirectMessage(
-    body: DirectMessage
-  ): Promise<DirectMessageSendResult> {
-    const response = await this.requester.raw<unknown>('/v2/messages/direct', {
-      method: 'POST',
-      body,
-      signal: AbortSignal.timeout(12_000),
-      redirect: 'error',
-      retry: 0,
-      ignoreResponseError: true,
-    });
-
-    const statusCode = response.status;
-    if (response.ok)
-      return { status: receipt.parse(response._data).status, statusCode };
-
-    const code = providerError.safeParse(response._data).data?.code;
-    const notAttempted =
-      (statusCode === 401 && code === 'COM0012') ||
-      (statusCode === 503 && code === 'COM0010') ||
-      (statusCode === 429 && code === 'COM0017');
-    return { status: notAttempted ? 'pending' : 'uncertain', statusCode };
+  async sendDirectMessage(body: DirectMessage) {
+    const response = await this.requester<DirectMessageReceipt>(
+      '/v2/messages/direct',
+      {
+        body,
+        method: 'POST',
+        redirect: 'error',
+        retry: 0,
+        signal: AbortSignal.timeout(12_000),
+      }
+    );
+    return receipt.parse(response);
   }
 
   async getDirectMessageReceipt(idempotencyKey: string) {
-    const response = await this.requester.raw<unknown>(
+    const response = await this.requester<DirectMessageReceiptLookup>(
       `/v2/messages/direct/${encodeURIComponent(idempotencyKey)}`,
-      {
-        signal: AbortSignal.timeout(5_000),
-        redirect: 'error',
-        retry: 0,
-        ignoreResponseError: true,
-      }
+      { redirect: 'error', retry: 0, signal: AbortSignal.timeout(5000) }
     );
-
-    return response.ok
-      ? (receipt.safeParse(response._data).data?.status ?? 'unknown')
-      : 'unknown';
+    return receiptLookup.parse(response);
   }
 }

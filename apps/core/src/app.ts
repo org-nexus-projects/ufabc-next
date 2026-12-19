@@ -57,7 +57,7 @@ export async function buildApp(
   });
 
   await app.register(redisV2Plugin);
-  const optionalPlugins = configureOptionalPlugins(app.config);
+  const optionalPlugins = configureOptionalPlugins();
   await app.register(dbPlugin, {
     config: app.config,
     privateCollections: optionalPlugins.privateCollections,
