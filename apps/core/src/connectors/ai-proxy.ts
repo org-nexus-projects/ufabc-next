@@ -1,3 +1,8 @@
+import { FetchError } from 'ofetch';
+import { z } from 'zod';
+
+import { TeacherChatUnavailable } from '@/errors/custom-errors.js';
+
 import { BaseRequester } from './base-requester.js';
 
 type PlanContext = {
@@ -23,12 +28,83 @@ type Files = {
   name: string;
 };
 
+export type TeacherChatContext = {
+  plan: {
+    assessment: string;
+    methodology: string;
+    objectives: string;
+    schedule: Array<{ date: string; lesson: string }>;
+    season: string;
+    syllabus: string;
+  } | null;
+  subjectName: string | null;
+  subjectStats: Array<{
+    crProfessor: number | null;
+    grades: Array<{ count: number; grade: string }>;
+    name: string;
+    total: number;
+  }>;
+  summary: {
+    commentsCount: number;
+    didacticQuality: number | null;
+    takesAttendance: boolean | null;
+    text: string;
+    usesMoodle: boolean | null;
+    usesSigaa: boolean | null;
+  } | null;
+  teacherName: string;
+};
+
+type TeacherChatInput = {
+  context: TeacherChatContext;
+  history: Array<{ content: string; role: 'assistant' | 'user' }>;
+  question: string;
+  timeoutMs: number;
+};
+
+const teacherChatAnswerSchema = z.object({
+  answer: z.string().trim().min(1),
+});
+
 export class AIProxyConnector extends BaseRequester {
+  protected override readonly redactRequestBody = true;
+
   constructor(
     baseUrl: string,
-    private readonly serviceHeader: string
+    private readonly serviceHeader: string,
+    globalTraceId?: string
   ) {
-    super(baseUrl);
+    super(baseUrl, globalTraceId);
+  }
+
+  protected override summarizeBodyForLogging(): unknown {
+    return '[redacted]';
+  }
+
+  protected override truncateForLogging(): unknown {
+    return '[redacted]';
+  }
+
+  async teacherChat({
+    context,
+    history,
+    question,
+    timeoutMs,
+  }: TeacherChatInput) {
+    try {
+      const response = await this.request<unknown>('/', {
+        body: { context, history, question, service: this.serviceHeader },
+        method: 'POST',
+        retry: 0,
+        timeout: timeoutMs,
+      });
+      return teacherChatAnswerSchema.parse(response).answer;
+    } catch (error) {
+      if (error instanceof FetchError || error instanceof z.ZodError) {
+        throw new TeacherChatUnavailable();
+      }
+      throw error;
+    }
   }
 
   async filterFiles(course: string, files: Files[]) {

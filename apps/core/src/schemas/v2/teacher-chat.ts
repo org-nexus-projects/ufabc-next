@@ -1,0 +1,51 @@
+import { Types } from 'mongoose';
+import { z } from 'zod';
+
+const TEACHER_CHAT_MAX_HISTORY = 9;
+const TEACHER_CHAT_MAX_MESSAGE_LENGTH = 500;
+const TEACHER_CHAT_MAX_ANSWER_LENGTH = 2000;
+
+function objectId(message: string) {
+  return z.string().refine((value) => Types.ObjectId.isValid(value), {
+    message,
+  });
+}
+
+export const teacherChatParamsSchema = z.object({
+  teacherId: objectId('Invalid teacherId'),
+});
+
+const teacherChatMessageSchema = z.discriminatedUnion('role', [
+  z.object({
+    content: z.string().trim().min(1).max(TEACHER_CHAT_MAX_MESSAGE_LENGTH),
+    role: z.literal('user'),
+  }),
+  z.object({
+    content: z.string().trim().min(1).max(TEACHER_CHAT_MAX_ANSWER_LENGTH),
+    role: z.literal('assistant'),
+  }),
+]);
+
+export const teacherChatBodySchema = z.object({
+  history: z
+    .array(teacherChatMessageSchema)
+    .max(TEACHER_CHAT_MAX_HISTORY)
+    .default([]),
+  question: z.string().trim().min(1).max(TEACHER_CHAT_MAX_MESSAGE_LENGTH),
+  subjectId: objectId('Invalid subjectId').optional(),
+});
+
+export const teacherChatResponseSchema = z.object({
+  answer: z.string(),
+  sources: z.object({
+    commentsCount: z.number().int(),
+    enrollmentsCount: z.number().int(),
+    hasPlan: z.boolean(),
+    subjectName: z.string().nullable(),
+  }),
+  usage: z.object({
+    remainingToday: z.number().int(),
+  }),
+});
+
+export type TeacherChatBody = z.infer<typeof teacherChatBodySchema>;

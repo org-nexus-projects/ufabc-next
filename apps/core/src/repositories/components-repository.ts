@@ -123,4 +123,28 @@ export class ComponentsRepository extends BaseRepository {
       .populate<{ teoria: { name: string } | null }>('teoria', 'name')
       .lean();
   }
+
+  async findRecentByTeacherAndSubject(
+    teacherId: Types.ObjectId,
+    subjectId: Types.ObjectId,
+    limit: number
+  ) {
+    this.logger.debug(
+      { subjectId: String(subjectId), teacherId: String(teacherId) },
+      'Finding recent components by teacher and subject'
+    );
+
+    return await this.model
+      .find({
+        $or: [{ teoria: teacherId }, { pratica: teacherId }],
+        subject: subjectId,
+      })
+      .sort([
+        ['year', -1],
+        ['quad', -1],
+      ])
+      .select('_id season')
+      .limit(limit)
+      .lean<Array<{ _id: Types.ObjectId; season: string }>>();
+  }
 }

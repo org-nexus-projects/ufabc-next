@@ -27,6 +27,15 @@
     />
   </div>
 
+  <TeacherChatButton
+    v-if="teacherChat.isAllowed"
+    :teacher-id="teacherId"
+    :teacher-name="teacherData?.teacher.name ?? ''"
+    :subject-id="selectedSubjectId"
+    :subject-name="selectedSubject"
+    class="mb-4"
+  />
+
   <CenteredLoading v-if="isLoading" class="pt-4" />
   <div
     v-else-if="!isLoading && filteredCommentsData?.total !== 0"
@@ -70,12 +79,15 @@ import { useDisplay } from 'vuetify';
 
 import { CenteredLoading } from '@/components/ui/CenteredLoading';
 import { FeedbackAlert } from '@/components/ui/FeedbackAlert';
+import { TeacherChatButton } from '@/features/reviews/components/TeacherChat';
+import { useTeacherChatStore } from '@/stores/teacherChat';
 import { checkEAD } from '@/utils/season';
 
 import { SingleComment } from '../SingleComment';
 import { TeacherSummary } from '../TeacherSummary';
 
 const { smAndDown } = useDisplay();
+const teacherChat = useTeacherChatStore();
 const props = defineProps({
   teacherId: { type: String, required: true },
   selectedSubject: { type: String, required: true },
