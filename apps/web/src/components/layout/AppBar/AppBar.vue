@@ -91,7 +91,9 @@
             <v-divider />
             <div class="mb-4 pa-4 bg-blue-darken-3 border create-account-box">
               <div class="d-flex align-center gap-3">
-                <v-icon class="pa-1" size="20"> mdi-account-circle-outline </v-icon>
+                <v-icon class="pa-1" size="20">
+                  mdi-account-circle-outline
+                </v-icon>
                 <strong>Acesse sua conta</strong>
               </div>
               <div class="mt-2 text-caption">

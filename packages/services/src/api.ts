@@ -3,7 +3,7 @@
 import axios from 'axios';
 
 const getRequiredEnv = (
-  key: 'VITE_API_BASE_URL' | 'VITE_PARSER_API_BASE_URL',
+  key: 'VITE_API_BASE_URL' | 'VITE_PARSER_API_BASE_URL'
 ) => {
   const value = import.meta.env[key];
 

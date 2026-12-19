@@ -19,13 +19,13 @@ describe('authRouting', () => {
 
   test('redirects unauthenticated local sessions to /login', () => {
     expect(getUnauthenticatedRedirectPath('localhost')).toBe(
-      LOCAL_DEV_LOGIN_PATH,
+      LOCAL_DEV_LOGIN_PATH
     );
   });
 
   test('redirects unauthenticated deployed sessions to landing page', () => {
     expect(getUnauthenticatedRedirectPath('ufabcnext.com')).toBe(
-      LANDING_PAGE_PATH,
+      LANDING_PAGE_PATH
     );
   });
 

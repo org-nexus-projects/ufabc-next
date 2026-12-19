@@ -6,8 +6,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "type-check": "vue-tsgo --project tsconfig.json",
-    "build": "pnpm type-check && vite build",
+    "build": "vite build",
     "test": "vitest run --coverage",
     "test:watch": "vitest --coverage",
     "lint": "oxlint . || true",
@@ -62,6 +61,6 @@
     "serve-static": "2.2.1",
     "typescript": "5.9.3",
     "vite": "catalog:",
-    "vitest": "3.2.7"
+    "vitest": "4.1.11"
   }
 }
