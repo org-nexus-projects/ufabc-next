@@ -45,14 +45,14 @@
     "dayjs": "1.11.23",
     "element-plus": "^2.8.4",
     "highcharts": "12.6.2",
-    "highcharts-vue": "2.0.2",
+    "highcharts-vue": "2.0.3",
     "lodash-es": "catalog:",
     "lucide-vue-next": "catalog:",
     "mustache": "catalog:",
     "ofetch": "catalog:",
     "toastify-js": "catalog:",
-    "vue": "3.5.44",
-    "@vue/shared": "3.5.44",
+    "vue": "3.5.48",
+    "@vue/shared": "3.5.48",
     "vue-sonner": "catalog:",
     "vuedraggable": "catalog:"
   }
