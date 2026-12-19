@@ -30,15 +30,20 @@ jobs:
           cp AGENTS.md ~/.config/opencode/AGENTS.md
           cp .github/opencode-ci.json ~/.config/opencode/opencode.json
 
+      # OpenCode v2 dropped the GitHub Action and the `github` CLI subcommand,
+      # and `anomalyco/opencode/github@latest` always installs the newest CLI.
+      # Pin the last v1 release and call `opencode github run` directly.
+      - name: Install opencode
+        run: curl -fsSL https://opencode.ai/install | bash -s -- --version 1.19.6
+
       - name: Run opencode review
-        uses: anomalyco/opencode/github@latest
+        run: ~/.opencode/bin/opencode github run
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          model: opencode/deepseek-v4.1-flash-free
-          use_github_token: true
-          prompt: |
+          MODEL: opencode/deepseek-v4.1-flash-free
+          USE_GITHUB_TOKEN: 'true'
+          PROMPT: |
             Load the skill "code-patterns-review" and review this pull request with it.
             Follow the skill's review order and output table exactly. Write the review in Portuguese.
             Read AGENTS.md, the AGENTS.md of each area the PR touches and CONTEXT.md, and report their style rules as nits.
