@@ -246,16 +246,46 @@
         height="400"
         alt="Histórico não encontrado"
       />
+      <div class="upload-fallback mt-6">
+        <h3 class="mb-2">Ou envie o PDF do seu histórico direto por aqui</h3>
+        <p class="text-next-light-gray mb-4">
+          Use esta opção caso o Sigaa ou a extensão estejam fora do ar. Baixe o
+          histórico no
+          <a :href="studentRecordURL" target="_blank">Sigaa</a>
+          e envie o PDF abaixo.
+        </p>
+        <v-file-upload
+          :key="fileUploadKey"
+          v-model="historyFile"
+          density="comfortable"
+          show-size
+          title="Envie o PDF do histórico"
+          clearable
+          accept="application/pdf"
+          :disabled="isPendingUpload"
+        />
+        <v-btn
+          class="mt-4"
+          color="primary"
+          :loading="isPendingUpload"
+          :disabled="!historyFile"
+          @click="handleUploadHistory"
+        >
+          Enviar histórico
+        </v-btn>
+      </div>
     </div>
     <CenteredLoading v-if="isPendingEnrollments" />
   </PaperCard>
 </template>
 
 <script setup lang="ts">
-import type { Concept, Enrollment } from '@next/services';
-import { Enrollments, Users } from '@next/services';
-import { useQuery } from '@tanstack/vue-query';
-import { computed, ref } from 'vue';
+import type { Concept, Enrollment, RequestError } from '@next/services';
+import { Enrollments, History, Users } from '@next/services';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import type { AxiosError } from 'axios';
+import { ElMessage } from 'element-plus';
+import { computed, nextTick, ref } from 'vue';
 
 import { CenteredLoading } from '@/components/ui/CenteredLoading';
 import { FeedbackAlert } from '@/components/ui/FeedbackAlert';
@@ -368,6 +398,53 @@ const lastUpdate = computed(() => {
   const date = enrollments.value?.[0]?.updatedAt;
   return date && new Date(date);
 });
+
+const HISTORY_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+const historyFile = ref<File>();
+const fileUploadKey = ref(0);
+const queryClient = useQueryClient();
+
+const { mutate: uploadHistory, isPending: isPendingUpload } = useMutation({
+  mutationFn: History.uploadDocument,
+  onSuccess: () => {
+    historyFile.value = undefined;
+    nextTick(() => {
+      fileUploadKey.value += 1;
+    });
+    queryClient.invalidateQueries({ queryKey: ['enrollments', 'list'] });
+    ElMessage({
+      message:
+        'Histórico enviado! Estamos processando, ele aparece aqui em alguns minutos.',
+      type: 'success',
+      showClose: true,
+    });
+  },
+  onError: (error: AxiosError<RequestError>) => {
+    ElMessage({
+      message:
+        error.response?.data.translatedDescription ??
+        error.response?.data.message ??
+        'Não foi possível enviar o histórico. Tente novamente mais tarde.',
+      type: 'error',
+      showClose: true,
+    });
+  },
+});
+
+const handleUploadHistory = () => {
+  if (!historyFile.value) {
+    return;
+  }
+  if (historyFile.value.size > HISTORY_DOCUMENT_MAX_BYTES) {
+    ElMessage({
+      message: 'O PDF do histórico precisa ter no máximo 10 MB.',
+      type: 'error',
+      showClose: true,
+    });
+    return;
+  }
+  uploadHistory(historyFile.value);
+};
 </script>
 <style scoped lang="scss">
 .quad-header {
