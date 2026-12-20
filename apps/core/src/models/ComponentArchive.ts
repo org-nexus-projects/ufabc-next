@@ -1,12 +1,19 @@
 import { Schema, model } from 'mongoose';
 import type { InferSchemaType } from 'mongoose';
 
-const COMPONENT_ARCHIVE_STATUS = [
+export const COMPONENT_ARCHIVE_STATUS = [
   'created',
   'downloaded',
   'stored',
   'failed',
   'deleted',
+] as const;
+
+export const COMPONENT_ARCHIVE_SOURCES = [
+  'moodle',
+  'manual',
+  'sigaa',
+  'cmcc',
 ] as const;
 
 const timelineEventSchema = new Schema(
@@ -31,14 +38,16 @@ const componentArchiveSchema = new Schema(
       type: Schema.Types.ObjectId,
     },
     file_name: { type: String },
+    last_checked_at: { type: Date },
     original_url: { required: true, type: String },
     s3_key: { type: String },
     source: {
       default: 'moodle',
-      enum: ['moodle', 'manual', 'sigaa', 'cmcc'],
+      enum: COMPONENT_ARCHIVE_SOURCES,
       required: true,
       type: String,
     },
+    source_url: { type: String },
     status: {
       default: 'created',
       enum: COMPONENT_ARCHIVE_STATUS,

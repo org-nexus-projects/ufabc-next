@@ -6,10 +6,6 @@ import type {
   FastifyRequest,
 } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
-import {
-  RequestValidationError,
-  ResponseSerializationError,
-} from 'fastify-zod-openapi';
 
 import { NextError } from '@/errors/base-error.js';
 
@@ -26,22 +22,7 @@ export default fp(
           url: request.url,
         };
 
-        if (error instanceof ResponseSerializationError) {
-          reply.status(422);
-          reply.send({
-            originalError: error.validation?.[0]?.params.error ?? null,
-            zodIssues: error.validation?.map((err) => err.params.issue) ?? [],
-          });
-          return;
-        }
-
-        if (
-          error instanceof RequestValidationError ||
-          (error &&
-            typeof error === 'object' &&
-            'validation' in error &&
-            error.validation)
-        ) {
+        if (error.validation) {
           const validationError = error as Error & { validation: unknown[] };
 
           request.log.warn(
@@ -90,10 +71,7 @@ export default fp(
               error.message
             );
           } else {
-            request.log.warn(
-              { error, request: requestContext },
-              error.message
-            );
+            request.log.warn({ error, request: requestContext }, error.message);
           }
 
           reply.status(statusCode);

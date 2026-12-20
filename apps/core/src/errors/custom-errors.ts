@@ -167,14 +167,13 @@ export class InvalidInternalToken extends NextError {
 }
 
 export class ComponentPlanNotFound extends NextError {
-  constructor(componentId: string) {
+  constructor() {
     super(
       'Component Plan Not Found',
       'NEX0014',
       404,
       'No extracted plan available for this component',
-      'Nenhum plano de ensino extraído para esta disciplina',
-      { componentId }
+      'Nenhum plano de ensino extraído para esta disciplina'
     );
   }
 }
@@ -188,6 +187,42 @@ export class ComponentNotFound extends NextError {
       'No component found for this external key',
       'Disciplina não encontrada',
       { externalKey }
+    );
+  }
+}
+
+export class ArchiveDownloadFailed extends NextError {
+  constructor() {
+    super(
+      'Archive Download Failed',
+      'NEX0016',
+      502,
+      'Unable to download the archive from Moodle',
+      'Não foi possível baixar o arquivo do Moodle'
+    );
+  }
+}
+
+export class ArchiveFileTooLarge extends NextError {
+  constructor(maxBytes: number) {
+    super(
+      'Archive File Too Large',
+      'NEX0017',
+      413,
+      `Archive exceeds the ${maxBytes} byte limit`,
+      'O arquivo excede o tamanho máximo permitido'
+    );
+  }
+}
+
+export class ArchiveStorageUnavailable extends NextError {
+  constructor() {
+    super(
+      'Archive Storage Unavailable',
+      'NEX0018',
+      500,
+      'S3 connector is not configured',
+      'Armazenamento de arquivos indisponível'
     );
   }
 }

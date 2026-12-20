@@ -1,9 +1,12 @@
+import { Readable } from 'node:stream';
+
 import {
   GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
 } from '@aws-sdk/client-s3';
 import type { S3Client } from '@aws-sdk/client-s3';
+import { Upload } from '@aws-sdk/lib-storage';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 import { BaseAWSConnector } from './base-aws-connector.js';
@@ -12,11 +15,23 @@ export class S3Connector extends BaseAWSConnector<S3Client> {
   async upload(
     bucket: string,
     key: string,
-    body: Buffer | Uint8Array | Blob | string
+    body: Buffer | Uint8Array | Blob | string | Readable,
+    contentLength?: number
   ) {
+    if (contentLength === undefined && body instanceof Readable) {
+      const upload = new Upload({
+        client: this.client,
+        leavePartsOnError: false,
+        params: { Body: body, Bucket: bucket, Key: key },
+      });
+
+      return await upload.done();
+    }
+
     const command = new PutObjectCommand({
       Body: body,
       Bucket: bucket,
+      ContentLength: contentLength,
       Key: key,
     });
     return await this.client.send(command);

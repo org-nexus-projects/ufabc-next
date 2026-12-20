@@ -1,0 +1,26 @@
+{
+  "editor.formatOnSave": true,
+  "eslint.enable": false,
+  "prettier.enable": false,
+  "js/ts.preferences.includePackageJsonAutoImports": "on",
+  "oxc.enable.oxlint": true,
+  "oxc.enable.oxfmt": true,
+  "oxc.configPath": null,
+  "oxc.disableNestedConfig": false,
+  "oxc.fixKind": "safe_fix",
+  "oxc.lint.run": "onType",
+  "oxc.typeAware": true,
+  "oxc.unusedDisableDirectives": "deny",
+  "oxc.fmt.configPath": null,
+  "[css][graphql][handlebars][html][json][json5][jsonc][less][markdown][mdx][scss][vue][yaml]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.formatOnSave": true
+  },
+  "[javascript][typescript][typescriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.fixAll.oxc": "always"
+    }
+  }
+}

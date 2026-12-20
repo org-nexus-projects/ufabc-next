@@ -1,4 +1,9 @@
-import { startTestStack } from '@next/testing/containers';
+import {
+  GetObjectCommand,
+  ListObjectsV2Command,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { startTestStack, type TestStack } from '@next/testing/containers';
 import { waitForJobCompletion } from '@next/testing/methods';
 import { moodleMock } from '@next/testing/mocks';
 import { fastify, type FastifyInstance } from 'fastify';
@@ -8,9 +13,12 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { buildApp } from '../../../src/app.js';
 import { JOB_NAMES } from '../../constants.js';
 
+const PDF_CONTENT = 'PDF_DATA';
+
 describe('Archive Flow Integration', () => {
-  let stack: Awaited<ReturnType<typeof startTestStack>>;
+  let stack: TestStack;
   let app: FastifyInstance;
+  let storage: S3Client;
 
   beforeAll(async () => {
     stack = await startTestStack();
@@ -19,6 +27,16 @@ describe('Archive Flow Integration', () => {
       config: { ...stack.config, NODE_ENV: 'test' },
     });
     await app.ready();
+
+    storage = new S3Client({
+      credentials: {
+        accessKeyId: stack.config.AWS_ACCESS_KEY_ID,
+        secretAccessKey: stack.config.AWS_SECRET_ACCESS_KEY,
+      },
+      endpoint: stack.config.LOCALSTACK_ENDPOINT,
+      forcePathStyle: true,
+      region: stack.config.AWS_REGION,
+    });
   });
 
   afterAll(async () => {
@@ -27,7 +45,7 @@ describe('Archive Flow Integration', () => {
     await stack.stop();
   });
 
-  it('should process moodle components and persist to S3', async () => {
+  it('downloads the moodle pdf and stores its bytes in s3', async () => {
     const componentName = 'Full-Stack-Architecture-101';
 
     moodleMock.setupArchiveFlow(101, componentName);
@@ -44,14 +62,32 @@ describe('Archive Flow Integration', () => {
     );
     await waitForJobCompletion(summaryQueue);
 
-    const pdfsRes = await app.inject({
-      method: 'GET',
-      url: '/v2/components/archives/uploads',
-      headers: { 'x-internal-token': app.config.INTERNAL_TOKEN },
-    });
-    const pdfs = JSON.parse(pdfsRes.body);
+    const listed = await storage.send(
+      new ListObjectsV2Command({
+        Bucket: stack.config.AWS_BUCKET,
+        Prefix: '/archives/',
+      })
+    );
 
-    expect(pdfs.status).toBe('success');
-    expect(pdfs.data.length).toBeGreaterThan(1);
+    const storedKeys = [];
+    for (const object of listed.Contents ?? []) {
+      if (object.Key?.endsWith('/file.pdf')) {
+        storedKeys.push(object.Key);
+      }
+    }
+
+    expect(storedKeys.length).toBeGreaterThan(0);
+
+    const stored = await storage.send(
+      new GetObjectCommand({
+        Bucket: stack.config.AWS_BUCKET,
+        Key: storedKeys[0],
+      })
+    );
+
+    expect(stored.ContentLength).toBe(Buffer.byteLength(PDF_CONTENT));
+    expect(Buffer.concat(await Array.fromAsync(stored.Body)).toString()).toBe(
+      PDF_CONTENT
+    );
   });
 });

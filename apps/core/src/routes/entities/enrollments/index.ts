@@ -1,6 +1,5 @@
-import type { FastifyPluginAsyncZodOpenApi } from 'fastify-zod-openapi';
-
 import { currentQuad } from '@next/utils';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { listUserEnrollments } from '@/schemas/entities/enrollments.js';
 import { getUserRas } from '@/utils/user-ras.js';
@@ -12,7 +11,7 @@ import {
   listWithComponents,
 } from './service.js';
 
-const plugin: FastifyPluginAsyncZodOpenApi = async (app) => {
+const plugin: FastifyPluginAsyncZod = async (app) => {
   app.get('/', { schema: listUserEnrollments }, async ({ user }) => {
     const userRas = await getUserRas(user._id, user.ra);
     const userEnrollments = await listByRa(userRas);

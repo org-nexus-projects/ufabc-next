@@ -1,7 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import type { Types } from 'mongoose';
 
-import { UFABC_EMAIL_DOMAINS } from '@/constants.js';
+import {
+  RECENT_RA_CHANGE_WINDOW_DAYS,
+  SIGAA_STUDENT_SYNC_CACHE_TTL_MS,
+  UFABC_EMAIL_DOMAINS,
+} from '@/constants.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
 import { GraduationHistoryModel } from '@/models/GraduationHistory.js';
 import { HistoryModel } from '@/models/History.js';
@@ -12,9 +16,6 @@ import { BaseService } from '@/services/base-service.js';
 import type { BaseServiceOptions } from '@/services/base-service.js';
 
 type SigaaSession = { sessionId: string; viewId: string };
-
-const SIGAA_STUDENT_SYNC_CACHE_TTL_MS = 1000 * 60 * 60 * 24;
-const RECENT_RA_CHANGE_WINDOW_DAYS = 30;
 
 export class StudentService extends BaseService {
   private readonly app: FastifyInstance;  

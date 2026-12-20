@@ -14,7 +14,8 @@
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["NEXT_JOBS_ENABLED"]
     },
     "lint": {},
     "lint:fix": {},
