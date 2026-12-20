@@ -132,7 +132,10 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
       }
 
       if (result.status === 'cached') {
-        return reply.status(202).send({ status: 'cached' });
+        return reply.status(202).send({
+          data: { login, ra: ra },
+          status: 'cached',
+        });
       }
 
       return reply.status(202).send(result);
