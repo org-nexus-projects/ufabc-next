@@ -8,8 +8,9 @@ type SendAnnouncementParams = {
   message: string;
 };
 
-const sendAnnouncementResponse = z.object({ message: z.string() });
-type SendAnnouncementResponse = z.infer<typeof sendAnnouncementResponse>;
+type SendAnnouncementResponse = {
+  message: string;
+};
 
 type CommunicationsConfig = {
   COMMUNICATIONS_URL?: string;
@@ -63,8 +64,8 @@ export class CommunicationsConnector extends BaseRequester {
   async sendAnnouncement(params: SendAnnouncementParams) {
     const { courseIdentifier, season, message } = params;
 
-    const response = await this.requester<SendAnnouncementResponse>(
-      '/v2/groups/announcements',
+    return await this.request<SendAnnouncementResponse>(
+      '/groups/announcements',
       {
         body: {
           courseIdentifier,
@@ -74,7 +75,6 @@ export class CommunicationsConnector extends BaseRequester {
         method: 'POST',
       }
     );
-    return sendAnnouncementResponse.parse(response);
   }
 
   async sendDirectMessage(body: DirectMessage) {

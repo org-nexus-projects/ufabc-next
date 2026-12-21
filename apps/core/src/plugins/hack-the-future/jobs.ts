@@ -112,7 +112,7 @@ export async function submitCampaignLeadConfirmation(
         $unset: { whatsappNextAttemptAt: 1 },
       }
     );
-  } catch {
+  } catch (error) {
     const delay =
       minute * Math.min(60, 2 ** (lead.whatsappAttempts - 1)) +
       Math.random() * 15_000;
@@ -124,7 +124,7 @@ export async function submitCampaignLeadConfirmation(
       },
       { $set: { whatsappNextAttemptAt: new Date(Date.now() + delay) } }
     );
-    throw new Error('Campaign confirmation submission failed');
+    throw error;
   }
 }
 

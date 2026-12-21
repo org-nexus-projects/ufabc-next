@@ -75,12 +75,17 @@ export default (function publicRoutes(app, _options, done) {
       reply.code(201).send({ ok: true });
       const leadId = lead._id.toString();
       // oxlint-disable-next-line promise/prefer-await-to-then -- Recovery owns retries after the HTTP response.
-      void submitCampaignLeadConfirmation(app, leadId, request.id).catch(() => {
-        request.log.warn(
-          { leadId },
-          'Campaign wpp confirmation remains pending'
-        );
-      });
+      void submitCampaignLeadConfirmation(app, leadId, request.id).catch(
+        (error) => {
+          request.log.warn(
+            {
+              leadId,
+              errorMessage: error instanceof Error ? error.message : undefined,
+            },
+            'Campaign wpp confirmation remains pending'
+          );
+        }
+      );
 
       return await reply;
     }

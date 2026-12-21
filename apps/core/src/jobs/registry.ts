@@ -1,12 +1,12 @@
 import { JOB_NAMES } from '../constants.js';
 import type { OptionalPluginJobs } from '../plugins/optional.js';
 import { archiveExtractionJob } from './archive-extraction.js';
-import { cmccPlanJob, cmccPlansScheduleJob } from './cmcc-plans.js';
 import {
   componentsArchivesProcessingJob,
   pdfDownloadJob,
   archivesSummaryJob,
 } from './components-archive-processing-flow.js';
+import { cmccPlanJob, cmccPlansScheduleJob } from './cmcc-plans.js';
 import { createComponentJob } from './components-processing.js';
 import {
   enrolledStudentsJob,
