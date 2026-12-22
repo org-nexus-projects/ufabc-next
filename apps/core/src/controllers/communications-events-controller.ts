@@ -42,7 +42,6 @@ export const communicationsEventsController: FastifyPluginAsyncZod<
       const { data, eventKey, eventType, occurredAt } = request.body;
 
       if (eventType === 'communications.direct_message.status_change') {
-        // here we can derive eventKey only with data fields, but i will keep eventKey bc other functions in future may need!
         const parsed = directMessageStatusChange.safeParse(data);
         if (!parsed.success) {
           return reply.badRequest('Invalid direct message status change');

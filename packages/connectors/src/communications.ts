@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { BaseRequester } from './base-requester.ts';
+import { BaseConnectorError } from './errors/base-error.ts';
 
 type SendAnnouncementParams = {
   courseIdentifier: number;
@@ -51,7 +52,12 @@ export class CommunicationsConnector extends BaseRequester {
       config.COMMUNICATIONS_URL === undefined ||
       config.COMMUNICATIONS_URL === ''
     ) {
-      throw new Error('COMMUNICATIONS_URL is not configured');
+      throw new BaseConnectorError(
+        'COMMUNICATIONS_URL is not configured',
+        'COMMUNICATIONS_URL_NOT_CONFIGURED',
+        undefined,
+        'Configure COMMUNICATIONS_URL before requesting a direct message'
+      );
     }
     super({
       baseURL: config.COMMUNICATIONS_URL,

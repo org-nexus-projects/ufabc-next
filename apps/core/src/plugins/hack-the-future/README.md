@@ -2,13 +2,13 @@
 
 O módulo registra o formulário em `POST /public/campaigns/hack-the-future/lead` e a exportação em `GET /backoffice/campaigns/hack-the-future/leads.csv`. O CSV exige um token do portal com permissão de administrador.
 
-A campanha fica ativa por padrão. O modelo Mongoose usa a coleção `campaign_leads` com `autoIndex` habilitado. Confira o índice único de campanha e WhatsApp antes de abrir inscrições. O índice de recuperação usa campanha, estado e `whatsappNextAttemptAt`.
+A campanha fica ativa por padrão. O modelo Mongoose usa a coleção `campaign_leads` com `autoIndex` habilitado. Confira o índice único de campanha e WhatsApp antes de abrir inscrições.
 
 ## Confirmação pelo WhatsApp
 
-O Core responde 201 assim que salva o lead em MongoDB. Uma inscrição repetida retorna 200 sem iniciar outro envio. O handler chama o Communications em segundo plano com a chave estável `shirt-confirmation-<id do lead>`. O sucesso do formulário confirma apenas a inscrição.
+O Core salva o lead em MongoDB, tenta despachar `request-campaign-lead-confirmation` para o BullMQ e responde 201. Uma inscrição repetida retorna 200. O sucesso do formulário confirma apenas a inscrição.
 
-- `pending` indica que o Core ainda não recebeu confirmação de aceite. O job `campaign_lead_confirmation_recovery` roda a cada minuto. A reserva atômica de um minuto protege a tentativa. Após falha, o intervalo dobra até uma hora, com até 15 segundos de variação.
+- `pending` indica que o Core ainda não recebeu confirmação de aceite. O job usa a chave `shirt-confirmation-<id do lead>` e tem até cinco tentativas no BullMQ, com backoff exponencial a partir de 30 segundos. A cada minuto, `campaign_lead_confirmation_recovery` republica o job de leads pendentes criados há pelo menos cinco minutos sem `whatsappRequestExhaustedAt`. Ao esgotar as tentativas, o worker grava esse campo e conserva o status `pending`. O Retry manual pelo Bull Board continua disponível. O despacho usa a mesma chave de deduplicação da rota.
 - `queued` indica que o Communications assumiu o envio. O Core recebe as atualizações por webhook.
 - `manual_review` indica que o envio precisa de revisão manual. O webhook coloca o lead nesse estado e preenche `whatsappReviewAt`. Um resultado final posterior limpa a sinalização.
 - `sent` exige o ID da mensagem e uma confirmação positiva do WhatsApp registrada pelo Communications. A leitura é independente.

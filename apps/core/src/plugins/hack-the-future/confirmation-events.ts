@@ -35,14 +35,12 @@ export async function applyDirectMessageStatusChange({
             whatsappReviewAt: occurredAt,
           }),
         },
-        $unset: {
-          whatsappNextAttemptAt: 1,
-          ...(data.status !== 'manual_review' && { whatsappReviewAt: 1 }),
-        },
+        ...(data.status !== 'manual_review' && {
+          $unset: { whatsappReviewAt: 1 },
+        }),
       }
     );
   } catch (error) {
-    // The unique index also catches a delivery key previously applied to another lead.
     if (
       error instanceof mongo.MongoServerError &&
       error.code === 11000 &&

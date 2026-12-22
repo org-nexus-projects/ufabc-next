@@ -2,7 +2,7 @@ import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { mongo } from 'mongoose';
 import z from 'zod';
 
-import { submitCampaignLeadConfirmation } from './jobs.js';
+import { enqueueCampaignLeadConfirmation } from './jobs.js';
 import { CampaignLead, CAMPAIGN } from './model.js';
 
 const brazilianPhone = /^[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7})$/u;
@@ -72,22 +72,20 @@ export default (function publicRoutes(app, _options, done) {
         );
       }
 
-      reply.code(201).send({ ok: true });
       const leadId = lead._id.toString();
-      // oxlint-disable-next-line promise/prefer-await-to-then -- Recovery owns retries after the HTTP response.
-      void submitCampaignLeadConfirmation(app, leadId, request.id).catch(
-        (error) => {
-          request.log.warn(
-            {
-              leadId,
-              errorMessage: error instanceof Error ? error.message : undefined,
-            },
-            'Campaign wpp confirmation remains pending'
-          );
-        }
-      );
+      try {
+        await enqueueCampaignLeadConfirmation(app, leadId, request.id);
+      } catch (error) {
+        request.log.error(
+          {
+            leadId,
+            errorType: error instanceof Error ? error.name : undefined,
+          },
+          'Failed to enqueue campaign lead confirmation'
+        );
+      }
 
-      return await reply;
+      return await reply.code(201).send({ ok: true });
     }
   );
   done();
