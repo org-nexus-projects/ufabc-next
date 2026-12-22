@@ -1,14 +1,10 @@
-import type { DirectMessageWebhookResult } from '@next/connectors/communications';
 import { defineJob } from '@next/queues/client';
 import type { FastifyInstance } from 'fastify';
 
-import { CampaignLead, CAMPAIGN } from './model.js';
+import { CampaignLead, CAMPAIGN, confirmationKeyPrefix } from './model.js';
 
 const recoveryJobName = 'campaign_lead_confirmation_recovery';
 const minute = 60_000;
-function confirmationKey(leadId: string) {
-  return `shirt-confirmation-${leadId}`;
-}
 const text = `*UFABC Next | Inscrição confirmada*
 
 Você está na lista de espera da camiseta Hack the Future, uma edição comemorativa de 30 peças numeradas que apoia a fundação do Nexus.
@@ -16,58 +12,6 @@ Você está na lista de espera da camiseta Hack the Future, uma edição comemor
 Quando a pré-venda abrir, nossa equipe vai falar com você por aqui para confirmar seu interesse, as compras serão efetuadas por pix para a conta do next. A inscrição é gratuita e não reserva uma unidade.
 
 Veja a camiseta e a tabela de medidas: https://ufabcnext.com/camiseta`;
-
-export async function applyReceipt(
-  leadId: string,
-  receipt: DirectMessageWebhookResult
-) {
-  if (receipt.status === 'manual_review') {
-    const lead = { _id: leadId, campaign: CAMPAIGN };
-    const marked = await CampaignLead.updateOne(
-      {
-        ...lead,
-        whatsappReviewAt: null,
-        whatsappStatus: { $in: ['pending', 'queued'] },
-      },
-      {
-        $set: { whatsappReviewAt: new Date(), whatsappStatus: receipt.status },
-        $unset: { whatsappNextAttemptAt: 1 },
-      }
-    );
-    // A duplicate or stale review event needs no change on an existing lead.
-    return marked.matchedCount > 0 || Boolean(await CampaignLead.exists(lead));
-  }
-
-  const result = await CampaignLead.updateOne(
-    {
-      _id: leadId,
-      campaign: CAMPAIGN,
-      whatsappStatus: { $in: ['pending', 'queued', 'manual_review'] },
-    },
-    {
-      $set: {
-        whatsappMessageId:
-          receipt.status === 'sent' ? receipt.messageId : undefined,
-        whatsappStatus: receipt.status,
-      },
-      $unset: { whatsappNextAttemptAt: 1, whatsappReviewAt: 1 },
-    }
-  );
-  if (result.matchedCount) {
-    return true;
-  }
-  // A repeated webhook can acknowledge a result that was already applied.
-  return Boolean(
-    await CampaignLead.exists({
-      _id: leadId,
-      campaign: CAMPAIGN,
-      whatsappStatus: receipt.status,
-      ...(receipt.status === 'sent'
-        ? { whatsappMessageId: receipt.messageId }
-        : {}),
-    })
-  );
-}
 
 function due() {
   return {
@@ -100,7 +44,7 @@ export async function submitCampaignLeadConfirmation(
   try {
     const connector = app.createCommunicationsConnector(traceId ?? leadId);
     await connector.sendDirectMessage({
-      idempotencyKey: confirmationKey(leadId),
+      idempotencyKey: confirmationKeyPrefix + leadId,
       text,
       whatsapp: lead.whatsapp,
     });

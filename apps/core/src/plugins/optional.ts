@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 
+import { communicationsEventsController } from '@/controllers/communications-events-controller.js';
+
 import {
+  applyDirectMessageStatusChange,
   campaignLeadCollection,
   hackTheFutureJobs,
   hackTheFutureRoutes,
@@ -14,6 +17,11 @@ export function configureOptionalPlugins(env = process.env) {
     jobs: enabled ? hackTheFutureJobs : {},
     privateCollections: enabled ? [campaignLeadCollection] : [],
     async registerRoutes(app: FastifyInstance) {
+      await app.register(communicationsEventsController, {
+        onDirectMessageStatusChange: enabled
+          ? applyDirectMessageStatusChange
+          : undefined,
+      });
       if (enabled) await app.register(hackTheFutureRoutes);
     },
   };

@@ -2,6 +2,7 @@ import { model, Schema } from 'mongoose';
 
 export const campaignLeadCollection = 'campaign_leads';
 export const CAMPAIGN = 'hack-the-future';
+export const confirmationKeyPrefix = 'shirt-confirmation-';
 
 const campaignLeadSchema = new Schema(
   {
@@ -10,6 +11,8 @@ const campaignLeadSchema = new Schema(
     whatsapp: { required: true, type: String },
     whatsappAttemptedAt: Date,
     whatsappAttempts: { default: 0, type: Number },
+    whatsappEventKeys: { default: undefined, type: [String] },
+    whatsappLastEventAt: Date,
     whatsappMessageId: String,
     whatsappNextAttemptAt: Date,
     whatsappQueuedAt: Date,
@@ -28,6 +31,10 @@ const campaignLeadSchema = new Schema(
 );
 
 campaignLeadSchema.index({ campaign: 1, whatsapp: 1 }, { unique: true });
+campaignLeadSchema.index(
+  { whatsappEventKeys: 1 },
+  { sparse: true, unique: true }
+);
 // oxlint-disable-next-line sort-keys -- Equality fields precede the scheduling range in MongoDB.
 campaignLeadSchema.index({
   campaign: 1,
