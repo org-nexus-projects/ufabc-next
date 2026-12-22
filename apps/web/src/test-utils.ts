@@ -46,7 +46,7 @@ export * from '@testing-library/vue';
 export const expectToasterToHaveText = async (text: string) => {
   await waitFor(() => {
     expect(
-      within(screen.getAllByRole('alert').at(-1)!).getByText(RegExp(text, 'i')),
+      within(screen.getAllByRole('alert').at(-1)!).getByText(RegExp(text, 'i'))
     ).toBeInTheDocument();
   });
 };

@@ -47,6 +47,13 @@ export const PDF_VALIDATION_CONCURRENCY = 2;
 export const BYTES_PER_MB = 1024 * 1024;
 export const MAX_ARCHIVE_BYTES = 200 * BYTES_PER_MB;
 export const NANOSECONDS_PER_MS = 1_000_000;
+
+/**
+ * S3 rejects aws-chunked uploads whose non-final chunks are smaller than
+ * 8 KiB. Streams emit network-sized chunks, so the SDK buffers them to this
+ * size before signing each chunk.
+ */
+export const S3_UPLOAD_STREAM_BUFFER_BYTES = 65_536;
 export const SNAPSHOT_URL_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const TEACHER_CACHE_MAX_SIZE = 500;
 

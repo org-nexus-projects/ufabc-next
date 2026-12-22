@@ -15,7 +15,7 @@ export interface HelpFormResult {
 }
 
 export const sendHelpForm = async (
-  data: HelpFormData,
+  data: HelpFormData
 ): Promise<HelpFormResult> => {
   const formData = new FormData();
 

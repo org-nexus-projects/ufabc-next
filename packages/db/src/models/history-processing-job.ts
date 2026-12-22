@@ -18,6 +18,26 @@ export type ProcessingStatus = (typeof PROCESSING_STATUS)[number];
 const SOURCE = ['webhook', 'retry', 'manual'] as const;
 export type JobSource = (typeof SOURCE)[number];
 
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
+
+const HISTORY_JOB_RETENTION_DAYS = {
+  completed: 90,
+  failed: 180,
+  unfinished: 30,
+} as const;
+
+function getHistoryJobExpiresAt(status: string, from: Date): Date {
+  let days: number = HISTORY_JOB_RETENTION_DAYS.unfinished;
+
+  if (status === 'completed') {
+    days = HISTORY_JOB_RETENTION_DAYS.completed;
+  } else if (status === 'failed') {
+    days = HISTORY_JOB_RETENTION_DAYS.failed;
+  }
+
+  return new Date(from.getTime() + days * DAY_IN_MILLISECONDS);
+}
+
 const timelineEventSchema = new Schema(
   {
     status: {
@@ -127,6 +147,9 @@ const historyProcessingJobSchema = new Schema(
       default: [],
       comment: 'Array of enrollment IDs created/updated during this processing',
     },
+    expiresAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -134,21 +157,21 @@ const historyProcessingJobSchema = new Schema(
   }
 );
 
+historyProcessingJobSchema.pre('save', function () {
+  if (this.isNew || this.isModified('status')) {
+    this.expiresAt = getHistoryJobExpiresAt(this.status ?? 'created', new Date());
+  }
+});
+
 // Indexes for efficient queries
 historyProcessingJobSchema.index({ status: 1, createdAt: 1 });
 historyProcessingJobSchema.index({ idempotencyKey: 1 });
 historyProcessingJobSchema.index({ ra: 1, createdAt: -1 });
 historyProcessingJobSchema.index({ enrollments: 1 });
 
-// TTL index - auto-delete after 7 days for completed/failed jobs
 historyProcessingJobSchema.index(
-  { createdAt: 1 },
-  {
-    expireAfterSeconds: 604800, // 7 days
-    partialFilterExpression: {
-      status: { $in: ['completed', 'failed'] },
-    },
-  }
+  { expiresAt: 1 },
+  { expireAfterSeconds: 0, name: 'HistoryProcessingJobTtlIndex' }
 );
 
 // Methods
