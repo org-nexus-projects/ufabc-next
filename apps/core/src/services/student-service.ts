@@ -38,7 +38,10 @@ export class StudentService extends BaseService {
     const user = await UserModel.findOne({ email: studentEmail });
 
     if (!user) {
-      this.logger.warn({ studentEmail }, 'user not found for sigaa sync');
+      this.logger.warn(
+        { outcome: 'not_found' },
+        'user not found for sigaa sync'
+      );
       return {
         message: `Usuário não encontrado para o e-mail ${studentEmail}`,
         status: 'not_found',
@@ -50,7 +53,7 @@ export class StudentService extends BaseService {
     const cached = await this.app.redis.get(cacheKey);
 
     if (cached && studentSync?.status === 'completed') {
-      this.logger.debug({ cacheKey }, 'student already synced');
+      this.logger.debug({ outcome: 'cached' }, 'student already synced');
       return { cacheKey, status: 'cached' } as const;
     }
 
@@ -121,8 +124,8 @@ export class StudentService extends BaseService {
     await user.save();
     await this.recordRa(user._id, newRa, 'current');
     this.logger.info(
-      { previousRa, newRa, userId: user._id },
-      'user ra updated'
+      { userId: user._id, outcome: 'updated', raChanged: true },
+      'user ra sync'
     );
 
     return null;

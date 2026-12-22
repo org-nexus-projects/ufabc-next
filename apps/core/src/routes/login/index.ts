@@ -76,8 +76,8 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
             const result = await studentService.syncUserRa(user, currentRa);
             if (result?.status === 'conflict') {
               request.log.warn(
-                { userId: user._id, ra: currentRa },
-                'RA update blocked during login'
+                { userId: user._id, outcome: 'conflict', raChanged: false },
+                'user ra sync'
               );
             }
           }
