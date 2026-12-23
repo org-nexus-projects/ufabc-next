@@ -1,6 +1,5 @@
 import { model, Schema } from 'mongoose';
 
-export const campaignLeadCollection = 'campaign_leads';
 export const CAMPAIGN = 'hack-the-future';
 export const confirmationKeyPrefix = 'shirt-confirmation-';
 

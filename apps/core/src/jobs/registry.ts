@@ -1,6 +1,9 @@
 import { JOB_NAMES } from '../constants.js';
-import type { OptionalPluginJobs } from '../plugins/optional.js';
 import { archiveExtractionJob } from './archive-extraction.js';
+import {
+  campaignLeadConfirmationRecoveryJob,
+  requestCampaignLeadConfirmationJob,
+} from './campaign-lead-confirmation.js';
 import {
   componentsArchivesProcessingJob,
   pdfDownloadJob,
@@ -39,6 +42,9 @@ export const jobRegistry = {
   [JOB_NAMES.STUDENT_SYNC_PROCESSING]: studentSyncProcessingJob,
   [JOB_NAMES.TEACHER_CREATED]: teacherCreatedJob,
   [JOB_NAMES.PROCESS_SETTLED_ENROLLMENTS]: settledEnrollmentsProcessingJob,
+  [requestCampaignLeadConfirmationJob.name]: requestCampaignLeadConfirmationJob,
+  [campaignLeadConfirmationRecoveryJob.name]:
+    campaignLeadConfirmationRecoveryJob,
 } as const;
 
-export type JobRegistry = typeof jobRegistry & Partial<OptionalPluginJobs>;
+export type JobRegistry = typeof jobRegistry;

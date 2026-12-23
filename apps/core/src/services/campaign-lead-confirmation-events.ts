@@ -1,8 +1,17 @@
+import type { DirectMessageWebhookResult } from '@next/connectors/communications';
 import { mongo } from 'mongoose';
 
-import type { DirectMessageStatusChange } from '@/controllers/communications-events-controller.js';
+import {
+  CampaignLead,
+  CAMPAIGN,
+  confirmationKeyPrefix,
+} from '@/models/CampaignLead.js';
 
-import { CampaignLead, CAMPAIGN, confirmationKeyPrefix } from './model.js';
+type DirectMessageStatusChange = {
+  data: DirectMessageWebhookResult & { idempotencyKey: string };
+  eventKey: string;
+  occurredAt: Date;
+};
 
 export async function applyDirectMessageStatusChange({
   data,

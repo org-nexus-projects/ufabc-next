@@ -2,7 +2,11 @@ import { defineJob } from '@next/queues/client';
 import type { FastifyInstance } from 'fastify';
 import z from 'zod';
 
-import { CampaignLead, CAMPAIGN, confirmationKeyPrefix } from './model.js';
+import {
+  CampaignLead,
+  CAMPAIGN,
+  confirmationKeyPrefix,
+} from '@/models/CampaignLead.js';
 
 const retryDelay = 30_000;
 const pendingRecoveryAge = 5 * 60_000;
@@ -102,9 +106,3 @@ export const campaignLeadConfirmationRecoveryJob = defineJob(
       await pending.close();
     }
   });
-
-export const hackTheFutureJobs = {
-  [requestCampaignLeadConfirmationJob.name]: requestCampaignLeadConfirmationJob,
-  [campaignLeadConfirmationRecoveryJob.name]:
-    campaignLeadConfirmationRecoveryJob,
-};

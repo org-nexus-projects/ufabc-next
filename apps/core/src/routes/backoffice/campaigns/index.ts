@@ -1,8 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 
 import { adminHook } from '@/hooks/admin.js';
-
-import { CampaignLead, CAMPAIGN } from './model.js';
+import { CampaignLead, CAMPAIGN } from '@/models/CampaignLead.js';
 
 const routes: FastifyPluginAsync = async (app) => {
   app.get(

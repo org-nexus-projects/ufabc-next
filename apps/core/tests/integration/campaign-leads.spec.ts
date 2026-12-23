@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 
+import { fastifyAutoload } from '@fastify/autoload';
 import fastifyCors from '@fastify/cors';
 import fastifyJwt from '@fastify/jwt';
 import fastifyRateLimit from '@fastify/rate-limit';
@@ -23,14 +25,16 @@ import {
   vi,
 } from 'vitest';
 
-import communicationsConnectorPlugin from '../../../custom/communications-connector.js';
-import zodPlugin from '../../../external/zod.js';
-import { configureOptionalPlugins } from '../../../optional.js';
+import { CommunicationsIncomingWebhookController } from '../../src/controllers/communications-webhook-controller.js';
 import {
   campaignLeadConfirmationRecoveryJob,
   requestCampaignLeadConfirmationJob,
-} from '../../jobs.js';
-import { CampaignLead, CAMPAIGN } from '../../model.js';
+} from '../../src/jobs/campaign-lead-confirmation.js';
+import { jobRegistry } from '../../src/jobs/registry.js';
+import { CampaignLead, CAMPAIGN } from '../../src/models/CampaignLead.js';
+import communicationsConnectorPlugin from '../../src/plugins/custom/communications-connector.js';
+import zodPlugin from '../../src/plugins/external/zod.js';
+import { setupV2Routes } from '../../src/plugins/v2/setup.js';
 
 vi.mock('ofetch', async (importOriginal) => {
   const original = await importOriginal<typeof import('ofetch')>();
@@ -52,32 +56,13 @@ const developmentConfig = {
 const communicationsUrl = 'https://communications.example.com';
 const directMessagesUrl = `${communicationsUrl}/v2/messages/direct`;
 
-it('disables campaign routes and jobs without touching MongoDB', async () => {
-  const app = fastify();
-  await app.register(zodPlugin);
-  app.get('/health', async () => ({ ok: true }));
-  const disabled = configureOptionalPlugins({
-    HACK_THE_FUTURE_ENABLED: 'false',
-  });
-  await disabled.registerRoutes(app);
-  try {
-    expect(disabled.jobs).toEqual({});
-    expect(disabled.privateCollections).toEqual([]);
-    expect(
-      (await app.inject({ method: 'POST', url: leadUrl })).statusCode
-    ).toBe(404);
-    expect((await app.inject({ url: exportUrl })).statusCode).toBe(404);
-    expect((await app.inject({ url: '/health' })).statusCode).toBe(200);
-  } finally {
-    await app.close();
-  }
-});
-
-it('registers notification jobs whenever the campaign is enabled', () => {
-  expect(Object.keys(configureOptionalPlugins({}).jobs)).toEqual([
-    requestCampaignLeadConfirmationJob.name,
-    campaignLeadConfirmationRecoveryJob.name,
-  ]);
+it('registers campaign notification jobs in the Core registry', () => {
+  expect(jobRegistry['request-campaign-lead-confirmation']).toBe(
+    requestCampaignLeadConfirmationJob
+  );
+  expect(jobRegistry.campaign_lead_confirmation_recovery).toBe(
+    campaignLeadConfirmationRecoveryJob
+  );
   const { jobOptions, schedule } = requestCampaignLeadConfirmationJob.config;
   expect(schedule).toBeUndefined();
   expect(campaignLeadConfirmationRecoveryJob.config.schedule).toBe(60_000);
@@ -136,7 +121,13 @@ describe('campaign leads', () => {
       )
     );
     await app.register(communicationsConnectorPlugin);
-    await configureOptionalPlugins({}).registerRoutes(app);
+    await app.register(fastifyAutoload, {
+      autoHooks: true,
+      cascadeHooks: true,
+      dir: join(import.meta.dirname, '../../src/routes'),
+      matchFilter: /^\/(?:backoffice\/)?campaigns\/index\.ts$/u,
+    });
+    await setupV2Routes(app, [CommunicationsIncomingWebhookController]);
     await app.ready();
   });
 
@@ -327,7 +318,7 @@ describe('campaign leads', () => {
   ) =>
     app.inject({
       method: 'POST',
-      url: '/internal/communications/events',
+      url: '/v2/webhooks/communications',
       headers: {
         'x-internal-token': options.token ?? developmentConfig.INTERNAL_TOKEN,
       },

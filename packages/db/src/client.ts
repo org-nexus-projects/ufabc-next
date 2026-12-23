@@ -15,7 +15,6 @@ declare module 'fastify' {
 }
 
 export type MongooseConnectorOptions = {
-  privateCollections?: readonly string[];
   config: {
     NODE_ENV: string;
     LOG_LEVEL?: string;
@@ -25,7 +24,7 @@ export type MongooseConnectorOptions = {
 
 export default fp(
   async (app: FastifyInstance, options: MongooseConnectorOptions) => {
-    const { config, privateCollections } = options;
+    const { config } = options;
     try {
       mongoose.connection.on('connected', () => {
         app.log.info('[MONGO] Connected to instance');
@@ -44,8 +43,6 @@ export default fp(
 
       if (isLogDebug) {
         mongoose.set('debug', (collection, method, query, doc, options) => {
-          if (privateCollections?.includes(collection)) return;
-
           const queryStr = inspect(query, {
             depth: null,
             colors: false,

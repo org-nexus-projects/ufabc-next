@@ -1,9 +1,11 @@
-import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { mongo } from 'mongoose';
 import z from 'zod';
 
-import { enqueueCampaignLeadConfirmation } from './jobs.js';
-import { CampaignLead, CAMPAIGN } from './model.js';
+import { enqueueCampaignLeadConfirmation } from '@/jobs/campaign-lead-confirmation.js';
+import { CampaignLead, CAMPAIGN } from '@/models/CampaignLead.js';
+
+export const autoPrefix = '/public/campaigns';
 
 const brazilianPhone = /^[1-9][0-9](?:9[0-9]{8}|[2-5][0-9]{7})$/u;
 const namePart = /^\p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*\.?$/u;
@@ -30,7 +32,7 @@ const leadBody = z.object({
 });
 const success = z.object({ ok: z.literal(true) });
 
-export default (function publicRoutes(app, _options, done) {
+const plugin: FastifyPluginAsyncZod = async (app) => {
   app.post(
     `/${CAMPAIGN}/lead`,
     {
@@ -88,5 +90,6 @@ export default (function publicRoutes(app, _options, done) {
       return await reply.code(201).send({ ok: true });
     }
   );
-  done();
-} satisfies FastifyPluginCallbackZod);
+};
+
+export default plugin;
