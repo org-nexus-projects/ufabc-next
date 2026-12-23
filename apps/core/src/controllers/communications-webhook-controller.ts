@@ -15,7 +15,7 @@ export const CommunicationsIncomingWebhookController: FastifyPluginAsyncZod =
       schema: communicationsWebhookSchema,
       preHandler: validateInternalTokenAuthHook,
       handler: async (request, reply) => {
-        const { data, eventKey, eventType, occurredAt } = request.body;
+        const { data, eventType, occurredAt } = request.body;
 
         if (eventType !== 'communications.direct_message.status_change') {
           return reply.send({ ok: true });
@@ -28,7 +28,6 @@ export const CommunicationsIncomingWebhookController: FastifyPluginAsyncZod =
 
         await applyDirectMessageStatusChange({
           data: parsed.data,
-          eventKey,
           occurredAt: new Date(occurredAt),
         });
 

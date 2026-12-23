@@ -1,22 +1,33 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import z from 'zod';
 
 import { adminHook } from '@/hooks/admin.js';
-import { CampaignLead, CAMPAIGN } from '@/models/CampaignLead.js';
+import { Campaign, campaignSlugPattern } from '@/models/Campaign.js';
+import { CampaignLead } from '@/models/CampaignLead.js';
 
-const routes: FastifyPluginAsync = async (app) => {
+const routes: FastifyPluginAsyncZod = async (app) => {
   app.get(
-    `/${CAMPAIGN}/leads.csv`,
-    { preHandler: adminHook },
-    async (_request, reply) => {
-      const leads = await CampaignLead.find({ campaign: CAMPAIGN })
-        .select('name whatsapp createdAt whatsappStatus')
+    '/:campaign/leads.csv',
+    {
+      preHandler: adminHook,
+      schema: {
+        params: z.object({ campaign: z.string().regex(campaignSlugPattern) }),
+      },
+    },
+    async (request, reply) => {
+      const { campaign } = request.params;
+      if (!(await Campaign.exists({ slug: campaign })))
+        return await reply.notFound('Campanha não encontrada.');
+
+      const leads = await CampaignLead.find({ campaign })
+        .select('name whatsapp createdAt confirmationStatus')
         .sort({ _id: 1 })
         .lean();
 
       const rows = leads.map(
-        ({ name, whatsapp, createdAt, whatsappStatus }) => {
+        ({ name, whatsapp, createdAt, confirmationStatus }) => {
           const csvName = /^\s*[=+\-@＝＋－＠]/u.test(name) ? `'${name}` : name;
-          return `"${csvName.replaceAll('"', '""')}",${whatsapp},${createdAt.toISOString()},${whatsappStatus}`;
+          return `"${csvName.replaceAll('"', '""')}",${whatsapp},${createdAt.toISOString()},${confirmationStatus}`;
         }
       );
       const csv = [
@@ -29,7 +40,7 @@ const routes: FastifyPluginAsync = async (app) => {
         .header('Cache-Control', 'no-store')
         .header(
           'Content-Disposition',
-          'attachment; filename="hack-the-future-leads.csv"'
+          `attachment; filename="${campaign}-leads.csv"`
         )
         .type('text/csv; charset=utf-8')
         .send(csv);

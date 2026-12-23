@@ -2,21 +2,15 @@ import { defineJob } from '@next/queues/client';
 import type { FastifyInstance } from 'fastify';
 import z from 'zod';
 
+import { Campaign } from '@/models/Campaign.js';
 import {
   CampaignLead,
-  CAMPAIGN,
   confirmationKeyPrefix,
+  requestRetriesExhausted,
 } from '@/models/CampaignLead.js';
 
 const retryDelay = 30_000;
 const pendingRecoveryAge = 5 * 60_000;
-const text = `*UFABC Next | Inscrição confirmada*
-
-Você está na lista de espera da camiseta Hack the Future, uma edição comemorativa de 30 peças numeradas que apoia a fundação do Nexus.
-
-Quando a pré-venda abrir, nossa equipe vai falar com você por aqui para confirmar seu interesse, as compras serão efetuadas por pix para a conta do next. A inscrição é gratuita e não reserva uma unidade.
-
-Veja a camiseta e a tabela de medidas: https://ufabcnext.com/camiseta`;
 
 export const requestCampaignLeadConfirmationJob = defineJob(
   'request-campaign-lead-confirmation'
@@ -32,32 +26,35 @@ export const requestCampaignLeadConfirmationJob = defineJob(
     const { globalTraceId, leadId } = job.data;
     const pendingLead = {
       _id: leadId,
-      campaign: CAMPAIGN,
-      whatsappStatus: 'pending',
+      confirmationStatus: 'pending_request',
     } as const;
     try {
       const lead = await CampaignLead.findOne(pendingLead)
-        .select('whatsapp')
+        .select('campaign whatsapp')
         .lean();
       if (!lead) return;
 
+      const campaign = await Campaign.findOne({ slug: lead.campaign })
+        .select('confirmationMessage')
+        .lean()
+        .orFail();
       const connector = app.createCommunicationsConnector(globalTraceId);
       await connector.sendDirectMessage({
         idempotencyKey: confirmationKeyPrefix + leadId,
-        text,
+        text: campaign.confirmationMessage,
         whatsapp: lead.whatsapp,
       });
 
       await CampaignLead.updateOne(pendingLead, {
-        $set: { whatsappQueuedAt: new Date(), whatsappStatus: 'queued' },
+        $set: { confirmationStatus: 'requested' },
+        $unset: { confirmationStatusReason: 1 },
       });
     } catch (error) {
       if (job.attemptsMade + 1 >= (job.opts.attempts ?? 1)) {
         try {
-          await CampaignLead.updateOne(
-            { ...pendingLead, whatsappRequestExhaustedAt: null },
-            { $set: { whatsappRequestExhaustedAt: new Date() } }
-          );
+          await CampaignLead.updateOne(pendingLead, {
+            $set: { confirmationStatusReason: requestRetriesExhausted },
+          });
         } catch (exhaustionError) {
           app.log.error(
             { err: exhaustionError, globalTraceId, leadId },
@@ -88,10 +85,9 @@ export const campaignLeadConfirmationRecoveryJob = defineJob(
   .concurrency(1)
   .handler(async ({ app }) => {
     const pending = CampaignLead.find({
-      campaign: CAMPAIGN,
       createdAt: { $lte: new Date(Date.now() - pendingRecoveryAge) },
-      whatsappRequestExhaustedAt: null,
-      whatsappStatus: 'pending',
+      confirmationStatusReason: { $ne: requestRetriesExhausted },
+      confirmationStatus: 'pending_request',
     })
       .sort({ createdAt: 1 })
       .select('_id')

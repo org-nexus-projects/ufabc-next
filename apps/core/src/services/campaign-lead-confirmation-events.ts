@@ -1,62 +1,42 @@
 import type { DirectMessageWebhookResult } from '@next/connectors/communications';
-import { mongo } from 'mongoose';
 
-import {
-  CampaignLead,
-  CAMPAIGN,
-  confirmationKeyPrefix,
-} from '@/models/CampaignLead.js';
+import { CampaignLead, confirmationKeyPrefix } from '@/models/CampaignLead.js';
 
-type DirectMessageStatusChange = {
-  data: DirectMessageWebhookResult & { idempotencyKey: string };
-  eventKey: string;
-  occurredAt: Date;
-};
+const confirmationStatus = {
+  awaiting_delivery: 'awaiting_delivery',
+  delivered: 'delivered',
+  manual_review: 'pending_review',
+  failed: 'failed',
+} as const;
 
 export async function applyDirectMessageStatusChange({
   data,
-  eventKey,
   occurredAt,
-}: DirectMessageStatusChange) {
+}: {
+  data: DirectMessageWebhookResult & { idempotencyKey: string };
+  occurredAt: Date;
+}) {
   if (!data.idempotencyKey.startsWith(confirmationKeyPrefix)) return;
   const leadId = data.idempotencyKey.slice(confirmationKeyPrefix.length);
   if (!/^[a-f0-9]{24}$/u.test(leadId)) return;
 
-  await CampaignLead.init();
-  try {
-    await CampaignLead.updateOne(
-      {
-        _id: leadId,
-        campaign: CAMPAIGN,
-        whatsappEventKeys: { $ne: eventKey },
-        $or: [
-          { whatsappLastEventAt: null },
-          { whatsappLastEventAt: { $lt: occurredAt } },
-        ],
+  const reason = data.status === 'failed' ? data.reason : undefined;
+
+  await CampaignLead.updateOne(
+    {
+      _id: leadId,
+      $or: [
+        { confirmationStatusAt: null },
+        { confirmationStatusAt: { $lt: occurredAt } },
+      ],
+    },
+    {
+      $set: {
+        confirmationStatus: confirmationStatus[data.status],
+        confirmationStatusAt: occurredAt,
+        ...(reason && { confirmationStatusReason: reason }),
       },
-      {
-        $addToSet: { whatsappEventKeys: eventKey },
-        $set: {
-          whatsappLastEventAt: occurredAt,
-          whatsappStatus: data.status,
-          ...(data.status === 'sent' && { whatsappMessageId: data.messageId }),
-          ...(data.status === 'manual_review' && {
-            whatsappReviewAt: occurredAt,
-          }),
-        },
-        ...(data.status !== 'manual_review' && {
-          $unset: { whatsappReviewAt: 1 },
-        }),
-      }
-    );
-  } catch (error) {
-    if (
-      error instanceof mongo.MongoServerError &&
-      error.code === 11000 &&
-      error.keyPattern?.whatsappEventKeys === 1
-    ) {
-      return;
+      ...(!reason && { $unset: { confirmationStatusReason: 1 } }),
     }
-    throw error;
-  }
+  );
 }

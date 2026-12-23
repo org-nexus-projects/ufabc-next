@@ -27,24 +27,19 @@ type DirectMessage = {
 export const directMessageResult = z.discriminatedUnion('status', [
   z.object({
     messageId: z.string().min(1).max(128),
-    status: z.literal('sent'),
+    status: z.enum(['awaiting_delivery', 'delivered']),
   }),
-  z.object({ status: z.literal('failed') }),
+  z.object({
+    status: z.literal('failed'),
+    reason: z.enum([
+      'number_not_on_whatsapp',
+      'no_active_session',
+      'whatsapp_lookup_unavailable',
+    ]),
+  }),
   z.object({ status: z.literal('manual_review') }),
 ]);
 export type DirectMessageWebhookResult = z.infer<typeof directMessageResult>;
-
-const receipt = z.union([
-  directMessageResult,
-  z.object({ status: z.literal('queued') }),
-]);
-export type DirectMessageReceipt = z.infer<typeof receipt>;
-
-const receiptLookup = z.union([
-  receipt,
-  z.object({ status: z.literal('unknown') }),
-]);
-export type DirectMessageReceiptLookup = z.infer<typeof receiptLookup>;
 
 export class CommunicationsConnector extends BaseRequester {
   constructor(config: CommunicationsConfig, globalTraceId?: string) {
@@ -84,24 +79,20 @@ export class CommunicationsConnector extends BaseRequester {
   }
 
   async sendDirectMessage(body: DirectMessage) {
-    const response = await this.requester<DirectMessageReceipt>(
-      '/v2/messages/direct',
-      {
-        body,
-        method: 'POST',
-        redirect: 'error',
-        retry: 0,
-        signal: AbortSignal.timeout(12_000),
-      }
-    );
-    return receipt.parse(response);
-  }
+    const response = await this.requester.raw('/v2/messages/direct', {
+      body,
+      method: 'POST',
+      redirect: 'error',
+      retry: 0,
+      signal: AbortSignal.timeout(12_000),
+    });
 
-  async getDirectMessageReceipt(idempotencyKey: string) {
-    const response = await this.requester<DirectMessageReceiptLookup>(
-      `/v2/messages/direct/${encodeURIComponent(idempotencyKey)}`,
-      { redirect: 'error', retry: 0, signal: AbortSignal.timeout(5000) }
-    );
-    return receiptLookup.parse(response);
+    if (!response.ok)
+      throw new BaseConnectorError(
+        'Direct message request was not acknowledged',
+        'COMMUNICATIONS_DIRECT_MESSAGE_NOT_ACKNOWLEDGED',
+        response.status,
+        'Communications did not return a successful HTTP status'
+      );
   }
 }

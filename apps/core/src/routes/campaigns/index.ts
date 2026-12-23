@@ -3,7 +3,8 @@ import { mongo } from 'mongoose';
 import z from 'zod';
 
 import { enqueueCampaignLeadConfirmation } from '@/jobs/campaign-lead-confirmation.js';
-import { CampaignLead, CAMPAIGN } from '@/models/CampaignLead.js';
+import { Campaign, campaignSlugPattern } from '@/models/Campaign.js';
+import { CampaignLead } from '@/models/CampaignLead.js';
 
 export const autoPrefix = '/public/campaigns';
 
@@ -34,18 +35,33 @@ const success = z.object({ ok: z.literal(true) });
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
   app.post(
-    `/${CAMPAIGN}/lead`,
+    '/:campaign/lead',
     {
       bodyLimit: 1024,
       config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
-      schema: { body: leadBody, response: { 200: success, 201: success } },
+      schema: {
+        params: z.object({ campaign: z.string().regex(campaignSlugPattern) }),
+        body: leadBody,
+        response: { 200: success, 201: success },
+      },
     },
     async (request, reply) => {
       const { nome, whatsapp } = request.body;
+      const { campaign } = request.params;
       let lead;
       try {
+        const definition = await Campaign.findOne({ slug: campaign })
+          .select('status')
+          .lean();
+        if (!definition)
+          return await reply.notFound('Campanha não encontrada.');
+        if (definition.status !== 'active')
+          return await reply.conflict(
+            'A campanha está fechada para inscrições.'
+          );
+
         lead = await CampaignLead.create({
-          campaign: CAMPAIGN,
+          campaign,
           name: nome,
           whatsapp,
         });
@@ -53,7 +69,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
         const mongoCode =
           error instanceof mongo.MongoServerError ? error.code : undefined;
         const context = {
-          campaign: CAMPAIGN,
+          campaign,
           mongoCode,
         };
 

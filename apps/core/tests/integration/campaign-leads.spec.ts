@@ -31,7 +31,8 @@ import {
   requestCampaignLeadConfirmationJob,
 } from '../../src/jobs/campaign-lead-confirmation.js';
 import { jobRegistry } from '../../src/jobs/registry.js';
-import { CampaignLead, CAMPAIGN } from '../../src/models/CampaignLead.js';
+import { Campaign } from '../../src/models/Campaign.js';
+import { CampaignLead } from '../../src/models/CampaignLead.js';
 import communicationsConnectorPlugin from '../../src/plugins/custom/communications-connector.js';
 import zodPlugin from '../../src/plugins/external/zod.js';
 import { setupV2Routes } from '../../src/plugins/v2/setup.js';
@@ -47,6 +48,11 @@ vi.mock('ofetch', async (importOriginal) => {
   };
 });
 
+const CAMPAIGN = 'hack-the-future';
+const confirmationMessage = 'Obrigado por se inscrever.';
+const acceptedAt = '2025-12-31T23:59:59.000Z';
+const queued = { status: 'queued', occurredAt: acceptedAt };
+const failed = { status: 'failed', reason: 'no_active_session' };
 const leadUrl = '/public/campaigns/hack-the-future/lead';
 const exportUrl = '/backoffice/campaigns/hack-the-future/leads.csv';
 const developmentConfig = {
@@ -96,9 +102,19 @@ describe('campaign leads', () => {
       autoIndex: false,
       dbName: `campaign_test_${randomUUID()}`,
     });
+    await CampaignLead.collection.createIndex(
+      { campaign: 1, whatsapp: 1 },
+      { unique: true }
+    );
   });
 
   beforeEach(async () => {
+    await Campaign.create({
+      slug: CAMPAIGN,
+      name: 'Hack the Future',
+      status: 'active',
+      confirmationMessage,
+    });
     writeLog.mockReset();
     app = fastify({ logger: { stream: { write: writeLog } } });
     dispatch.mockReset().mockResolvedValue(undefined);
@@ -135,6 +151,7 @@ describe('campaign leads', () => {
     vi.unstubAllGlobals();
     await app?.close();
     await CampaignLead.deleteMany({});
+    await Campaign.deleteMany({});
   });
 
   afterAll(async () => {
@@ -145,7 +162,6 @@ describe('campaign leads', () => {
   });
 
   it('creates only one lead when two public requests reach MongoDB together', async () => {
-    await CampaignLead.init();
     expect(await CampaignLead.listIndexes()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -185,7 +201,7 @@ describe('campaign leads', () => {
     expect(dispatch).toHaveBeenCalledWith(
       requestCampaignLeadConfirmationJob.name,
       { globalTraceId: expect.any(String), leadId: String(lead._id) },
-      { deduplication: { id: 'shirt-confirmation-' + lead._id } }
+      { deduplication: { id: 'campaign-confirmation-' + lead._id } }
     );
     expect(replies.map((reply) => reply.json())).toEqual([
       { ok: true },
@@ -205,7 +221,7 @@ describe('campaign leads', () => {
       {
         campaign: CAMPAIGN,
         whatsapp: '5511999990000',
-        whatsappStatus: 'pending',
+        confirmationStatus: 'pending_request',
       },
     ]);
 
@@ -289,13 +305,13 @@ describe('campaign leads', () => {
     expect(result.headers['content-type']).toContain('text/csv');
     expect(result.headers['cache-control']).toBe('no-store');
     expect(result.body).toContain(`"'=1+1",5511999990000,`);
-    expect(result.body).toContain(',pending\r\n');
+    expect(result.body).toContain(',pending_request\r\n');
   });
 
-  const submit = () =>
+  const submit = (slug = CAMPAIGN) =>
     app.inject({
       method: 'POST',
-      url: leadUrl,
+      url: `/public/campaigns/${slug}/lead`,
       payload: { nome: 'Test Lead', whatsapp: '11999990000' },
     });
   const runJob = async (leadId: string, attemptsMade = 0) => {
@@ -313,7 +329,7 @@ describe('campaign leads', () => {
 
   const webhook = (
     id: string,
-    result: { status: string; messageId?: string },
+    result: { status: string; messageId?: string; reason?: string },
     options: { token?: string; occurredAt?: string } = {}
   ) =>
     app.inject({
@@ -326,7 +342,7 @@ describe('campaign leads', () => {
         eventKey: id + ':' + result.status,
         eventType: 'communications.direct_message.status_change',
         occurredAt: options.occurredAt ?? '2026-01-01T00:00:00.000Z',
-        data: { idempotencyKey: 'shirt-confirmation-' + id, ...result },
+        data: { idempotencyKey: 'campaign-confirmation-' + id, ...result },
       },
     });
 
@@ -339,13 +355,72 @@ describe('campaign leads', () => {
     } as Parameters<typeof handler>[0]);
   };
 
+  it('gates signup by campaign status and sends the message for each lead', async () => {
+    const otherSlug = 'outra-campanha';
+    const otherMessage = 'Confirmação da outra campanha.';
+    await Campaign.create({
+      slug: otherSlug,
+      name: 'Outra campanha',
+      confirmationMessage: otherMessage,
+      status: 'draft',
+    });
+
+    expect((await submit('ausente')).statusCode).toBe(404);
+    expect((await submit(otherSlug)).statusCode).toBe(409);
+    await Campaign.updateOne({ slug: otherSlug }, { status: 'active' });
+    expect((await submit()).statusCode).toBe(201);
+    expect((await submit(otherSlug)).statusCode).toBe(201);
+    await Campaign.updateOne({ slug: otherSlug }, { status: 'closed' });
+    expect((await submit(otherSlug)).statusCode).toBe(409);
+
+    const csv = await app.inject({
+      url: `/backoffice/campaigns/${otherSlug}/leads.csv`,
+      headers: {
+        authorization: `Bearer ${app.jwt.sign({ permissions: ['admin'] })}`,
+      },
+    });
+    expect(csv.statusCode).toBe(200);
+    expect(csv.headers['content-disposition']).toContain(
+      `${otherSlug}-leads.csv`
+    );
+
+    app.config.COMMUNICATIONS_URL = communicationsUrl;
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => Response.json(queued, { status: 202 }));
+    vi.stubGlobal('fetch', fetch);
+    for (const slug of [CAMPAIGN, otherSlug]) {
+      const lead = await CampaignLead.findOne({ campaign: slug }).orFail();
+      await runJob(String(lead._id));
+    }
+    expect(fetch.mock.calls[0]?.[1]?.body).toContain(confirmationMessage);
+    expect(fetch.mock.calls[1]?.[1]?.body).toContain(otherMessage);
+  });
+
+  it('keeps the lead pending after an idempotency conflict', async () => {
+    app.config.COMMUNICATIONS_URL = communicationsUrl;
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({}, { status: 409 }));
+    vi.stubGlobal('fetch', fetch);
+    expect((await submit()).statusCode).toBe(201);
+    const lead = await CampaignLead.findOne().orFail();
+    await expect(runJob(String(lead._id))).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect((await CampaignLead.findById(lead._id))?.confirmationStatus).toBe(
+      'pending_request'
+    );
+  });
+
   it('recovers only old pending registrations after Redis rejects the initial dispatch', async () => {
     dispatch.mockRejectedValueOnce(new Error('Simulated Redis outage'));
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     expect((await submit()).statusCode).toBe(201);
     const lead = await CampaignLead.findOne().orFail();
-    expect(lead.whatsappStatus).toBe('pending');
+    expect(lead.confirmationStatus).toBe('pending_request');
     expect(fetch).not.toHaveBeenCalled();
     expect(
       writeLog.mock.calls.map(([line]) => JSON.parse(line))
@@ -369,7 +444,7 @@ describe('campaign leads', () => {
       createdAt,
       name: 'Queued Lead',
       whatsapp: '5511999990001',
-      whatsappStatus: 'queued',
+      confirmationStatus: 'requested',
     });
 
     const leadId = String(lead._id);
@@ -378,7 +453,7 @@ describe('campaign leads', () => {
     expect(dispatch).toHaveBeenLastCalledWith(
       requestCampaignLeadConfirmationJob.name,
       { globalTraceId: leadId, leadId },
-      { deduplication: { id: 'shirt-confirmation-' + leadId } }
+      { deduplication: { id: 'campaign-confirmation-' + leadId } }
     );
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -389,9 +464,7 @@ describe('campaign leads', () => {
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(Response.json({}, { status: 503 }))
       .mockResolvedValueOnce(Response.json({}, { status: 503 }))
-      .mockResolvedValueOnce(
-        Response.json({ status: 'queued' }, { status: 202 })
-      );
+      .mockResolvedValueOnce(Response.json(queued, { status: 202 }));
     vi.stubGlobal('fetch', fetch);
     const lead = await CampaignLead.create({
       campaign: CAMPAIGN,
@@ -402,22 +475,22 @@ describe('campaign leads', () => {
     const leadId = String(lead._id);
     await expect(runJob(leadId, 3)).rejects.toMatchObject({ statusCode: 503 });
     expect(
-      (await CampaignLead.findById(leadId))?.whatsappRequestExhaustedAt
+      (await CampaignLead.findById(leadId))?.confirmationStatusReason
     ).toBeUndefined();
 
     await expect(runJob(leadId, 4)).rejects.toMatchObject({ statusCode: 503 });
     expect(await CampaignLead.findById(leadId)).toMatchObject({
-      whatsappRequestExhaustedAt: expect.any(Date),
-      whatsappStatus: 'pending',
+      confirmationStatusReason: 'request_retries_exhausted',
+      confirmationStatus: 'pending_request',
     });
     await runRecovery();
     expect(dispatch).not.toHaveBeenCalled();
 
     await runJob(leadId, 5);
     expect(fetch).toHaveBeenCalledTimes(3);
-    expect((await CampaignLead.findById(leadId))?.whatsappStatus).toBe(
-      'queued'
-    );
+    const accepted = await CampaignLead.findById(leadId).orFail();
+    expect(accepted.confirmationStatus).toBe('requested');
+    expect(accepted.confirmationStatusReason).toBeUndefined();
   });
 
   it('leaves the POST to the worker and preserves an early authenticated result', async () => {
@@ -434,34 +507,44 @@ describe('campaign leads', () => {
     const id = String((await CampaignLead.findOne().orFail())._id);
     const attempt = runJob(id);
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    const sent = { status: 'sent', messageId: 'abc' };
+    const delivered = { status: 'delivered', messageId: 'abc' };
     expect(
-      (await webhook(id, sent, { token: 'wrong' })).statusCode
+      (await webhook(id, delivered, { token: 'wrong' })).statusCode
     ).toBeGreaterThanOrEqual(400);
-    expect((await webhook(id, { status: 'sent' })).statusCode).toBe(400);
+    expect((await webhook(id, { status: 'delivered' })).statusCode).toBe(400);
     expect((await webhook(id, { status: 'queued' })).statusCode).toBe(400);
-    expect((await webhook(id, sent)).statusCode).toBe(200);
-    expect((await webhook(id, sent)).statusCode).toBe(200);
-    expect((await webhook(id, { status: 'failed' })).statusCode).toBe(200);
-    resolveResponse(Response.json({ status: 'queued' }, { status: 202 }));
+    expect((await webhook(id, delivered)).statusCode).toBe(200);
+    expect((await webhook(id, delivered)).statusCode).toBe(200);
+    expect((await webhook(id, failed)).statusCode).toBe(200);
+    resolveResponse(Response.json(queued, { status: 202 }));
     await attempt;
-    expect((await CampaignLead.findOne())?.whatsappStatus).toBe('sent');
+    expect((await CampaignLead.findOne())?.confirmationStatus).toBe(
+      'delivered'
+    );
   });
 
-  it('propagates the validation error for an invalid success body and leaves the status pending', async () => {
+  it.each([
+    new Response(null, { status: 204 }),
+    Response.json(
+      { status: 'delivered', messageId: 'abc', occurredAt: acceptedAt },
+      { status: 200 }
+    ),
+  ])('records only acceptance for a successful POST (%s)', async (response) => {
     app.config.COMMUNICATIONS_URL = communicationsUrl;
-    const fetch = vi
-      .fn()
-      .mockResolvedValue(Response.json({ status: 'sent' }, { status: 200 }));
-    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
     expect((await submit()).statusCode).toBe(201);
     const lead = await CampaignLead.findOne().orFail();
-    await expect(runJob(String(lead._id))).rejects.toMatchObject({
-      message: expect.stringContaining('messageId'),
-      name: 'ZodError',
+    const id = String(lead._id);
+    await runJob(id);
+    expect(await CampaignLead.findById(id)).toMatchObject({
+      confirmationStatus: 'requested',
+      confirmationStatusAt: null,
     });
-    expect((await CampaignLead.findById(lead._id))?.whatsappStatus).toBe(
-      'pending'
+    expect(
+      (await webhook(id, { status: 'delivered', messageId: 'abc' })).statusCode
+    ).toBe(200);
+    expect((await CampaignLead.findById(id))?.confirmationStatus).toBe(
+      'delivered'
     );
   });
 
@@ -498,9 +581,7 @@ describe('campaign leads', () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(Response.json(upstreamError, { status: 503 }))
-      .mockResolvedValueOnce(
-        Response.json({ status: 'queued' }, { status: 202 })
-      );
+      .mockResolvedValueOnce(Response.json(queued, { status: 202 }));
     vi.stubGlobal('fetch', fetch);
     expect((await submit()).statusCode).toBe(201);
     const id = String((await CampaignLead.findOne().orFail())._id);
@@ -509,32 +590,36 @@ describe('campaign leads', () => {
       name: 'FetchError',
       statusCode: 503,
     });
-    expect((await CampaignLead.findById(id))?.whatsappStatus).toBe('pending');
+    expect((await CampaignLead.findById(id))?.confirmationStatus).toBe(
+      'pending_request'
+    );
 
     await runJob(id);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(fetch.mock.calls[0][0]).toBe(directMessagesUrl);
     expect(fetch.mock.calls[0][1]?.body).toEqual(fetch.mock.calls[1][1]?.body);
-    expect((await CampaignLead.findById(id))?.whatsappStatus).toBe('queued');
+    expect((await CampaignLead.findById(id))?.confirmationStatus).toBe(
+      'requested'
+    );
     await runJob(id);
     expect(fetch).toHaveBeenCalledTimes(2);
 
     const review = { status: 'manual_review' };
     expect((await webhook(id, review)).statusCode).toBe(200);
     const marked = await CampaignLead.findById(id);
-    expect(marked?.whatsappStatus).toBe('manual_review');
+    expect(marked?.confirmationStatus).toBe('pending_review');
     await expect(marked?.validate()).resolves.toBeUndefined();
-    expect(marked?.whatsappReviewAt).toBeInstanceOf(Date);
+    expect(marked?.confirmationStatusAt).toBeInstanceOf(Date);
     expect((await webhook(id, review)).statusCode).toBe(200);
-    expect((await CampaignLead.findById(id))?.whatsappReviewAt).toEqual(
-      marked?.whatsappReviewAt
+    expect((await CampaignLead.findById(id))?.confirmationStatusAt).toEqual(
+      marked?.confirmationStatusAt
     );
 
     expect(
       (
         await webhook(
           id,
-          { messageId: 'abc', status: 'sent' },
+          { messageId: 'abc', status: 'delivered' },
           {
             occurredAt: '2026-01-01T00:00:01.000Z',
           }
@@ -542,10 +627,9 @@ describe('campaign leads', () => {
       ).statusCode
     ).toBe(200);
     expect((await webhook(id, review)).statusCode).toBe(200);
-    expect((await CampaignLead.findById(id))?.whatsappReviewAt).toBeUndefined();
     expect(await CampaignLead.findOne()).toMatchObject({
-      whatsappStatus: 'sent',
-      whatsappMessageId: 'abc',
+      confirmationStatus: 'delivered',
+      confirmationStatusAt: new Date('2026-01-01T00:00:01.000Z'),
     });
   });
 
@@ -554,15 +638,16 @@ describe('campaign leads', () => {
       campaign: CAMPAIGN,
       name: 'Test Lead',
       whatsapp: '5511999990000',
-      whatsappStatus: 'pending',
+      confirmationStatus: 'pending_request',
     });
-    expect(
-      (await webhook(String(lead._id), { status: 'failed' })).statusCode
-    ).toBe(200);
+    expect((await webhook(String(lead._id), failed)).statusCode).toBe(200);
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     await runJob(String(lead._id));
     expect(fetch).not.toHaveBeenCalled();
-    expect((await CampaignLead.findOne())?.whatsappStatus).toBe('failed');
+    expect(await CampaignLead.findOne()).toMatchObject({
+      confirmationStatus: 'failed',
+      confirmationStatusReason: 'no_active_session',
+    });
   });
 });
