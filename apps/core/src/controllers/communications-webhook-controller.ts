@@ -1,11 +1,8 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
+import { JOB_NAMES } from '@/constants.js';
 import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
-import {
-  communicationsWebhookSchema,
-  directMessageStatusChangeSchema,
-} from '@/schemas/v2/webhook/communications.js';
-import { applyDirectMessageStatusChange } from '@/services/campaign-lead-confirmation-events.js';
+import { communicationsWebhookSchema } from '@/schemas/v2/webhook/communications.js';
 
 export const CommunicationsIncomingWebhookController: FastifyPluginAsyncZod =
   async (app) => {
@@ -15,21 +12,18 @@ export const CommunicationsIncomingWebhookController: FastifyPluginAsyncZod =
       schema: communicationsWebhookSchema,
       preHandler: validateInternalTokenAuthHook,
       handler: async (request, reply) => {
-        const { data, eventType, occurredAt } = request.body;
+        const { data, eventKey, eventType, occurredAt } = request.body;
 
-        if (eventType !== 'communications.direct_message.status_change') {
-          return reply.send({ ok: true });
-        }
-
-        const parsed = directMessageStatusChangeSchema.safeParse(data);
-        if (!parsed.success) {
-          return reply.badRequest('Invalid direct message status change');
-        }
-
-        await applyDirectMessageStatusChange({
-          data: parsed.data,
-          occurredAt: new Date(occurredAt),
-        });
+        await app.manager.dispatch(
+          JOB_NAMES.COMMUNICATIONS_WEBHOOK_PROCESSING,
+          {
+            data,
+            eventKey,
+            eventType,
+            occurredAt,
+            globalTraceId: request.id,
+          }
+        );
 
         return reply.send({ ok: true });
       },

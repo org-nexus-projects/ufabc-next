@@ -9,6 +9,7 @@ import type { Mongoose } from 'mongoose';
 
 import { archivesController } from './controllers/archives-controller.js';
 import { authenticationController } from './controllers/authentication-controller.js';
+import { campaignLeadsController } from './controllers/campaign-leads-controller.js';
 import { CommunicationsIncomingWebhookController } from './controllers/communications-webhook-controller.js';
 import { componentPlansController } from './controllers/component-plans-controller.js';
 import componentsController from './controllers/components-controller.js';
@@ -39,6 +40,7 @@ const routesV2 = [
   studentsController,
   UfabcParserIncomingWebhookController,
   CommunicationsIncomingWebhookController,
+  campaignLeadsController,
   authenticationController,
   teacherSummaryController,
 ];

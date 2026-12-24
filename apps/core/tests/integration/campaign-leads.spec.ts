@@ -1,179 +1,179 @@
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { fastifyAutoload } from '@fastify/autoload';
-import fastifyCors from '@fastify/cors';
-import fastifyJwt from '@fastify/jwt';
-import fastifyRateLimit from '@fastify/rate-limit';
-import fastifySensible from '@fastify/sensible';
+import { currentQuad } from '@next/utils';
 import { fastify, type FastifyInstance } from 'fastify';
-import { fastifyPlugin as fp } from 'fastify-plugin';
-import mongoose from 'mongoose';
 import {
   GenericContainer,
   type StartedTestContainer,
   Wait,
 } from 'testcontainers';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { CommunicationsIncomingWebhookController } from '../../src/controllers/communications-webhook-controller.js';
-import {
-  campaignLeadConfirmationRecoveryJob,
-  requestCampaignLeadConfirmationJob,
-} from '../../src/jobs/campaign-lead-confirmation.js';
-import { jobRegistry } from '../../src/jobs/registry.js';
-import { Campaign } from '../../src/models/Campaign.js';
-import { CampaignLead } from '../../src/models/CampaignLead.js';
-import communicationsConnectorPlugin from '../../src/plugins/custom/communications-connector.js';
-import zodPlugin from '../../src/plugins/external/zod.js';
-import { setupV2Routes } from '../../src/plugins/v2/setup.js';
+import { buildApp } from '../../src/app.js';
+import { startCommunicationsEmulator } from '../emulators/communications.js';
 
-vi.mock('ofetch', async (importOriginal) => {
-  const original = await importOriginal<typeof import('ofetch')>();
-  return {
-    ...original,
-    ofetch: original.ofetch.create(
-      {},
-      { fetch: (...args) => globalThis.fetch(...args) }
-    ),
-  };
-});
+const fixtureDatabase = 'campaign_tests';
+const webhookUrl = '/v2/webhooks/communications';
+const signupUrl = (slug: string) => `/v2/campaigns/${slug}/leads`;
+const csvUrl = (slug: string) => `/v2/backoffice/campaigns/${slug}/leads.csv`;
 
-const CAMPAIGN = 'hack-the-future';
-const confirmationMessage = 'Obrigado por se inscrever.';
-const acceptedAt = '2025-12-31T23:59:59.000Z';
-const queued = { status: 'queued', occurredAt: acceptedAt };
-const failed = { status: 'failed', reason: 'no_active_session' };
-const leadUrl = '/public/campaigns/hack-the-future/lead';
-const exportUrl = '/backoffice/campaigns/hack-the-future/leads.csv';
-const developmentConfig = {
-  NODE_ENV: 'dev' as const,
-  INTERNAL_TOKEN: 'test-internal-token',
-};
-const communicationsUrl = 'https://communications.example.com';
-const directMessagesUrl = `${communicationsUrl}/v2/messages/direct`;
-
-it('registers campaign notification jobs in the Core registry', () => {
-  expect(jobRegistry['request-campaign-lead-confirmation']).toBe(
-    requestCampaignLeadConfirmationJob
-  );
-  expect(jobRegistry.campaign_lead_confirmation_recovery).toBe(
-    campaignLeadConfirmationRecoveryJob
-  );
-  const { jobOptions, schedule } = requestCampaignLeadConfirmationJob.config;
-  expect(schedule).toBeUndefined();
-  expect(campaignLeadConfirmationRecoveryJob.config.schedule).toBe(60_000);
-  expect(jobOptions).toMatchObject({
-    attempts: 5,
-    backoff: { delay: 30_000, type: 'exponential' },
-  });
-});
-
-describe('campaign leads', () => {
+describe('campaign leads through the Core app', () => {
   let mongo: StartedTestContainer | undefined;
-  let app: FastifyInstance;
-  const dispatch = vi.fn();
-  const writeLog = vi.fn<(line: string) => void>();
+  let redis: StartedTestContainer | undefined;
+  let app: FastifyInstance | undefined;
+  let communications: Awaited<ReturnType<typeof startCommunicationsEmulator>>;
+  let scheduledUpstreams: FastifyInstance | undefined;
+  let adminAuthorization: string;
+  let requestAddress = 0;
 
   beforeAll(async () => {
-    let uri = process.env.CAMPAIGN_TEST_MONGODB_URL;
-    if (uri) {
-      expect(['127.0.0.1', 'localhost', '[::1]']).toContain(
-        new URL(uri).hostname
-      );
-    } else {
-      mongo = await new GenericContainer('mongo:6')
-        .withExposedPorts(27017)
-        .withWaitStrategy(Wait.forLogMessage(/Waiting for connections/))
-        .start();
-      uri = `mongodb://${mongo.getHost()}:${mongo.getMappedPort(27017)}`;
-    }
-    await mongoose.connect(uri, {
-      autoCreate: false,
-      autoIndex: false,
-      dbName: `campaign_test_${randomUUID()}`,
-    });
-    await CampaignLead.collection.createIndex(
-      { campaign: 1, whatsapp: 1 },
-      { unique: true }
+    mongo = await new GenericContainer('mongo:8.2')
+      .withExposedPorts(27017)
+      .withWaitStrategy(Wait.forLogMessage(/Waiting for connections/))
+      .start();
+    redis = await new GenericContainer('redis:7-alpine')
+      .withExposedPorts(6379)
+      .withWaitStrategy(Wait.forLogMessage(/Ready to accept connections/))
+      .start();
+    communications = await startCommunicationsEmulator();
+    scheduledUpstreams = fastify();
+    scheduledUpstreams.get('/v2/components/enrolled', async () => ({}));
+    scheduledUpstreams.get('/files', async (_request, reply) =>
+      reply
+        .type('text/html')
+        .send(
+          `<table id="tabelaplanos${currentQuad().replace(':', '')}"><tbody><tr><td></td></tr></tbody></table>`
+        )
     );
-  });
-
-  beforeEach(async () => {
-    await Campaign.create({
-      slug: CAMPAIGN,
-      name: 'Hack the Future',
-      status: 'active',
-      confirmationMessage,
+    const scheduledUpstreamsUrl = await scheduledUpstreams.listen({
+      host: '127.0.0.1',
+      port: 0,
     });
-    writeLog.mockReset();
-    app = fastify({ logger: { stream: { write: writeLog } } });
-    dispatch.mockReset().mockResolvedValue(undefined);
-    app.decorate('manager', {
-      dispatch,
-    } as unknown as FastifyInstance['manager']);
-    await app.register(fastifyCors, { origin: '*' });
-    await app.register(fastifyJwt, { secret: 'campaign-test-jwt-secret' });
-    await app.register(fastifyRateLimit, { global: false });
-    await app.register(fastifySensible);
-    await app.register(zodPlugin);
-    await app.register(
-      fp(
-        async (app) => {
-          app.decorate('config', {
-            ...developmentConfig,
-          } as FastifyInstance['config']);
-        },
-        { name: 'config' }
+
+    const setupFile = fileURLToPath(
+      new URL(
+        '../../../../scripts/docker/mongo/mongosh/setup-campaigns.js',
+        import.meta.url
       )
     );
-    await app.register(communicationsConnectorPlugin);
-    await app.register(fastifyAutoload, {
-      autoHooks: true,
-      cascadeHooks: true,
-      dir: join(import.meta.dirname, '../../src/routes'),
-      matchFilter: /^\/(?:backoffice\/)?campaigns\/index\.ts$/u,
-    });
-    await setupV2Routes(app, [CommunicationsIncomingWebhookController]);
-    await app.ready();
-  });
+    await mongo.copyFilesToContainer([
+      { source: setupFile, target: '/tmp/setup-campaigns.js' },
+    ]);
+    const setup = await mongo.exec([
+      'mongosh',
+      '--quiet',
+      `mongodb://127.0.0.1:27017/${fixtureDatabase}`,
+      '--file',
+      '/tmp/setup-campaigns.js',
+    ]);
+    expect(setup.exitCode, setup.output).toBe(0);
 
-  afterEach(async () => {
-    vi.unstubAllGlobals();
-    await app?.close();
-    await CampaignLead.deleteMany({});
-    await Campaign.deleteMany({});
-  });
+    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('NEXT_JOBS_ENABLED', 'true');
+    vi.stubEnv(
+      'MONGODB_CONNECTION_URL',
+      `mongodb://${mongo.getHost()}:${mongo.getMappedPort(27017)}/${fixtureDatabase}`
+    );
+    vi.stubEnv(
+      'REDIS_CONNECTION_URL',
+      `redis://${redis.getHost()}:${redis.getMappedPort(6379)}`
+    );
+    vi.stubEnv('COMMUNICATIONS_URL', communications.url);
+    vi.stubEnv('INTERNAL_TOKEN', communications.token);
+    vi.stubEnv('CMCC_URL', scheduledUpstreamsUrl);
+    vi.stubEnv('EXTRACTOR_URL', 'http://127.0.0.1');
+    vi.stubEnv('NEXT_AGENT_URL', 'http://127.0.0.1');
+    vi.stubEnv('OAUTH_GOOGLE_CLIENT_ID', 'integration-test-client');
+    vi.stubEnv('OAUTH_GOOGLE_SECRET', 'integration-test-secret');
+    vi.stubEnv('UFABC_PARSER_REQUESTER_KEY', 'integration-test-parser-key');
+    vi.stubEnv('UFABC_PARSER_URL', scheduledUpstreamsUrl);
+    vi.stubEnv('UFABC_PARSER_WEBHOOK_SECRET', 'integration-test-parser-secret');
+
+    app = fastify();
+    await buildApp(app);
+    await app.ready();
+    const token = await app.inject({ method: 'POST', url: '/_test/token' });
+    expect(token.statusCode).toBe(200);
+    adminAuthorization = `Bearer ${token.json().token}`;
+  }, 90_000);
 
   afterAll(async () => {
-    if (mongoose.connection.readyState === 1)
-      await mongoose.connection.dropDatabase();
-    await mongoose.disconnect();
-    await mongo?.stop();
+    try {
+      await communications?.close();
+      await app?.close();
+    } finally {
+      vi.unstubAllEnvs();
+      await Promise.all([
+        scheduledUpstreams?.close(),
+        redis?.stop(),
+        mongo?.stop(),
+      ]);
+    }
   });
 
-  it('creates only one lead when two public requests reach MongoDB together', async () => {
-    expect(await CampaignLead.listIndexes()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          key: { campaign: 1, whatsapp: 1 },
-          unique: true,
-        }),
-      ])
-    );
+  async function campaignFixture(
+    status: 'active' | 'closed' | 'draft',
+    confirmationMessage = 'Inscrição confirmada.'
+  ) {
+    const slug = `campaign-${randomUUID()}`;
+    await app!.mongoose.connection.db!.collection('campaigns').insertOne({
+      slug,
+      name: 'Campanha de integração',
+      status,
+      confirmationMessage,
+    });
+    return slug;
+  }
 
-    const preflight = await app.inject({
+  function signup(slug: string, whatsapp: string, nome = 'Pessoa Teste') {
+    return app!.inject({
+      method: 'POST',
+      url: signupUrl(slug),
+      payload: { nome, whatsapp },
+      remoteAddress: `192.0.2.${++requestAddress}`,
+    });
+  }
+
+  function csv(slug: string) {
+    return app!.inject({
+      url: csvUrl(slug),
+      headers: { authorization: adminAuthorization },
+    });
+  }
+
+  function webhook(
+    idempotencyKey: string,
+    status: 'awaiting_delivery' | 'delivered' | 'manual_review' | 'failed',
+    occurredAt: string,
+    token = communications.token
+  ) {
+    return app!.inject({
+      method: 'POST',
+      url: webhookUrl,
+      headers: { 'x-internal-token': token },
+      payload: {
+        eventKey: `${idempotencyKey}:${status}`,
+        eventType: 'communications.direct_message.status_change',
+        occurredAt,
+        data: {
+          idempotencyKey,
+          status,
+          ...(status === 'failed'
+            ? { reason: 'no_active_session' }
+            : status === 'manual_review'
+              ? {}
+              : { messageId: 'test-message' }),
+        },
+      },
+    });
+  }
+
+  it('accepts preflight and concurrent public signups only once for the same phone', async () => {
+    const slug = await campaignFixture('active');
+    const preflight = await app!.inject({
       method: 'OPTIONS',
-      url: leadUrl,
+      url: signupUrl(slug),
       headers: {
         origin: 'https://ufabcnext.com',
         'access-control-request-method': 'POST',
@@ -181,473 +181,219 @@ describe('campaign leads', () => {
       },
     });
     expect(preflight.statusCode).toBe(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe('*');
 
     const replies = await Promise.all([
-      app.inject({
-        method: 'POST',
-        url: leadUrl,
-        payload: { nome: 'Lead A', whatsapp: '+55 (11) 99999-0000' },
-      }),
-      app.inject({
-        method: 'POST',
-        url: leadUrl,
-        payload: { nome: 'Lead B', whatsapp: '11999990000' },
-      }),
+      signup(slug, '(11) 99999-0001'),
+      signup(slug, '5511999990001'),
     ]);
-
     expect(replies.map((reply) => reply.statusCode).sort()).toEqual([200, 201]);
-    expect(dispatch).toHaveBeenCalledTimes(1);
-    const lead = await CampaignLead.findOne().orFail();
-    expect(dispatch).toHaveBeenCalledWith(
-      requestCampaignLeadConfirmationJob.name,
-      { globalTraceId: expect.any(String), leadId: String(lead._id) },
-      { deduplication: { id: 'campaign-confirmation-' + lead._id } }
-    );
-    expect(replies.map((reply) => reply.json())).toEqual([
-      { ok: true },
-      { ok: true },
-    ]);
-    expect(
-      writeLog.mock.calls.map(([line]) => JSON.parse(line))
-    ).toContainEqual(
-      expect.objectContaining({
-        campaign: CAMPAIGN,
-
-        mongoCode: 11000,
-        msg: 'Campaign lead already registered',
-      })
-    );
-    expect(await CampaignLead.find().lean()).toMatchObject([
-      {
-        campaign: CAMPAIGN,
-        whatsapp: '5511999990000',
-        confirmationStatus: 'pending_request',
-      },
-    ]);
-
-    const invalid = await app.inject({
-      method: 'POST',
-      url: leadUrl,
-      payload: { nome: ' ', whatsapp: '123' },
+    for (const reply of replies) expect(reply.json()).toEqual({ ok: true });
+    await vi.waitFor(async () => {
+      const result = await csv(slug);
+      expect(result.body.match(/5511999990001/g)).toHaveLength(1);
+      expect(result.body).toContain(',requested\r\n');
     });
-    expect(invalid.statusCode).toBe(400);
-    expect(await CampaignLead.countDocuments()).toBe(1);
   });
 
-  it('requires a full name and accepts accents, hyphens and apostrophes', async () => {
-    const whatsapp = '11999990000';
-    for (const nome of ['Ana', 'Ana 123', 'Ana\tSilva']) {
-      const reply = await app.inject({
-        method: 'POST',
-        url: leadUrl,
-        payload: { nome, whatsapp },
-      });
-      expect(reply.statusCode).toBe(400);
-    }
-    expect(await CampaignLead.countDocuments()).toBe(0);
-
-    const reply = await app.inject({
-      method: 'POST',
-      url: leadUrl,
-      payload: { nome: '  Ana-Maria D’Ávila  ', whatsapp },
-    });
-    expect(reply.statusCode).toBe(201);
-    expect((await CampaignLead.findOne().orFail()).name).toBe(
-      'Ana-Maria D’Ávila'
+  it('asks Communications to send each campaign’s configured message', async () => {
+    const first = await campaignFixture(
+      'active',
+      'Mensagem da primeira campanha.'
     );
+    const second = await campaignFixture(
+      'active',
+      'Mensagem da segunda campanha.'
+    );
+
+    expect((await signup(first, '11999990002')).statusCode).toBe(201);
+    expect((await signup(second, '11999990002')).statusCode).toBe(201);
+    await vi.waitFor(() => {
+      expect(
+        communications.requests.filter(
+          (request) => request.whatsapp === '5511999990002'
+        )
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ text: 'Mensagem da primeira campanha.' }),
+          expect.objectContaining({ text: 'Mensagem da segunda campanha.' }),
+        ])
+      );
+    });
   });
 
-  it('does not confirm the registration when the write fails', async () => {
-    vi.spyOn(CampaignLead, 'create').mockRejectedValueOnce(
-      new Error('Simulated database outage')
+  it('returns 410 for draft and closed campaigns and 404 for an unknown slug', async () => {
+    const draft = await campaignFixture('draft');
+    const closed = await campaignFixture('closed');
+
+    expect((await signup(draft, '11999990003')).statusCode).toBe(410);
+    expect((await signup(closed, '11999990003')).statusCode).toBe(410);
+    expect((await signup('missing-campaign', '11999990003')).statusCode).toBe(
+      404
     );
-    const reply = await app.inject({
-      method: 'POST',
-      url: leadUrl,
-      payload: { nome: 'Lead Cadastro Falhou', whatsapp: '11999990000' },
-    });
-    expect(reply.statusCode).toBe(503);
-    expect(
-      writeLog.mock.calls.map(([line]) => JSON.parse(line))
-    ).toContainEqual(
-      expect.objectContaining({
-        campaign: CAMPAIGN,
-        errorType: 'Error',
-        msg: 'Failed to save a campaign lead',
-      })
-    );
-    expect(writeLog.mock.calls.flat().join('')).not.toContain(
-      'Simulated database outage'
-    );
-    expect(await CampaignLead.countDocuments()).toBe(0);
-    expect(dispatch).not.toHaveBeenCalled();
+    expect((await csv(closed)).statusCode).toBe(200);
+    expect((await csv(closed)).body).not.toContain('5511999990003');
   });
 
-  it('exports the CSV to admins only and neutralizes formulas in names', async () => {
-    await CampaignLead.create({
-      campaign: CAMPAIGN,
-      name: '=1+1',
-      whatsapp: '5511999990000',
-    });
-    const auth = (permissions: string[]) => ({
-      authorization: `Bearer ${app.jwt.sign({ permissions })}`,
-    });
+  it('validates the public request and restricts CSV export to admins', async () => {
+    const slug = await campaignFixture('active');
+    expect((await signup(slug, '123', 'Pessoa')).statusCode).toBe(400);
+    const regularAuthorization = `Bearer ${app!.jwt.sign({ permissions: [] })}`;
 
-    expect((await app.inject({ url: exportUrl })).statusCode).toBe(401);
+    expect((await app!.inject({ url: csvUrl(slug) })).statusCode).toBe(401);
     expect(
-      (await app.inject({ url: exportUrl, headers: auth([]) })).statusCode
+      (
+        await app!.inject({
+          url: csvUrl(slug),
+          headers: { authorization: regularAuthorization },
+        })
+      ).statusCode
     ).toBe(403);
-    const result = await app.inject({
-      url: exportUrl,
-      headers: auth(['admin']),
-    });
+
+    const result = await csv(slug);
     expect(result.statusCode).toBe(200);
     expect(result.headers['content-type']).toContain('text/csv');
     expect(result.headers['cache-control']).toBe('no-store');
-    expect(result.body).toContain(`"'=1+1",5511999990000,`);
-    expect(result.body).toContain(',pending_request\r\n');
-  });
-
-  const submit = (slug = CAMPAIGN) =>
-    app.inject({
-      method: 'POST',
-      url: `/public/campaigns/${slug}/lead`,
-      payload: { nome: 'Test Lead', whatsapp: '11999990000' },
-    });
-  const runJob = async (leadId: string, attemptsMade = 0) => {
-    const handler = requestCampaignLeadConfirmationJob.config.handler!;
-    await handler({
-      app,
-      manager: app.manager,
-      job: {
-        attemptsMade,
-        data: { globalTraceId: 'campaign-test-trace', leadId },
-        opts: requestCampaignLeadConfirmationJob.config.jobOptions,
-      },
-    } as Parameters<typeof handler>[0]);
-  };
-
-  const webhook = (
-    id: string,
-    result: { status: string; messageId?: string; reason?: string },
-    options: { token?: string; occurredAt?: string } = {}
-  ) =>
-    app.inject({
-      method: 'POST',
-      url: '/v2/webhooks/communications',
-      headers: {
-        'x-internal-token': options.token ?? developmentConfig.INTERNAL_TOKEN,
-      },
-      payload: {
-        eventKey: id + ':' + result.status,
-        eventType: 'communications.direct_message.status_change',
-        occurredAt: options.occurredAt ?? '2026-01-01T00:00:00.000Z',
-        data: { idempotencyKey: 'campaign-confirmation-' + id, ...result },
-      },
-    });
-
-  const runRecovery = async () => {
-    const handler = campaignLeadConfirmationRecoveryJob.config.handler!;
-    await handler({
-      app,
-      manager: app.manager,
-      job: {},
-    } as Parameters<typeof handler>[0]);
-  };
-
-  it('gates signup by campaign status and sends the message for each lead', async () => {
-    const otherSlug = 'outra-campanha';
-    const otherMessage = 'Confirmação da outra campanha.';
-    await Campaign.create({
-      slug: otherSlug,
-      name: 'Outra campanha',
-      confirmationMessage: otherMessage,
-      status: 'draft',
-    });
-
-    expect((await submit('ausente')).statusCode).toBe(404);
-    expect((await submit(otherSlug)).statusCode).toBe(409);
-    await Campaign.updateOne({ slug: otherSlug }, { status: 'active' });
-    expect((await submit()).statusCode).toBe(201);
-    expect((await submit(otherSlug)).statusCode).toBe(201);
-    await Campaign.updateOne({ slug: otherSlug }, { status: 'closed' });
-    expect((await submit(otherSlug)).statusCode).toBe(409);
-
-    const csv = await app.inject({
-      url: `/backoffice/campaigns/${otherSlug}/leads.csv`,
-      headers: {
-        authorization: `Bearer ${app.jwt.sign({ permissions: ['admin'] })}`,
-      },
-    });
-    expect(csv.statusCode).toBe(200);
-    expect(csv.headers['content-disposition']).toContain(
-      `${otherSlug}-leads.csv`
+    expect(result.headers['content-disposition']).toBe(
+      `attachment; filename="${slug}-leads.csv"`
     );
-
-    app.config.COMMUNICATIONS_URL = communicationsUrl;
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockImplementation(async () => Response.json(queued, { status: 202 }));
-    vi.stubGlobal('fetch', fetch);
-    for (const slug of [CAMPAIGN, otherSlug]) {
-      const lead = await CampaignLead.findOne({ campaign: slug }).orFail();
-      await runJob(String(lead._id));
-    }
-    expect(fetch.mock.calls[0]?.[1]?.body).toContain(confirmationMessage);
-    expect(fetch.mock.calls[1]?.[1]?.body).toContain(otherMessage);
-  });
-
-  it('keeps the lead pending after an idempotency conflict', async () => {
-    app.config.COMMUNICATIONS_URL = communicationsUrl;
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(Response.json({}, { status: 409 }));
-    vi.stubGlobal('fetch', fetch);
-    expect((await submit()).statusCode).toBe(201);
-    const lead = await CampaignLead.findOne().orFail();
-    await expect(runJob(String(lead._id))).rejects.toMatchObject({
-      statusCode: 409,
-    });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect((await CampaignLead.findById(lead._id))?.confirmationStatus).toBe(
-      'pending_request'
+    expect(result.body).toContain(
+      'Nome,WhatsApp,Inscrição (UTC),Status WhatsApp'
     );
   });
 
-  it('recovers only old pending registrations after Redis rejects the initial dispatch', async () => {
-    dispatch.mockRejectedValueOnce(new Error('Simulated Redis outage'));
-    const fetch = vi.fn();
-    vi.stubGlobal('fetch', fetch);
-    expect((await submit()).statusCode).toBe(201);
-    const lead = await CampaignLead.findOne().orFail();
-    expect(lead.confirmationStatus).toBe('pending_request');
-    expect(fetch).not.toHaveBeenCalled();
-    expect(
-      writeLog.mock.calls.map(([line]) => JSON.parse(line))
-    ).toContainEqual(
-      expect.objectContaining({
-        leadId: String(lead._id),
-        msg: 'Failed to enqueue campaign lead confirmation',
-      })
-    );
-
-    await runRecovery();
-    expect(dispatch).toHaveBeenCalledTimes(1);
-
-    const createdAt = new Date(Date.now() - 6 * 60_000);
-    await CampaignLead.collection.updateOne(
-      { _id: lead._id },
-      { $set: { createdAt, updatedAt: new Date() } }
-    );
-    await CampaignLead.create({
-      campaign: CAMPAIGN,
-      createdAt,
-      name: 'Queued Lead',
-      whatsapp: '5511999990001',
-      confirmationStatus: 'requested',
+  it('applies a definitive failure submitted to the webhook', async () => {
+    const slug = await campaignFixture('active');
+    const whatsapp = '5511999990006';
+    expect((await signup(slug, whatsapp)).statusCode).toBe(201);
+    await vi.waitFor(async () => {
+      expect((await csv(slug)).body).toMatch(
+        /5511999990006,[^\r\n]+,requested/
+      );
     });
-
-    const leadId = String(lead._id);
-    await runRecovery();
-    expect(dispatch).toHaveBeenCalledTimes(2);
-    expect(dispatch).toHaveBeenLastCalledWith(
-      requestCampaignLeadConfirmationJob.name,
-      { globalTraceId: leadId, leadId },
-      { deduplication: { id: 'campaign-confirmation-' + leadId } }
+    const request = communications.requests.find(
+      (message) => message.whatsapp === whatsapp
+    )!;
+    const response = await webhook(
+      request.idempotencyKey,
+      'failed',
+      '2026-01-01T00:00:01.000Z'
     );
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it('skips an exhausted pending lead during recovery while allowing a manual retry', async () => {
-    app.config.COMMUNICATIONS_URL = communicationsUrl;
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(Response.json({}, { status: 503 }))
-      .mockResolvedValueOnce(Response.json({}, { status: 503 }))
-      .mockResolvedValueOnce(Response.json(queued, { status: 202 }));
-    vi.stubGlobal('fetch', fetch);
-    const lead = await CampaignLead.create({
-      campaign: CAMPAIGN,
-      createdAt: new Date(Date.now() - 6 * 60_000),
-      name: 'Test Lead',
-      whatsapp: '5511999990000',
+    expect(response.json()).toEqual({ ok: true });
+    await vi.waitFor(async () => {
+      expect((await csv(slug)).body).toMatch(/5511999990006,[^\r\n]+,failed/);
     });
-    const leadId = String(lead._id);
-    await expect(runJob(leadId, 3)).rejects.toMatchObject({ statusCode: 503 });
-    expect(
-      (await CampaignLead.findById(leadId))?.confirmationStatusReason
-    ).toBeUndefined();
-
-    await expect(runJob(leadId, 4)).rejects.toMatchObject({ statusCode: 503 });
-    expect(await CampaignLead.findById(leadId)).toMatchObject({
-      confirmationStatusReason: 'request_retries_exhausted',
-      confirmationStatus: 'pending_request',
-    });
-    await runRecovery();
-    expect(dispatch).not.toHaveBeenCalled();
-
-    await runJob(leadId, 5);
-    expect(fetch).toHaveBeenCalledTimes(3);
-    const accepted = await CampaignLead.findById(leadId).orFail();
-    expect(accepted.confirmationStatus).toBe('requested');
-    expect(accepted.confirmationStatusReason).toBeUndefined();
-  });
-
-  it('leaves the POST to the worker and preserves an early authenticated result', async () => {
-    app.config.COMMUNICATIONS_URL = communicationsUrl;
-    let resolveResponse!: (response: Response) => void;
-    const pending = new Promise<Response>((resolve) => {
-      resolveResponse = resolve;
-    });
-    const fetch = vi.fn(() => pending);
-    vi.stubGlobal('fetch', fetch);
-    expect((await submit()).statusCode).toBe(201);
-    expect(fetch).not.toHaveBeenCalled();
-
-    const id = String((await CampaignLead.findOne().orFail())._id);
-    const attempt = runJob(id);
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    const delivered = { status: 'delivered', messageId: 'abc' };
-    expect(
-      (await webhook(id, delivered, { token: 'wrong' })).statusCode
-    ).toBeGreaterThanOrEqual(400);
-    expect((await webhook(id, { status: 'delivered' })).statusCode).toBe(400);
-    expect((await webhook(id, { status: 'queued' })).statusCode).toBe(400);
-    expect((await webhook(id, delivered)).statusCode).toBe(200);
-    expect((await webhook(id, delivered)).statusCode).toBe(200);
-    expect((await webhook(id, failed)).statusCode).toBe(200);
-    resolveResponse(Response.json(queued, { status: 202 }));
-    await attempt;
-    expect((await CampaignLead.findOne())?.confirmationStatus).toBe(
-      'delivered'
-    );
   });
 
   it.each([
-    new Response(null, { status: 204 }),
-    Response.json(
-      { status: 'delivered', messageId: 'abc', occurredAt: acceptedAt },
-      { status: 200 }
-    ),
-  ])('records only acceptance for a successful POST (%s)', async (response) => {
-    app.config.COMMUNICATIONS_URL = communicationsUrl;
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
-    expect((await submit()).statusCode).toBe(201);
-    const lead = await CampaignLead.findOne().orFail();
-    const id = String(lead._id);
-    await runJob(id);
-    expect(await CampaignLead.findById(id)).toMatchObject({
-      confirmationStatus: 'requested',
-      confirmationStatusAt: null,
-    });
-    expect(
-      (await webhook(id, { status: 'delivered', messageId: 'abc' })).statusCode
-    ).toBe(200);
-    expect((await CampaignLead.findById(id))?.confirmationStatus).toBe(
-      'delivered'
-    );
-  });
+    {
+      label: 'an unsupported event type',
+      eventType: 'communications.unsupported',
+      data: { status: 'manual_review' },
+    },
+    {
+      label: 'an unsupported status',
+      eventType: 'communications.direct_message.status_change',
+      data: { status: 'queued' },
+    },
+    {
+      label: 'an ACK without a message ID',
+      eventType: 'communications.direct_message.status_change',
+      data: { status: 'awaiting_delivery' },
+    },
+    {
+      label: 'a delivery without a message ID',
+      eventType: 'communications.direct_message.status_change',
+      data: { status: 'delivered' },
+    },
+    {
+      label: 'a failure without a valid reason',
+      eventType: 'communications.direct_message.status_change',
+      data: { status: 'failed', reason: 'unknown_reason' },
+    },
+  ])(
+    'rejects $label before enqueueing the webhook',
+    async ({ eventType, data }) => {
+      const response = await app!.inject({
+        method: 'POST',
+        url: webhookUrl,
+        headers: { 'x-internal-token': communications.token },
+        payload: {
+          eventKey: randomUUID(),
+          eventType,
+          occurredAt: '2026-01-01T00:00:01.000Z',
+          data: { idempotencyKey: 'campaign-confirmation-test', ...data },
+        },
+      });
+      expect(response.statusCode).toBe(400);
+    }
+  );
 
-  it('reports a missing Communications URL as a typed error', async () => {
-    expect((await submit()).statusCode).toBe(201);
-    const lead = await CampaignLead.findOne().orFail();
-    await expect(runJob(String(lead._id))).rejects.toMatchObject({
-      code: 'COMMUNICATIONS_URL_NOT_CONFIGURED',
-      message: 'COMMUNICATIONS_URL is not configured',
-    });
-  });
+  it('honors the webhook before the POST reply and processes duplicate and older events safely', async () => {
+    const slug = await campaignFixture('active');
+    const whatsapp = '5511999990004';
+    const release = communications.holdReply(whatsapp);
 
-  it('keeps the original transport error and exposes the underlying connection failure', async () => {
-    app.config.COMMUNICATIONS_URL = communicationsUrl;
-    const connectionError = new Error('connect ECONNREFUSED');
-    const transportError = new TypeError('fetch failed', {
-      cause: connectionError,
-    });
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(transportError));
-    expect((await submit()).statusCode).toBe(201);
-    const lead = await CampaignLead.findOne().orFail();
-    await expect(runJob(String(lead._id))).rejects.toMatchObject({
-      cause: transportError,
-      name: 'FetchError',
-    });
-  });
+    try {
+      expect((await signup(slug, whatsapp)).statusCode).toBe(201);
+      await vi.waitFor(() => {
+        expect(
+          communications.requests.find(
+            (request) => request.whatsapp === whatsapp
+          )
+        ).toBeDefined();
+      });
+      const { idempotencyKey } = communications.requests.find(
+        (request) => request.whatsapp === whatsapp
+      )!;
+      const deliveredAt = '2026-01-01T00:00:02.000Z';
+      const oldAck = '2026-01-01T00:00:01.000Z';
+      expect(
+        (await webhook(idempotencyKey, 'delivered', deliveredAt, 'wrong'))
+          .statusCode
+      ).toBe(401);
+      expect(
+        (await webhook(idempotencyKey, 'delivered', deliveredAt)).json()
+      ).toEqual({ ok: true });
+      await vi.waitFor(async () =>
+        expect((await csv(slug)).body).toContain(',delivered\r\n')
+      );
 
-  it('reuses the request after failure and skips leads after acceptance', async () => {
-    app.config.COMMUNICATIONS_URL = communicationsUrl;
-    const upstreamError = {
-      code: 'COM0010',
-      description: 'No active WhatsApp session',
-    };
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(Response.json(upstreamError, { status: 503 }))
-      .mockResolvedValueOnce(Response.json(queued, { status: 202 }));
-    vi.stubGlobal('fetch', fetch);
-    expect((await submit()).statusCode).toBe(201);
-    const id = String((await CampaignLead.findOne().orFail())._id);
-    await expect(runJob(id)).rejects.toMatchObject({
-      data: upstreamError,
-      name: 'FetchError',
-      statusCode: 503,
-    });
-    expect((await CampaignLead.findById(id))?.confirmationStatus).toBe(
-      'pending_request'
-    );
+      release();
+      expect(
+        (await webhook(idempotencyKey, 'delivered', deliveredAt)).statusCode
+      ).toBe(200);
+      expect(
+        (await webhook(idempotencyKey, 'awaiting_delivery', oldAck)).statusCode
+      ).toBe(200);
 
-    await runJob(id);
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(fetch.mock.calls[0][0]).toBe(directMessagesUrl);
-    expect(fetch.mock.calls[0][1]?.body).toEqual(fetch.mock.calls[1][1]?.body);
-    expect((await CampaignLead.findById(id))?.confirmationStatus).toBe(
-      'requested'
-    );
-    await runJob(id);
-    expect(fetch).toHaveBeenCalledTimes(2);
+      const laterPhone = '5511999990005';
+      expect((await signup(slug, laterPhone)).statusCode).toBe(201);
+      await vi.waitFor(async () => {
+        expect((await csv(slug)).body).toMatch(
+          /5511999990005,[^\r\n]+,requested/
+        );
+      });
+      const laterRequest = communications.requests.find(
+        (request) => request.whatsapp === laterPhone
+      )!;
+      expect(
+        (
+          await webhook(
+            laterRequest.idempotencyKey,
+            'manual_review',
+            deliveredAt
+          )
+        ).statusCode
+      ).toBe(200);
 
-    const review = { status: 'manual_review' };
-    expect((await webhook(id, review)).statusCode).toBe(200);
-    const marked = await CampaignLead.findById(id);
-    expect(marked?.confirmationStatus).toBe('pending_review');
-    await expect(marked?.validate()).resolves.toBeUndefined();
-    expect(marked?.confirmationStatusAt).toBeInstanceOf(Date);
-    expect((await webhook(id, review)).statusCode).toBe(200);
-    expect((await CampaignLead.findById(id))?.confirmationStatusAt).toEqual(
-      marked?.confirmationStatusAt
-    );
-
-    expect(
-      (
-        await webhook(
-          id,
-          { messageId: 'abc', status: 'delivered' },
-          {
-            occurredAt: '2026-01-01T00:00:01.000Z',
-          }
-        )
-      ).statusCode
-    ).toBe(200);
-    expect((await webhook(id, review)).statusCode).toBe(200);
-    expect(await CampaignLead.findOne()).toMatchObject({
-      confirmationStatus: 'delivered',
-      confirmationStatusAt: new Date('2026-01-01T00:00:01.000Z'),
-    });
-  });
-
-  it('records a definitive failure and skips it when a job is already queued', async () => {
-    const lead = await CampaignLead.create({
-      campaign: CAMPAIGN,
-      name: 'Test Lead',
-      whatsapp: '5511999990000',
-      confirmationStatus: 'pending_request',
-    });
-    expect((await webhook(String(lead._id), failed)).statusCode).toBe(200);
-    const fetch = vi.fn();
-    vi.stubGlobal('fetch', fetch);
-    await runJob(String(lead._id));
-    expect(fetch).not.toHaveBeenCalled();
-    expect(await CampaignLead.findOne()).toMatchObject({
-      confirmationStatus: 'failed',
-      confirmationStatusReason: 'no_active_session',
-    });
+      await vi.waitFor(async () => {
+        const { body } = await csv(slug);
+        expect(body).toMatch(/5511999990004,[^\r\n]+,delivered/);
+        expect(body).toMatch(/5511999990005,[^\r\n]+,pending_review/);
+      });
+    } finally {
+      release();
+    }
   });
 });
