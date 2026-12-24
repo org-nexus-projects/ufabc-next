@@ -14,7 +14,6 @@ export default defineContentScript({
       };
 
       await sendResults(results);
-
     } catch (error) {
       logger.error({ error }, '[Moodle] Erro ao fazer scraping');
     }
@@ -28,15 +27,18 @@ async function getToken() {
   try {
     const token = await sendMessage('getTokenMoodle', {
       action: 'getTokenMoodle',
-      pageURL: document.URL
-    })
+      pageURL: document.URL,
+    });
     if (!token) {
-      logger.error('Could not retrieve token, please try again')
-      return null
+      logger.error('Could not retrieve token, please try again');
+      return null;
     }
     return token.value;
   } catch (error) {
-    logger.error({ error }, "Failed to get MoodleSession from background script");
+    logger.error(
+      { error },
+      'Failed to get MoodleSession from background script'
+    );
     return null;
   }
 }

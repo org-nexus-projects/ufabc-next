@@ -2,6 +2,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "dependsOn": ["^build", "tsc"],
       "env": [
         "NEXT_WEB_TARGET",
         "WEB_PRODUCTION_API_BASE_URL",
@@ -31,9 +32,6 @@
         "VITE_AXIOM_DATASET"
       ],
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
-    },
-    "tsc": {
-      "dependsOn": ["^build", "build"]
     }
   }
 }

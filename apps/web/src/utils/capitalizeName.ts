@@ -1,4 +1,4 @@
-export const capitalizeName = (name: string|undefined): string => {
+export const capitalizeName = (name: string | undefined): string => {
   if (!name) return '';
   return name
     .toLowerCase()

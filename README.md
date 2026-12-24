@@ -105,6 +105,7 @@ Os manifests `package.json` são a fonte de verdade para os demais comandos e pr
 Os comandos de workspace executam as tarefas declaradas pelos pacotes:
 
 ```sh
+pnpm fmt:check # `pnpm fmt` corrige
 pnpm lint
 pnpm test
 pnpm tsc
