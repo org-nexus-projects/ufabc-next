@@ -7,9 +7,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/repositories/component-plans-repository.js', () => ({
-  ComponentPlansRepository: vi.fn(() => ({
-    findLatestByComponent: mocks.findLatestPlan,
-  })),
+  ComponentPlansRepository: vi.fn(function ComponentPlansRepository() {
+    return {
+      findLatestByComponent: mocks.findLatestPlan,
+    };
+  }),
 }));
 
 describe('ComponentPlansService.findLatestPlan', () => {

@@ -20,13 +20,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/connectors/moodle.js', () => ({
-  MoodleConnector: vi.fn(() => ({
-    downloadFileStream: mocks.downloadFileStream,
-  })),
+  MoodleConnector: vi.fn(function MoodleConnector() {
+    return {
+      downloadFileStream: mocks.downloadFileStream,
+    };
+  }),
 }));
 vi.mock('../../src/models/Teacher.js', () => ({ findTeacher: vi.fn() }));
 vi.mock('../../src/repositories/components-repository.js', () => ({
-  ComponentsRepository: vi.fn(() => ({})),
+  ComponentsRepository: vi.fn(function ComponentsRepository() {
+    return {};
+  }),
 }));
 
 const PDF_CONTENT = 'PDF_DATA_FOR_MEMORY_TEST';
