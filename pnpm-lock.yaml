@@ -364,7 +364,7 @@ overrides:
   nanoid@<3.3.18: 3.3.18
   follow-redirects@<1.16.2: 1.16.2
   ws@>=8.0.0 <8.23.0: 8.23.0
-  tmp@<0.2.6: 0.2.6
+  tmp@<0.2.6: 0.2.7
   form-data@>=4.0.0 <4.0.6: 4.0.6
   immutable@>=5.0.0 <5.1.8: 5.1.8
   source-map-js@<1.2.2: 1.2.2
@@ -7347,8 +7347,8 @@ packages:
     resolution: {integrity: sha512-kCwffuaH8ntKtygnWe1b4BJKWiCUH30n5KfoTr6IchcXOwR7chAOFJxFrH3vjANafUYrIA4a7SDL+nn7SiR4Sw==}
     hasBin: true
 
-  tmp@0.2.6:
-    resolution: {integrity: sha512-5sJPdPjfI5Kx+qbrDesxkglRBxW//g7hCsqspEjwkewGvBMGIKMOTKzLt1hFVJzyadba3lDUN20O9qhvbQUSTA==}
+  tmp@0.2.7:
+    resolution: {integrity: sha512-e0votIpp4Uo2AJYSzVHV6xCcawuiez3DzqDAbrTc3YxBkplN6e+dM13ZeIcZnDg/QpSuU2zfZ3rzwY8ukEnaXw==}
     engines: {node: '>=14.14'}
 
   to-regex-range@5.0.1:
@@ -14477,7 +14477,7 @@ snapshots:
       properties-reader: 3.0.1
       ssh-remote-port-forward: 1.0.4
       tar-fs: 3.1.2
-      tmp: 0.2.6
+      tmp: 0.2.7
       undici: 7.30.2
     transitivePeerDependencies:
       - bare-abort-controller
@@ -14546,7 +14546,7 @@ snapshots:
     dependencies:
       tldts-core: 7.4.2
 
-  tmp@0.2.6: {}
+  tmp@0.2.7: {}
 
   to-regex-range@5.0.1:
     dependencies:
@@ -15046,7 +15046,7 @@ snapshots:
       source-map-support: 0.5.21
       strip-bom: 5.0.0
       strip-json-comments: 5.0.2
-      tmp: 0.2.6
+      tmp: 0.2.7
       update-notifier: 7.3.1
       watchpack: 2.4.4
       zip-dir: 2.0.0
