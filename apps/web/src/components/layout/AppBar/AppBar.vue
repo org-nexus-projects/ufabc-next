@@ -1,12 +1,24 @@
 <template>
-  <v-app>
+  <v-app
+    :style="{
+      '--portal-announcement-height': `${announcementHeight}px`,
+      '--portal-announcement-offset': `${announcementOffset}px`,
+    }"
+  >
+    <PortalAnnouncement
+      v-if="activeAnnouncement"
+      :announcement="activeAnnouncement"
+      :offscreen="announcementOffset === 0"
+    />
+
     <v-navigation-drawer
-      v-if="authStore.user?.confirmed || layout === 'include-sidebar'"
+      v-if="hasHeader"
       v-model="drawer"
+      class="portal-drawer"
       color="navigation"
       width="240"
     >
-      <div class="d-flex flex-column" style="height: 100%">
+      <div class="d-flex flex-column h-100">
         <div class="flex-grow-0">
           <v-list>
             <div class="py-4 d-flex justify-center align-center">
@@ -139,12 +151,10 @@
     </v-navigation-drawer>
 
     <v-app-bar
-      v-if="authStore.user?.confirmed || layout === 'include-sidebar'"
-      app
-      height="min-content"
+      v-if="hasHeader"
+      :height="headerHeight"
       class="header"
       color="appbar"
-      style="height: 64px"
     >
       <div class="d-flex align-center w-100">
         <v-app-bar-nav-icon
@@ -178,10 +188,9 @@
         <v-btn
           color="primary"
           class="d-flex align-center justify-center"
-          height="100%"
+          :height="headerHeight"
           aria-label="Toggle theme"
           flat
-          style="min-height: 64px"
           @click="toggleTheme"
         >
           <v-img
@@ -193,14 +202,11 @@
         </v-btn>
       </div>
     </v-app-bar>
-    <div
-      v-if="authStore.user?.confirmed || layout === 'include-sidebar'"
-      style="height: 64px"
-    />
     <slot />
   </v-app>
 </template>
 <script setup lang="ts">
+import { useWindowScroll } from '@vueuse/core';
 import dayjs from 'dayjs';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -210,7 +216,9 @@ import moonIcon from '@/assets/icons/moon.svg';
 import sunIcon from '@/assets/icons/sun.svg';
 import logoDark from '@/assets/logo.svg';
 import logoLight from '@/assets/logo_white.svg';
+import PortalAnnouncement from '@/components/layout/PortalAnnouncement.vue';
 import { applyChartsTheme } from '@/config/highcharts';
+import { portalAnnouncement } from '@/config/portalAnnouncement';
 import { UserMenu } from '@/features/auth/components/UserMenu';
 import { eventTracker } from '@/helpers/EventTracker';
 import { WebEvent } from '@/helpers/WebEvent';
@@ -224,7 +232,23 @@ const theme = useTheme();
 
 const getCurrentDate = () => dayjs();
 
-const layout = computed(() => router.currentRoute.value.meta.layout ?? null);
+const hasHeader = computed(
+  () =>
+    authStore.user?.confirmed ||
+    router.currentRoute.value.meta.layout === 'include-sidebar'
+);
+
+const activeAnnouncement = computed(() =>
+  hasHeader.value ? portalAnnouncement : null
+);
+const headerHeight = 64;
+const announcementHeight = 56;
+const { y: scrollY } = useWindowScroll();
+const announcementOffset = computed(() =>
+  activeAnnouncement.value
+    ? Math.max(0, announcementHeight - Math.max(0, scrollY.value))
+    : 0
+);
 
 const handleLogout = () => {
   authStore.logOut();
@@ -275,19 +299,26 @@ const toggleTheme = () => {
 const { externalNavigationItems, internalNavigationItems } =
   useNavigationItems();
 </script>
-<style scoped lang="scss">
+<style scoped>
 .v-list-item {
   font-size: 14px;
 }
-</style>
 
-<style scoped lang="scss">
 .header {
   box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.05) !important;
 }
 
+.header,
+.portal-drawer {
+  margin-top: var(--portal-announcement-offset);
+}
+
+.portal-drawer {
+  max-height: calc(100% - var(--portal-announcement-offset));
+}
+
 .featured-chip {
-  background-color: #37bba3;
+  background-color: rgb(var(--v-theme-ufabcnext-green));
   border-radius: 4px;
   color: #fff;
   opacity: 1;

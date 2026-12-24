@@ -2,12 +2,7 @@
   <VueQueryDevtools v-if="isLocal" />
   <AppBar :key="authStore.user?.ra">
     <v-main>
-      <v-container
-        id="app-container"
-        :style="`min-height: calc(100vh${
-          confirmedUser || layout === 'include-sidebar' ? '- 64px' : ''
-        }); min-height: calc(100svh- 64px})`"
-      >
+      <v-container id="app-container">
         <router-view />
       </v-container>
     </v-main>
@@ -18,8 +13,7 @@
 import { setTokenGetter } from '@next/services';
 import { VueQueryDevtools } from '@tanstack/vue-query-devtools';
 import { ElMessage } from 'element-plus';
-import { computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { onMounted } from 'vue';
 
 import { AppBar } from '@/components/layout/AppBar';
 import { useAuthStore } from '@/stores/auth';
@@ -29,9 +23,6 @@ import { eventTracker } from './helpers/EventTracker';
 const isLocal = import.meta.env.VITE_APP_ENV === 'local';
 
 const authStore = useAuthStore();
-const router = useRouter();
-const layout = computed(() => router.currentRoute.value.meta.layout ?? null);
-const confirmedUser = computed(() => !!authStore.user?.confirmed);
 
 onMounted(async () => {
   window.Toaster = ElMessage;
@@ -63,6 +54,8 @@ html {
 
 #app-container {
   max-width: 1200px;
+  min-height: calc(100vh - var(--v-layout-top, 0px));
+  min-height: calc(100svh - var(--v-layout-top, 0px));
   display: flex;
   flex-direction: column;
 }
