@@ -19,6 +19,18 @@ export async function createTestContainers() {
   };
 }
 
+export async function startTestDatabases() {
+  const [mongo, redis] = await Promise.all([
+    new MongoDBContainer('mongo:6').start(),
+    new RedisContainer('redis:7-alpine').start(),
+  ]);
+
+  return {
+    MONGODB_CONNECTION_URL: `${mongo.getConnectionString()}/?directConnection=true`,
+    REDIS_CONNECTION_URL: redis.getConnectionUrl(),
+  };
+}
+
 export async function startTestStack() {
   const [mongo, redis, localstack] = await Promise.all([
     new MongoDBContainer('mongo:6').withReuse().start(),

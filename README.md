@@ -108,6 +108,7 @@ Os comandos de workspace executam as tarefas declaradas pelos pacotes:
 pnpm fmt:check # `pnpm fmt` corrige
 pnpm lint
 pnpm test
+pnpm turbo run test:integration # API com Docker, SIGAA e parser simulados
 pnpm tsc
 ```
 

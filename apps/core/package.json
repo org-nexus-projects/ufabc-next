@@ -18,6 +18,7 @@
     "start": "NODE_OPTIONS='--enable-source-maps --max-old-space-size=2048' node --env-file=${ENV_FILE:-../../.env} dist/server.js",
     "start:local": "pnpm build && NODE_OPTIONS='--enable-source-maps --max-old-space-size=2048' node --env-file=${ENV_FILE:-../../.env} dist/server.js",
     "test": "vitest",
+    "test:integration": "vitest run .test.ts",
     "test:watch": "vitest watch"
   },
   "dependencies": {
@@ -70,6 +71,7 @@
     "@types/lodash-es": "catalog:",
     "@types/ms": "catalog:",
     "@types/node": "catalog:",
+    "emulate": "catalog:",
     "fastify-tsconfig": "catalog:",
     "ioredis": "^5.11.1",
     "pino-pretty": "catalog:",
