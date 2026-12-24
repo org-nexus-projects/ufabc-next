@@ -22,13 +22,16 @@ export const JOB_NAMES = {
   COMPONENTS_ARCHIVES_PROCESSING_SUMMARY:
     'components_archives_processing_summary',
   ARCHIVE_EXTRACTION: 'archive_extraction',
+  CAMPAIGN_LEAD_CONFIRMATION_RECOVERY: 'campaign_lead_confirmation_recovery',
   CMCC_PLAN: 'cmcc_plan',
   CMCC_PLANS_SCHEDULE: 'cmcc_plans_schedule',
+  COMMUNICATIONS_WEBHOOK_PROCESSING: 'communications_webhook_processing',
   COMPONENTS_PROCESSING: 'components_processing',
   ENROLLED_STUDENTS: 'enrolled_students',
   PROCESS_COMPONENTS_ENROLLMENTS: 'process_components_enrollments',
   PROCESS_ENROLLED_STUDENTS: 'process_enrolled_students',
   PROCESS_SETTLED_ENROLLMENTS: 'process_settled_enrollments',
+  REQUEST_CAMPAIGN_LEAD_CONFIRMATION: 'request_campaign_lead_confirmation',
   STUDENT_SYNC_PROCESSING: 'student_sync_processing',
   TEACHER_COMMENT_CREATED: 'teacher_comment_created',
   TEACHER_CREATED: 'teacher_created',
@@ -80,6 +83,10 @@ export const PARSER_WEBHOOK_EVENTS = {
   STUDENT_FAILED: 'student.failed',
   STUDENT_SYNCED: 'student.synced',
   TEACHER_CREATED: 'teacher.created',
+} as const;
+
+export const COMMUNICATIONS_WEBHOOK_EVENTS = {
+  DIRECT_MESSAGE_STATUS_CHANGE: 'communications.direct_message.status_change',
 } as const;
 
 export const PARSER_WEBHOOK_SUPPORTED_EVENTS = [

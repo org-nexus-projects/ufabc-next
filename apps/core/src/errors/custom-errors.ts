@@ -226,3 +226,39 @@ export class ArchiveStorageUnavailable extends NextError {
     );
   }
 }
+
+export class CampaignNotFound extends NextError {
+  constructor() {
+    super(
+      'Campaign not found',
+      'NEX0019',
+      404,
+      'Campaign not found',
+      'Campanha não encontrada.'
+    );
+  }
+}
+
+export class CampaignNotActive extends NextError {
+  constructor() {
+    super(
+      'Campaign closed for signup',
+      'NEX0020',
+      410,
+      'Campaign closed for signup',
+      'A campanha está fechada para inscrições.'
+    );
+  }
+}
+
+export class CampaignLeadSaveFailed extends NextError {
+  constructor() {
+    super(
+      'Campaign lead could not be saved',
+      'NEX0021',
+      503,
+      'Campaign lead could not be saved',
+      'Não foi possível gravar a inscrição.'
+    );
+  }
+}

@@ -33,6 +33,9 @@ const configSchema = z.object({
     .transform((emails) => emails.split(',')),
   BOARD_PATH: z.string().optional(),
   CMCC_URL: z.string(),
+  COMMUNICATIONS_URL: z
+    .string()
+    .optional(),
   CRONOS_URL: z.string().default('http://localhost:5173'),
   EXTRACTOR_URL: z.string(),
   HOST: z.string().min(4).default('0.0.0.0'),
@@ -60,7 +63,7 @@ const configSchema = z.object({
   SIGAA_URL: z.string().default('https://sig.ufabc.edu.br'),
   UFABC_MATRICULA_URL: z.string().default('https://matricula.ufabc.edu.br'),
   UFABC_PARSER_REQUESTER_KEY: z.string(),
-  UFABC_PARSER_URL: z.string().default('https://ufabc-parser.com'),
+  UFABC_PARSER_URL: z.string().optional(),
   UFABC_PARSER_WEBHOOK_SECRET: z.string().min(1),
   USE_LOCALSTACK: z.coerce.boolean().default(true),
   WEBHOOK_API_KEY: z.string().default('webhook-api-key'),

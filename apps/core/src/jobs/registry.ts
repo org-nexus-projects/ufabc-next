@@ -1,11 +1,16 @@
 import { JOB_NAMES } from '../constants.js';
 import { archiveExtractionJob } from './archive-extraction.js';
 import {
+  campaignLeadConfirmationRecoveryJob,
+  requestCampaignLeadConfirmationJob,
+} from './campaign-lead-confirmation.js';
+import {
   componentsArchivesProcessingJob,
   pdfDownloadJob,
   archivesSummaryJob,
 } from './components-archive-processing-flow.js';
 import { cmccPlanJob, cmccPlansScheduleJob } from './cmcc-plans.js';
+import { communicationsWebhookProcessingJob } from './communications-webhook-processing.js';
 import { createComponentJob } from './components-processing.js';
 import {
   enrolledStudentsJob,
@@ -38,6 +43,12 @@ export const jobRegistry = {
   [JOB_NAMES.STUDENT_SYNC_PROCESSING]: studentSyncProcessingJob,
   [JOB_NAMES.TEACHER_CREATED]: teacherCreatedJob,
   [JOB_NAMES.PROCESS_SETTLED_ENROLLMENTS]: settledEnrollmentsProcessingJob,
+  [JOB_NAMES.REQUEST_CAMPAIGN_LEAD_CONFIRMATION]:
+    requestCampaignLeadConfirmationJob,
+  [JOB_NAMES.CAMPAIGN_LEAD_CONFIRMATION_RECOVERY]:
+    campaignLeadConfirmationRecoveryJob,
+  [JOB_NAMES.COMMUNICATIONS_WEBHOOK_PROCESSING]:
+    communicationsWebhookProcessingJob,
 } as const;
 
 export type JobRegistry = typeof jobRegistry;

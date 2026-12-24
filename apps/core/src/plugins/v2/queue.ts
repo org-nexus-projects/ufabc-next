@@ -1,5 +1,5 @@
-import type { FastifyInstance } from 'fastify';
 import { JobManager } from '@next/queues/manager';
+import type { FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 
 import { jobRegistry, type JobRegistry } from '@/jobs/registry.js';
@@ -12,7 +12,7 @@ declare module 'fastify' {
 
 export default fp(
   async (app: FastifyInstance, opts: { redisURL: URL }) => {
-    const manager = new JobManager(
+    const manager = new JobManager<JobRegistry>(
       app,
       jobRegistry,
       opts.redisURL,

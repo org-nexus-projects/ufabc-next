@@ -6,6 +6,7 @@
       "@/*": ["./src/*"]
     },
     "skipLibCheck": true,
+    "rewriteRelativeImportExtensions": true,
     "plugins": [
       {
         "transform": "typescript-transform-paths"
