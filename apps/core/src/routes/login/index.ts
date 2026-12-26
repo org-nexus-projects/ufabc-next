@@ -65,8 +65,10 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
         const user = await createOrLogin(oauthUser, userId, request.log);
         request.log.info(
           {
-            email: user.email,
             _id: user._id,
+            requesterKey,
+            redirectTarget,
+            confirmed: user.confirmed,
           },
           'user logged successfully'
         );
