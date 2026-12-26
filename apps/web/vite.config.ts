@@ -48,6 +48,8 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       sourcemap: false,
+      // Keeps the Vite 6 default ('modules'): Vite 7 raised it to Chrome 107 / Safari 16.
+      target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],
     },
     envDir: workspaceRoot,
     plugins: [vue()],

@@ -13,20 +13,28 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/connectors/extractor.js', () => ({
-  ExtractorConnector: vi.fn(() => ({ extractArchive: mocks.extractArchive })),
+  ExtractorConnector: vi.fn(function ExtractorConnector() {
+    return { extractArchive: mocks.extractArchive };
+  }),
 }));
 vi.mock('../../src/connectors/ufabc-parser.js', () => ({
-  UfabcParserConnector: vi.fn(() => ({
-    getComponentByClassroomCode: mocks.getParserComponents,
-  })),
+  UfabcParserConnector: vi.fn(function UfabcParserConnector() {
+    return {
+      getComponentByClassroomCode: mocks.getParserComponents,
+    };
+  }),
 }));
 vi.mock('../../src/repositories/component-archives-repository.js', () => ({
-  ComponentArchivesRepository: vi.fn(() => ({ findById: mocks.findArchive })),
+  ComponentArchivesRepository: vi.fn(function ComponentArchivesRepository() {
+    return { findById: mocks.findArchive };
+  }),
 }));
 vi.mock('../../src/repositories/components-repository.js', () => ({
-  ComponentsRepository: vi.fn(() => ({
-    findLeanById: mocks.findComponent,
-  })),
+  ComponentsRepository: vi.fn(function ComponentsRepository() {
+    return {
+      findLeanById: mocks.findComponent,
+    };
+  }),
 }));
 vi.mock('../../src/models/ComponentPlan.js', () => ({
   ComponentPlanModel: { updateOne: mocks.upsertPlan },

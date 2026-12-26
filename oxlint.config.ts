@@ -62,6 +62,12 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/core/tests/**/*.ts'],
+      rules: {
+        'eslint/prefer-arrow-callback': 'off',
+      },
+    },
+    {
       files: ['apps/core/src/connectors/**/*.ts'],
       rules: {
         'eslint/no-constructor-return': 'off',

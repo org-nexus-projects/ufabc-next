@@ -59,6 +59,6 @@
     "sass-loader": "catalog:",
     "typescript": "5.9.3",
     "vite": "catalog:",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   }
 }

@@ -11,18 +11,22 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/repositories/component-archives-repository.js', () => ({
-  ComponentArchivesRepository: vi.fn(() => ({
-    findOrCreateForProcessing: mocks.findOrCreateForProcessing,
-    markChecked: mocks.markChecked,
-    markFailed: mocks.markFailed,
-    markStored: mocks.markStored,
-  })),
+  ComponentArchivesRepository: vi.fn(function ComponentArchivesRepository() {
+    return {
+      findOrCreateForProcessing: mocks.findOrCreateForProcessing,
+      markChecked: mocks.markChecked,
+      markFailed: mocks.markFailed,
+      markStored: mocks.markStored,
+    };
+  }),
 }));
 
 vi.mock('../../src/services/archive-engine.js', () => ({
-  ArchiveEngine: vi.fn(() => ({
-    downloadAndUpload: mocks.downloadAndUpload,
-  })),
+  ArchiveEngine: vi.fn(function ArchiveEngine() {
+    return {
+      downloadAndUpload: mocks.downloadAndUpload,
+    };
+  }),
 }));
 
 function buildService() {
