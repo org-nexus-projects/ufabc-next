@@ -9,13 +9,14 @@ import type { Mongoose } from 'mongoose';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 
-import type { S3Connector } from '@/connectors/s3-connector.js';
+import { S3Connector } from '@/connectors/s3-connector.js';
 import {
   BYTES_PER_MB,
   NANOSECONDS_PER_MS,
   SNAPSHOT_URL_TTL_SECONDS,
 } from '@/constants.js';
-import { logger as baseLogger } from '@/utils/logger.js';
+import type { AppContext } from '@/utils/context.js';
+import { getClassLogger } from '@/utils/logger.js';
 
 type MemorySample = {
   rssMB: number;
@@ -37,6 +38,15 @@ type ThresholdContext = {
   snapshotUrl: string | null;
 };
 
+type SystemServiceOptions = {
+  mongoose: Mongoose;
+  redis: Redis;
+  bucket: string;
+  snapshotThresholdMB: number;
+  sampleIntervalSeconds: number;
+  snapshotCooldownMinutes: number;
+};
+
 export class SystemService {
   private readonly mongoose: Mongoose;
   private readonly redis: Redis;
@@ -51,33 +61,18 @@ export class SystemService {
   private lastSnapshotAt = 0;
   private lastThresholdContext: ThresholdContext | null = null;
 
-  constructor({
-    mongoose,
-    redis,
-    s3Connector,
-    bucket,
-    snapshotThresholdMB,
-    sampleIntervalSeconds,
-    snapshotCooldownMinutes,
-    globalTraceId,
-  }: {
-    mongoose: Mongoose;
-    redis: Redis;
-    s3Connector: S3Connector;
-    bucket: string;
-    snapshotThresholdMB: number;
-    sampleIntervalSeconds: number;
-    snapshotCooldownMinutes: number;
-    globalTraceId?: string;
-  }) {
-    this.mongoose = mongoose;
-    this.redis = redis;
-    this.s3Connector = s3Connector;
-    this.bucket = bucket;
-    this.snapshotThresholdMB = snapshotThresholdMB;
-    this.sampleIntervalSeconds = sampleIntervalSeconds;
-    this.snapshotCooldownMinutes = snapshotCooldownMinutes;
-    this.logger = baseLogger.child({ module: 'memory-monitor', globalTraceId });
+  constructor(context: AppContext, options: SystemServiceOptions) {
+    this.mongoose = options.mongoose;
+    this.redis = options.redis;
+    this.s3Connector = new S3Connector(context);
+    this.bucket = options.bucket;
+    this.snapshotThresholdMB = options.snapshotThresholdMB;
+    this.sampleIntervalSeconds = options.sampleIntervalSeconds;
+    this.snapshotCooldownMinutes = options.snapshotCooldownMinutes;
+    this.logger = getClassLogger(this, {
+      globalTraceId: context.globalTraceId,
+      module: 'memory-monitor',
+    });
     this.eventLoopDelayHistogram = monitorEventLoopDelay({ resolution: 20 });
   }
 

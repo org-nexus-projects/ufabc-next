@@ -1,5 +1,6 @@
 import { UfabcParserError } from '@/errors/ufabc-parser.js';
-import type { Config } from '@/plugins/external/config.js';
+import { appConfig } from '@/utils/app-config.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
 
@@ -66,11 +67,8 @@ type SyncStudentParams = {
 };
 
 export class UfabcParserConnector extends BaseRequester {
-  constructor(
-    config: Pick<Config, 'UFABC_PARSER_URL'>,
-    globalTraceId?: string
-  ) {
-    super(config.UFABC_PARSER_URL, globalTraceId);
+  constructor(context: AppContext) {
+    super(context, appConfig.get().UFABC_PARSER_URL);
   }
 
   async getEnrollments(kind: string, season: string) {

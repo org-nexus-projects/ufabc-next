@@ -1,20 +1,15 @@
 import { createHash } from 'node:crypto';
 
 import { currentQuad } from '@next/utils';
-import type { FastifyInstance } from 'fastify';
 
 import { CmccConnector } from '@/connectors/cmcc.js';
-import type { S3Connector } from '@/connectors/s3-connector.js';
+import { S3Connector } from '@/connectors/s3-connector.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
+import { appConfig } from '@/utils/app-config.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
-
-type CmccPlansDependencies = {
-  config: FastifyInstance['config'];
-  globalTraceId?: string;
-  storageConnector?: S3Connector;
-};
 
 export type CmccPlanTarget = {
   componentId: string;
@@ -23,24 +18,20 @@ export type CmccPlanTarget = {
 
 export class CmccPlansService extends BaseService {
   private readonly cmccConnector: CmccConnector;
-  private readonly storageConnector?: S3Connector;
+  private readonly storageConnector: S3Connector;
   private readonly archiveRepository: ComponentArchivesRepository;
   private readonly componentRepository: ComponentsRepository;
   private readonly season: string;
   private readonly bucket: string;
 
-  constructor({
-    config,
-    globalTraceId,
-    storageConnector,
-  }: CmccPlansDependencies) {
-    super({ globalTraceId });
-    this.cmccConnector = new CmccConnector(config.CMCC_URL, globalTraceId);
-    this.storageConnector = storageConnector;
-    this.archiveRepository = new ComponentArchivesRepository({ globalTraceId });
-    this.componentRepository = new ComponentsRepository({ globalTraceId });
+  constructor(context: AppContext) {
+    super(context);
+    this.cmccConnector = new CmccConnector(context);
+    this.storageConnector = new S3Connector(context);
+    this.archiveRepository = new ComponentArchivesRepository(context);
+    this.componentRepository = new ComponentsRepository(context);
     this.season = currentQuad();
-    this.bucket = config.AWS_BUCKET;
+    this.bucket = appConfig.get().AWS_BUCKET;
   }
 
   async findPlansToProcess() {
@@ -88,7 +79,7 @@ export class CmccPlansService extends BaseService {
       const fileName = decodeURIComponent(url.split('/').at(-1) ?? 'plan.pdf');
       const storageKey = `/archives/${componentId}/${fileName}`;
 
-      await this.storageConnector?.upload(this.bucket, storageKey, buffer);
+      await this.storageConnector.upload(this.bucket, storageKey, buffer);
       await this.archiveRepository.markStored(archive._id, {
         checksum,
         fileName,

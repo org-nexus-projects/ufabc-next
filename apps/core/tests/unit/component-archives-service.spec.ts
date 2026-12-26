@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ComponentArchivesService } from '../../src/services/component-archives-service.js';
+import { AppContext } from '@/utils/context.js';
 
 const mocks = vi.hoisted(() => ({
   downloadAndUpload: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock('../../src/services/archive-engine.js', () => ({
 }));
 
 function buildService() {
-  return new ComponentArchivesService();
+  return new ComponentArchivesService(new AppContext());
 }
 
 describe('ComponentArchivesService.processArchive', () => {

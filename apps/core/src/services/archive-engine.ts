@@ -5,7 +5,7 @@ import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
 
 import { MoodleConnector } from '@/connectors/moodle.js';
-import type { S3Connector } from '@/connectors/s3-connector.js';
+import { S3Connector } from '@/connectors/s3-connector.js';
 import {
   ARCHIVE_RECHECK_TTL_MS,
   DISCIPLINE_CODE_PATTERN,
@@ -15,14 +15,14 @@ import {
 import {
   ArchiveFileTooLarge,
   ArchiveParseFailed,
-  ArchiveStorageUnavailable,
 } from '@/errors/custom-errors.js';
 import type { ComponentDocument } from '@/models/Component.js';
 import { findTeacher } from '@/models/Teacher.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
-import { logger as baseLogger } from '@/utils/logger.js';
+import type { AppContext } from '@/utils/context.js';
+import { getClassLogger } from '@/utils/logger.js';
 
 export type MoodleSession = {
   sessionId: string;
@@ -57,25 +57,17 @@ export class ArchiveEngine {
   private readonly componentsRepository: ComponentsRepository;
   private readonly archivesRepository: ComponentArchivesRepository;
   private readonly session?: MoodleSession;
-  private readonly s3Connector?: S3Connector;
+  private readonly s3Connector: S3Connector;
 
-  constructor({
-    globalTraceId,
-    session,
-    s3Connector,
-  }: {
-    globalTraceId?: string;
-    session?: MoodleSession;
-    s3Connector?: S3Connector;
-  } = {}) {
-    this.logger = baseLogger.child({ globalTraceId });
-    this.moodleConnector = new MoodleConnector({ globalTraceId });
-    this.componentsRepository = new ComponentsRepository({ globalTraceId });
-    this.archivesRepository = new ComponentArchivesRepository({
-      globalTraceId,
+  constructor(context: AppContext, options: { session?: MoodleSession } = {}) {
+    this.logger = getClassLogger(this, {
+      globalTraceId: context.globalTraceId,
     });
-    this.session = session;
-    this.s3Connector = s3Connector;
+    this.moodleConnector = new MoodleConnector(context);
+    this.s3Connector = new S3Connector(context);
+    this.componentsRepository = new ComponentsRepository(context);
+    this.archivesRepository = new ComponentArchivesRepository(context);
+    this.session = options.session;
   }
 
   async findComponentByMoodleCourse(
@@ -602,12 +594,6 @@ export class ArchiveEngine {
       return null;
     }
 
-    const s3Connector = this.s3Connector;
-
-    if (!s3Connector) {
-      throw new ArchiveStorageUnavailable();
-    }
-
     const url = new URL(rawUrl);
     const filename = this.extractFilenameFromUrl(url);
     const sanitizedFilename = ArchiveEngine.sanitizeFilename(filename);
@@ -625,7 +611,7 @@ export class ArchiveEngine {
     );
 
     try {
-      await s3Connector.upload(
+      await this.s3Connector.upload(
         bucket,
         s3Key,
         hashingStream,

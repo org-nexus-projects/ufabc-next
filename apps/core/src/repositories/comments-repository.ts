@@ -1,11 +1,11 @@
 import { Types } from 'mongoose';
 
 import { CommentModel } from '@/models/Comment.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseRepository } from './base-repository.js';
-import type { BaseRepositoryOptions } from './base-repository.js';
 
-export type CommentsRepositoryOptions = BaseRepositoryOptions & {
+export type CommentsRepositoryOptions = {
   model?: typeof CommentModel;
 };
 
@@ -17,9 +17,9 @@ export type RecentComment = {
 export class CommentsRepository extends BaseRepository {
   private readonly model: typeof CommentModel;
 
-  constructor({ model, ...options }: CommentsRepositoryOptions = {}) {
-    super(options);
-    this.model = model ?? CommentModel;
+  constructor(context: AppContext, options: CommentsRepositoryOptions = {}) {
+    super(context);
+    this.model = options.model ?? CommentModel;
   }
 
   async countActiveByTeacher(teacherId: string, createdAfter?: Date) {

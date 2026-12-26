@@ -1,5 +1,4 @@
 import { UnrecoverableError } from 'bullmq';
-import type { FastifyInstance } from 'fastify';
 
 import { ExtractorConnector } from '@/connectors/extractor.js';
 import {
@@ -10,29 +9,20 @@ import {
 import { CommentsRepository } from '@/repositories/comments-repository.js';
 import { SummariesRepository } from '@/repositories/summaries-repository.js';
 import { summarySchema } from '@/schemas/v2/extractor.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
-
-type SummaryGenerationDependencies = {
-  config: FastifyInstance['config'];
-  globalTraceId?: string;
-};
 
 export class SummaryGenerationService extends BaseService {
   private readonly extractorConnector: ExtractorConnector;
   private readonly commentsRepository: CommentsRepository;
   private readonly summariesRepository: SummariesRepository;
 
-  constructor({ config, globalTraceId }: SummaryGenerationDependencies) {
-    super({ globalTraceId });
-    this.extractorConnector = new ExtractorConnector({
-      baseUrl: config.EXTRACTOR_URL,
-      globalTraceId: this.globalTraceId,
-      internalToken: config.INTERNAL_TOKEN,
-      token: config.SERVICE_HEADER,
-    });
-    this.commentsRepository = new CommentsRepository({ globalTraceId });
-    this.summariesRepository = new SummariesRepository({ globalTraceId });
+  constructor(context: AppContext) {
+    super(context);
+    this.extractorConnector = new ExtractorConnector(context);
+    this.commentsRepository = new CommentsRepository(context);
+    this.summariesRepository = new SummariesRepository(context);
   }
 
   async hasEnoughNewComments(teacherId: string) {

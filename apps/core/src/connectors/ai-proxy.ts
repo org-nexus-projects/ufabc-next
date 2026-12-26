@@ -1,3 +1,6 @@
+import { appConfig } from '@/utils/app-config.js';
+import type { AppContext } from '@/utils/context.js';
+
 import { BaseRequester } from './base-requester.js';
 
 type PlanContext = {
@@ -24,16 +27,13 @@ type Files = {
 };
 
 export class AIProxyConnector extends BaseRequester {
-  constructor(
-    baseUrl: string,
-    private readonly serviceHeader: string
-  ) {
-    super(baseUrl);
+  constructor(context: AppContext) {
+    super(context, appConfig.get().NEXT_AGENT_URL);
   }
 
   async filterFiles(course: string, files: Files[]) {
     const headers = new Headers();
-    headers.set('x-service-id', this.serviceHeader);
+    headers.set('x-service-id', 'whatsapp');
     const response = await this.request<unknown[]>('/', {
       body: {
         course,

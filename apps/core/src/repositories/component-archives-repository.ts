@@ -4,10 +4,10 @@ import { ARCHIVE_MAX_FAILURE_EVENTS } from '@/constants.js';
 import { ComponentArchiveModel } from '@/models/ComponentArchive.js';
 import type { ComponentArchive } from '@/models/ComponentArchive.js';
 import type { ArchiveListQuery } from '@/schemas/v2/archives.js';
+import type { AppContext } from '@/utils/context.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 
 import { BaseRepository } from './base-repository.js';
-import type { BaseRepositoryOptions } from './base-repository.js';
 
 export type LeanComponentArchive = ComponentArchive & {
   _id: Types.ObjectId;
@@ -31,16 +31,19 @@ type FailureCountRow = {
   failureCount: number;
 };
 
-export type ComponentArchivesRepositoryOptions = BaseRepositoryOptions & {
+export type ComponentArchivesRepositoryOptions = {
   model?: typeof ComponentArchiveModel;
 };
 
 export class ComponentArchivesRepository extends BaseRepository {
   private readonly model: typeof ComponentArchiveModel;
 
-  constructor({ model, ...options }: ComponentArchivesRepositoryOptions = {}) {
-    super(options);
-    this.model = model ?? ComponentArchiveModel;
+  constructor(
+    context: AppContext,
+    options: ComponentArchivesRepositoryOptions = {}
+  ) {
+    super(context);
+    this.model = options.model ?? ComponentArchiveModel;
   }
 
   async findPage({ limit, page, q, source, status }: ArchiveListQuery) {

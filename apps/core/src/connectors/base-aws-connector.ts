@@ -1,67 +1,41 @@
 import type { Client } from '@aws-sdk/types';
+import type { Logger } from 'pino';
 
-import { getClassLogger, getGlobalTraceId } from '@/utils/logger.js';
+import type { AppContext } from '@/utils/context.js';
+import { getClassLogger } from '@/utils/logger.js';
 
 export abstract class BaseAWSConnector<TClient extends Client<any, any, any>> {
   protected readonly client: TClient;
+  protected readonly logger: Logger;
 
-  constructor(client: TClient) {
+  constructor(context: AppContext, client: TClient) {
     this.client = client;
-    this.setupMiddleware();
+    this.logger = getClassLogger(this, {
+      globalTraceId: context.globalTraceId,
+    });
   }
 
-  private setupMiddleware() {
-    this.client.middlewareStack.add(
-      (next) => async (args) => {
-        const logger = this.getLogger();
-        const traceId = this.getTraceId();
-        // @ts-expect-error - schema is not typed
-        const commandName = args.schema?.[2];
-
-        logger.info(
-          {
-            globalTraceId: traceId,
-            service: this.client.constructor.name,
-            command: commandName,
-          },
-          'AWS Request'
-        );
-
-        try {
-          const result = await next(args);
-
-          logger.info(
-            {
-              globalTraceId: traceId,
-              command: commandName,
-              // @ts-expect-error - $metadata is not typed
-              metadata: result.response?.$metadata,
-            },
-            'AWS Response Success'
-          );
-
-          return result;
-        } catch (error) {
-          logger.error(
-            {
-              globalTraceId: traceId,
-              command: commandName,
-              error,
-            },
-            'AWS Request Failed'
-          );
-          throw error;
-        }
-      },
-      { step: 'initialize', name: 'NodeStackLoggingMiddleware' }
+  protected async sendLogged<TOutput extends { $metadata?: object }>(
+    commandName: string,
+    send: () => Promise<TOutput>
+  ) {
+    this.logger.info(
+      { command: commandName, service: this.client.constructor.name },
+      'AWS Request'
     );
-  }
 
-  protected getLogger() {
-    return getClassLogger(this);
-  }
+    try {
+      const output = await send();
 
-  protected getTraceId() {
-    return getGlobalTraceId();
+      this.logger.info(
+        { command: commandName, metadata: output.$metadata },
+        'AWS Response Success'
+      );
+
+      return output;
+    } catch (error) {
+      this.logger.error({ command: commandName, error }, 'AWS Request Failed');
+      throw error;
+    }
   }
 }

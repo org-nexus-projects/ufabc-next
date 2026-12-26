@@ -3,10 +3,10 @@ import type { Types } from 'mongoose';
 import { ACCENT_MAP } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import type { ComponentDocument } from '@/models/Component.js';
+import type { AppContext } from '@/utils/context.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 
 import { BaseRepository } from './base-repository.js';
-import type { BaseRepositoryOptions } from './base-repository.js';
 
 function buildAccentInsensitiveRegex(word: string): string {
   let pattern = '';
@@ -19,16 +19,16 @@ function buildAccentInsensitiveRegex(word: string): string {
 // most recent season first, so archive matching prefers the latest offering
 const MOST_RECENT_SEASON_FIRST = { quad: -1 as const, year: -1 as const };
 
-export type ComponentsRepositoryOptions = BaseRepositoryOptions & {
+export type ComponentsRepositoryOptions = {
   model?: typeof ComponentModel;
 };
 
 export class ComponentsRepository extends BaseRepository {
   private readonly model: typeof ComponentModel;
 
-  constructor({ model, ...options }: ComponentsRepositoryOptions = {}) {
-    super(options);
-    this.model = model ?? ComponentModel;
+  constructor(context: AppContext, options: ComponentsRepositoryOptions = {}) {
+    super(context);
+    this.model = options.model ?? ComponentModel;
   }
 
   async findByCodigo(

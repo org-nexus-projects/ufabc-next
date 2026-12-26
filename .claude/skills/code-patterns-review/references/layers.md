@@ -50,7 +50,7 @@ Quota counters, rate limits and permission checks are Next's: they are about stu
 
 ## Configuration (CFG-1, CFG-2)
 
-- Add the variable to the zod schema in `plugins/external/config.ts` and read it from `app.config`. Pass it into the connector constructor from the controller or plugin that builds it.
+- Add the variable to the zod schema in `plugins/external/config.ts` and read it with `appConfig.get()` in the connector or service that needs it, or `app.config` in a plugin.
 - An endpoint is configuration: `` `${baseUrl}/chat/completions` `` inside a connector is a CFG-1 finding even if `baseUrl` is configurable.
 - If the value belongs to another service, DOM-2 wins: the variable should not exist in Next at all.
 
@@ -60,7 +60,7 @@ Parse the request, call the service, return. Every route declares its zod schema
 
 ## Services, repositories, mappers (LAY-5 … LAY-9)
 
-- A new service takes `(context: AppContext)` and passes that context to every repository and connector it builds (CODE-7, `docs/adr/0002-app-context.md`). Existing services that extend `BaseService` with `globalTraceId` are being migrated.
+- A service extends `BaseService`, takes `(context: AppContext)` and passes that context to every repository and connector it builds (CODE-7, `docs/adr/0002-app-context.md`).
 - Query code lives in a repository. Existing services that call models directly are legacy; new queries go through the repository (LAY-6).
 - Mappers are flat and are the only place a response object is built (LAY-7, LAY-9, DATA-4).
 

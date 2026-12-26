@@ -34,10 +34,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
         return await reply.status(202).send({ status: 'success' });
       }
 
-      const componentsService = new ComponentsService({
-        globalTraceId: request.id,
-        manager: app.manager,
-      });
+      const componentsService = new ComponentsService(request.context);
       await componentsService.verifyUserForArchives(session);
       await componentsService.processComponentArchives(session);
 
@@ -251,10 +248,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
       let response: unknown = null;
 
       if (externalKey !== undefined) {
-        const chatService = new ComponentPlanChatService({
-          agentUrl: app.config.NEXT_AGENT_URL,
-          globalTraceId: request.id,
-        });
+        const chatService = new ComponentPlanChatService(request.context);
         response = await chatService.answer({
           externalKey,
           season,

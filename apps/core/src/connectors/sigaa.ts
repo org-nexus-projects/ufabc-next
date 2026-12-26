@@ -1,8 +1,10 @@
+import type { AppContext } from '@/utils/context.js';
+
 import { BaseRequester } from './base-requester.js';
 
 export class SigaaConnector extends BaseRequester {
-  constructor(globalTraceId?: string) {
-    super('https://sig.ufabc.edu.br', globalTraceId);
+  constructor(context: AppContext) {
+    super(context, 'https://sig.ufabc.edu.br');
   }
 
   async validateToken(sessionId: string) {

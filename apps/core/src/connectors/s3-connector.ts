@@ -9,9 +9,16 @@ import type { S3Client } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
+import type { AppContext } from '@/utils/context.js';
+import { s3Client } from '@/utils/s3-client.js';
+
 import { BaseAWSConnector } from './base-aws-connector.js';
 
 export class S3Connector extends BaseAWSConnector<S3Client> {
+  constructor(context: AppContext) {
+    super(context, s3Client.get());
+  }
+
   async upload(
     bucket: string,
     key: string,
@@ -25,7 +32,7 @@ export class S3Connector extends BaseAWSConnector<S3Client> {
         params: { Body: body, Bucket: bucket, Key: key },
       });
 
-      return await upload.done();
+      return await this.sendLogged('Upload', () => upload.done());
     }
 
     const command = new PutObjectCommand({
@@ -34,7 +41,7 @@ export class S3Connector extends BaseAWSConnector<S3Client> {
       ContentLength: contentLength,
       Key: key,
     });
-    return await this.client.send(command);
+    return await this.sendLogged('PutObject', () => this.client.send(command));
   }
 
   async getObject(bucket: string, key: string) {
@@ -42,7 +49,7 @@ export class S3Connector extends BaseAWSConnector<S3Client> {
       Bucket: bucket,
       Key: key,
     });
-    return await this.client.send(command);
+    return await this.sendLogged('GetObject', () => this.client.send(command));
   }
 
   async getPresignedUrl(bucket: string, key: string, ttlSeconds: number) {
@@ -59,7 +66,9 @@ export class S3Connector extends BaseAWSConnector<S3Client> {
     const command = new ListObjectsV2Command({
       Bucket: bucket,
     });
-    const result = await this.client.send(command);
+    const result = await this.sendLogged('ListObjectsV2', () =>
+      this.client.send(command)
+    );
 
     if (!result.Contents) {
       return [];

@@ -1,22 +1,17 @@
 import { UnrecoverableError } from 'bullmq';
-import type { FastifyInstance } from 'fastify';
 
 import { ExtractorConnector } from '@/connectors/extractor.js';
-import type { S3Connector } from '@/connectors/s3-connector.js';
+import { S3Connector } from '@/connectors/s3-connector.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { ARCHIVE_PRESIGNED_URL_TTL_SECONDS } from '@/constants.js';
 import { ComponentPlanModel } from '@/models/ComponentPlan.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { extractionSchema } from '@/schemas/v2/extractor.js';
+import { appConfig } from '@/utils/app-config.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
-
-type ArchiveExtractionDependencies = {
-  globalTraceId: string;
-  config: FastifyInstance['config'];
-  storageConnector: S3Connector;
-};
 
 export class ArchiveExtractionService extends BaseService {
   private readonly extractorConnector: ExtractorConnector;
@@ -26,25 +21,14 @@ export class ArchiveExtractionService extends BaseService {
   private readonly componentRepository: ComponentsRepository;
   private readonly bucket: string;
 
-  constructor({
-    config,
-    globalTraceId,
-    storageConnector,
-  }: ArchiveExtractionDependencies) {
-    super({ globalTraceId });
-    this.storageConnector = storageConnector;
-    this.extractorConnector = new ExtractorConnector({
-      baseUrl: config.EXTRACTOR_URL,
-      globalTraceId,
-      internalToken: config.INTERNAL_TOKEN,
-      token: config.SERVICE_HEADER,
-    });
-    this.ufabcParserConnector = new UfabcParserConnector(config, globalTraceId);
-    this.componentArchiveRepository = new ComponentArchivesRepository({
-      globalTraceId: this.globalTraceId,
-    });
-    this.componentRepository = new ComponentsRepository({ globalTraceId });
-    this.bucket = config.AWS_BUCKET;
+  constructor(context: AppContext) {
+    super(context);
+    this.storageConnector = new S3Connector(context);
+    this.extractorConnector = new ExtractorConnector(context);
+    this.ufabcParserConnector = new UfabcParserConnector(context);
+    this.componentArchiveRepository = new ComponentArchivesRepository(context);
+    this.componentRepository = new ComponentsRepository(context);
+    this.bucket = appConfig.get().AWS_BUCKET;
   }
 
   async extractArchive(archiveId: string) {

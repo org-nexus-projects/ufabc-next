@@ -2,6 +2,8 @@ import { UnrecoverableError } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ArchiveExtractionService } from '../../src/services/archive-extraction-service.js';
+import { appConfig } from '@/utils/app-config.js';
+import { AppContext } from '@/utils/context.js';
 
 const mocks = vi.hoisted(() => ({
   extractArchive: vi.fn(),
@@ -15,6 +17,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../src/connectors/extractor.js', () => ({
   ExtractorConnector: vi.fn(function ExtractorConnector() {
     return { extractArchive: mocks.extractArchive };
+  }),
+}));
+vi.mock('../../src/connectors/s3-connector.js', () => ({
+  S3Connector: vi.fn(function S3Connector() {
+    return { getPresignedUrl: mocks.getPresignedUrl };
   }),
 }));
 vi.mock('../../src/connectors/ufabc-parser.js', () => ({
@@ -51,11 +58,8 @@ const extraction = {
 };
 
 function buildService() {
-  return new ArchiveExtractionService({
-    config: { AWS_BUCKET: 'bucket' } as never,
-    globalTraceId: 'trace',
-    storageConnector: { getPresignedUrl: mocks.getPresignedUrl } as never,
-  });
+  appConfig.register({ AWS_BUCKET: 'bucket' } as never);
+  return new ArchiveExtractionService(new AppContext());
 }
 
 describe('ArchiveExtractionService.extractArchive', () => {

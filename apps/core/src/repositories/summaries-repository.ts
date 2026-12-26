@@ -2,11 +2,11 @@ import { Types } from 'mongoose';
 
 import { SummaryModel } from '@/models/Summary.js';
 import type { Summary } from '@/models/Summary.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseRepository } from './base-repository.js';
-import type { BaseRepositoryOptions } from './base-repository.js';
 
-export type SummariesRepositoryOptions = BaseRepositoryOptions & {
+export type SummariesRepositoryOptions = {
   model?: typeof SummaryModel;
 };
 
@@ -20,9 +20,9 @@ export type NewSummary = Omit<
 export class SummariesRepository extends BaseRepository {
   private readonly model: typeof SummaryModel;
 
-  constructor({ model, ...options }: SummariesRepositoryOptions = {}) {
-    super(options);
-    this.model = model ?? SummaryModel;
+  constructor(context: AppContext, options: SummariesRepositoryOptions = {}) {
+    super(context);
+    this.model = options.model ?? SummaryModel;
   }
 
   async findLatestActiveByTeacher(teacherId: string) {

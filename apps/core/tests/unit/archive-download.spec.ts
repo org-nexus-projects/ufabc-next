@@ -3,11 +3,9 @@ import { Readable } from 'node:stream';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  ArchiveFileTooLarge,
-  ArchiveStorageUnavailable,
-} from '../../src/errors/custom-errors.js';
+import { ArchiveFileTooLarge } from '../../src/errors/custom-errors.js';
 import { ArchiveEngine } from '../../src/services/archive-engine.js';
+import { AppContext } from '@/utils/context.js';
 
 vi.mock('../../src/constants.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
@@ -26,6 +24,11 @@ vi.mock('../../src/connectors/moodle.js', () => ({
     };
   }),
 }));
+vi.mock('../../src/connectors/s3-connector.js', () => ({
+  S3Connector: vi.fn(function S3Connector() {
+    return { upload: mocks.upload };
+  }),
+}));
 vi.mock('../../src/models/Teacher.js', () => ({ findTeacher: vi.fn() }));
 vi.mock('../../src/repositories/components-repository.js', () => ({
   ComponentsRepository: vi.fn(function ComponentsRepository() {
@@ -41,9 +44,8 @@ function sha256(value: Buffer | string) {
 }
 
 function buildEngine() {
-  return new ArchiveEngine({
+  return new ArchiveEngine(new AppContext(), {
     session: { sessKey: 'sess-key', sessionId: 'session-id' },
-    s3Connector: { upload: mocks.upload } as never,
   });
 }
 
@@ -157,21 +159,8 @@ describe('ArchiveEngine.downloadAndUpload', () => {
     ).rejects.toBeInstanceOf(ArchiveFileTooLarge);
   });
 
-  it('fails with a domain error when storage is not configured', async () => {
-    const engine = new ArchiveEngine({
-      session: { sessKey: 'sess-key', sessionId: 'session-id' },
-    });
-
-    await expect(
-      engine.downloadAndUpload(PDF_URL, 'component-id', 'bucket')
-    ).rejects.toBeInstanceOf(ArchiveStorageUnavailable);
-    expect(mocks.downloadFileStream).not.toHaveBeenCalled();
-  });
-
   it('returns null without a Moodle session', async () => {
-    const engine = new ArchiveEngine({
-      s3Connector: { upload: mocks.upload } as never,
-    });
+    const engine = new ArchiveEngine(new AppContext());
 
     const result = await engine.downloadAndUpload(
       PDF_URL,

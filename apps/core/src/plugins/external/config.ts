@@ -4,6 +4,8 @@ import type { FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 import { z } from 'zod';
 
+import { appConfig } from '@/utils/app-config.js';
+
 const NEXT_WEB_LOCAL = 'http://localhost:3000' as const;
 const JWT_SECRET = 'LWp9YJMiUtfQxoepoTL7RkWJi6W5C6ED';
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -90,6 +92,7 @@ export const autoConfig = {
 export default fp(
   async (app: FastifyInstance) => {
     await app.register(env, autoConfig);
+    appConfig.register(app.config);
   },
   { name: 'config' }
 );

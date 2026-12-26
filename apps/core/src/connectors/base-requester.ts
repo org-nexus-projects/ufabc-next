@@ -7,27 +7,32 @@ import {
   ofetch,
   type ResponseType,
 } from 'ofetch';
+import type { Logger } from 'pino';
 
 import {
   MAX_LOG_SIZE,
   TRACING_DIRECTION,
   TRACING_MESSAGES,
 } from '@/constants.js';
-import { getClassLogger, getGlobalTraceId } from '@/utils/logger.js';
+import type { AppContext } from '@/utils/context.js';
+import { getClassLogger } from '@/utils/logger.js';
 
 export class BaseRequester {
+  protected readonly context: AppContext;
+  protected readonly logger: Logger;
   protected readonly requester: ReturnType<typeof ofetch.create>;
   protected readonly baseURL?: string;
   protected readonly redactRequestBody: boolean = false;
 
-  constructor(baseURL?: string, globalTraceId?: string) {
+  constructor(context: AppContext, baseURL?: string) {
+    this.context = context;
+    this.logger = getClassLogger(this, {
+      globalTraceId: context.globalTraceId,
+    });
     this.baseURL = baseURL;
     this.requester = ofetch.create({
       baseURL,
       onRequest: ({ request, options }) => {
-        const logger = this.getLogger();
-        const traceId = globalTraceId || this.getTraceId();
-
         const existingHeaders =
           options.headers instanceof Headers
             ? Object.fromEntries(options.headers.entries())
@@ -36,15 +41,14 @@ export class BaseRequester {
         options.headers = {
           ...existingHeaders,
           // @ts-expect-error
-          'global-trace-id': traceId,
+          'global-trace-id': this.context.globalTraceId,
         };
 
         const requestPath = this.getRequestPath(request);
         const fullUrl = this.buildFullUrl(requestPath);
 
-        logger.info(
+        this.logger.info(
           {
-            globalTraceId: traceId,
             direction: TRACING_DIRECTION.OUTGOING,
             method: options.method || 'GET',
             url: fullUrl,
@@ -58,11 +62,7 @@ export class BaseRequester {
         );
       },
       onResponse: ({ response, options }) => {
-        const logger = this.getLogger();
-        const traceId = this.getTraceId();
-
         const logData = {
-          globalTraceId: traceId,
           direction: TRACING_DIRECTION.INCOMING,
           method: options.method || 'GET',
           url: response.url,
@@ -73,7 +73,7 @@ export class BaseRequester {
         };
 
         if (response.status >= 500) {
-          logger.error(
+          this.logger.error(
             logData,
             TRACING_MESSAGES.INCOMING_RESPONSE_WITH_5XX_STATUS
           );
@@ -81,19 +81,17 @@ export class BaseRequester {
         }
 
         if (response.status >= 400) {
-          logger.warn(
+          this.logger.warn(
             logData,
             TRACING_MESSAGES.INCOMING_RESPONSE_WITH_4XX_STATUS
           );
           return;
         }
 
-        logger.info(logData, TRACING_MESSAGES.INCOMING_RESPONSE);
+        this.logger.info(logData, TRACING_MESSAGES.INCOMING_RESPONSE);
       },
       onResponseError: ({ response }) => {
-        const logger = this.getLogger();
-
-        logger.error(
+        this.logger.error(
           {
             direction: TRACING_DIRECTION.INCOMING,
             status: response.status,
@@ -104,9 +102,7 @@ export class BaseRequester {
         );
       },
       onRequestError: ({ error }) => {
-        const logger = this.getLogger();
-
-        logger.error(
+        this.logger.error(
           {
             direction: TRACING_DIRECTION.OUTGOING,
             error,
@@ -122,14 +118,6 @@ export class BaseRequester {
     options?: FetchOptions
   ): Promise<T> {
     return this.requester(url, options) as Promise<T>;
-  }
-
-  protected getLogger() {
-    return getClassLogger(this);
-  }
-
-  protected getTraceId() {
-    return getGlobalTraceId();
   }
 
   private getRequestPath(request: FetchRequest): string {
@@ -167,10 +155,7 @@ export class BaseRequester {
     return `${this.baseURL}/${requestPath}`;
   }
 
-  private buildRequestHeaders(
-    headers: FetchOptions['headers'],
-    traceId: string
-  ) {
+  private buildRequestHeaders(headers: FetchOptions['headers']) {
     const existingHeaders =
       headers instanceof Headers
         ? Object.fromEntries(headers.entries())
@@ -178,7 +163,7 @@ export class BaseRequester {
 
     return {
       ...existingHeaders,
-      'global-trace-id': traceId,
+      'global-trace-id': this.context.globalTraceId,
     };
   }
 
@@ -186,15 +171,12 @@ export class BaseRequester {
     url: FetchRequest,
     options?: FetchOptions<R>
   ): Promise<FetchResponse<MappedResponseType<R, unknown>>> {
-    const traceId = this.getTraceId();
-    const logger = this.getLogger();
     const requestPath = this.getRequestPath(url);
     const fullUrl = this.buildFullUrl(requestPath);
-    const headers = this.buildRequestHeaders(options?.headers, traceId);
+    const headers = this.buildRequestHeaders(options?.headers);
 
-    logger.info(
+    this.logger.info(
       {
-        globalTraceId: traceId,
         direction: TRACING_DIRECTION.OUTGOING,
         method: options?.method || 'GET',
         url: fullUrl,
@@ -213,9 +195,8 @@ export class BaseRequester {
         headers,
       });
 
-      logger.info(
+      this.logger.info(
         {
-          globalTraceId: traceId,
           direction: TRACING_DIRECTION.INCOMING,
           method: options?.method || 'GET',
           url: response.url,
@@ -227,7 +208,7 @@ export class BaseRequester {
 
       return response;
     } catch (error) {
-      logger.error(
+      this.logger.error(
         {
           direction: TRACING_DIRECTION.OUTGOING,
           error,

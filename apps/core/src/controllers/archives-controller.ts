@@ -14,11 +14,9 @@ export const archivesController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const filter = request.query;
-      const archiveMonitoringService = new ArchiveMonitoringService({
-        bucket: app.config.AWS_BUCKET,
-        globalTraceId: request.id,
-        storageConnector: app.aws.s3,
-      });
+      const archiveMonitoringService = new ArchiveMonitoringService(
+        request.context
+      );
       const archives = await archiveMonitoringService.listArchives(filter);
 
       return await reply.status(200).send(archives);
@@ -35,11 +33,9 @@ export const archivesController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const { archiveId } = request.params;
-      const archiveMonitoringService = new ArchiveMonitoringService({
-        bucket: app.config.AWS_BUCKET,
-        globalTraceId: request.id,
-        storageConnector: app.aws.s3,
-      });
+      const archiveMonitoringService = new ArchiveMonitoringService(
+        request.context
+      );
       const download =
         await archiveMonitoringService.createDownloadUrl(archiveId);
 

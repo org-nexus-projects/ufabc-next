@@ -20,5 +20,4 @@ New code follows `docs/adr/0002-app-context.md`:
 - Controllers pass `request.context`. A job handler receives `{ job, logger, globalTraceId }` and starts with `const context = new AppContext(globalTraceId)`.
 - Dispatch jobs with `new QueueConnector(context)`, which stamps `globalTraceId`. Do not use `app.manager.dispatch`.
 - Do not use `app` or `manager` from the job handler arguments; they are being removed.
-
-Classes that still take `globalTraceId` in an options object are being migrated. When new code needs one, pass `context.globalTraceId`.
+- Connectors and services read configuration with `appConfig.get()`. They do not receive it from the caller.

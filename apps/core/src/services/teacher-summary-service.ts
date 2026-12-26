@@ -3,15 +3,10 @@ import { Types } from 'mongoose';
 import { TeacherSummaryMapper } from '@/mappers/teacher-summary-mapper.js';
 import { SummaryModel } from '@/models/Summary.js';
 
-import type { BaseServiceOptions } from './base-service.js';
 import { BaseService } from './base-service.js';
 
 export class TeacherSummaryService extends BaseService {
   private readonly mapper = new TeacherSummaryMapper();
-
-  constructor(options: BaseServiceOptions = {}) {
-    super(options);
-  }
 
   async findLatest(teacherId: string) {
     const summary = await SummaryModel.findOne({

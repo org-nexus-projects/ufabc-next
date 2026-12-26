@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { ComponentArchivesRepository } from '../../src/repositories/component-archives-repository.js';
+import { AppContext } from '@/utils/context.js';
 
 function buildFakeModel() {
   const find = vi.fn();
@@ -19,7 +20,7 @@ function buildFakeModel() {
 describe('ComponentArchivesRepository.findPage search', () => {
   it('matches the file name case-insensitively', async () => {
     const model = buildFakeModel();
-    const repository = new ComponentArchivesRepository({
+    const repository = new ComponentArchivesRepository(new AppContext(), {
       model: model as never,
     });
 
@@ -35,7 +36,7 @@ describe('ComponentArchivesRepository.findPage search', () => {
 
   it('escapes regex characters typed by the user', async () => {
     const model = buildFakeModel();
-    const repository = new ComponentArchivesRepository({
+    const repository = new ComponentArchivesRepository(new AppContext(), {
       model: model as never,
     });
 
@@ -48,7 +49,7 @@ describe('ComponentArchivesRepository.findPage search', () => {
 
   it('does not filter by file name without a search', async () => {
     const model = buildFakeModel();
-    const repository = new ComponentArchivesRepository({
+    const repository = new ComponentArchivesRepository(new AppContext(), {
       model: model as never,
     });
 

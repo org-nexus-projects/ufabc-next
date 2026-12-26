@@ -1,18 +1,21 @@
 import { ComponentPlanModel } from '@/models/ComponentPlan.js';
 import type { ComponentPlan } from '@/models/ComponentPlan.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseRepository } from './base-repository.js';
-import type { BaseRepositoryOptions } from './base-repository.js';
 
-export type ComponentPlansRepositoryOptions = BaseRepositoryOptions & {
+export type ComponentPlansRepositoryOptions = {
   model?: typeof ComponentPlanModel;
 };
 
 export class ComponentPlansRepository extends BaseRepository {
   private readonly model: typeof ComponentPlanModel;
 
-  constructor(options: ComponentPlansRepositoryOptions = {}) {
-    super({ globalTraceId: options.globalTraceId });
+  constructor(
+    context: AppContext,
+    options: ComponentPlansRepositoryOptions = {}
+  ) {
+    super(context);
     this.model = options.model ?? ComponentPlanModel;
   }
 

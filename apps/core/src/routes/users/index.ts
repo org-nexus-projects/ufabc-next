@@ -1,6 +1,7 @@
 import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
+import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { UfabcParserError } from '@/errors/ufabc-parser.js';
 import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
 import { StudentModel } from '@/models/Student.js';
@@ -95,7 +96,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     // @ts-ignore
     async (request, reply) => {
       const { email, ra } = request.body;
-      const ufabcParserConnector = app.createUfabcParserConnector(request.id);
+      const ufabcParserConnector = new UfabcParserConnector(request.context);
 
       try {
         const student = await ufabcParserConnector.getStudent(ra);
@@ -259,7 +260,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     { schema: validateUserEmailSchema },
     // @ts-ignore
     async (request, reply) => {
-      const ufabcParserConnector = app.createUfabcParserConnector(request.id);
+      const ufabcParserConnector = new UfabcParserConnector(request.context);
       const { ra } = request.query;
 
       try {

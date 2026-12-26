@@ -1,5 +1,8 @@
 import { load } from 'cheerio';
 
+import { appConfig } from '@/utils/app-config.js';
+import type { AppContext } from '@/utils/context.js';
+
 import { BaseRequester } from './base-requester.js';
 
 export type CmccPlan = {
@@ -8,8 +11,8 @@ export type CmccPlan = {
 };
 
 export class CmccConnector extends BaseRequester {
-  constructor(baseUrl: string, globalTraceId?: string) {
-    super(baseUrl, globalTraceId);
+  constructor(context: AppContext) {
+    super(context, appConfig.get().CMCC_URL);
   }
 
   async listPlans(season: string) {

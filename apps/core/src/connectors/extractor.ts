@@ -1,30 +1,19 @@
-import { BaseRequester } from './base-requester.js';
+import { appConfig } from '@/utils/app-config.js';
+import type { AppContext } from '@/utils/context.js';
 
-type ExtractorConnectorOptions = {
-  baseUrl: string;
-  token: string;
-  internalToken: string;
-  globalTraceId?: string;
-};
+import { BaseRequester } from './base-requester.js';
 
 export class ExtractorConnector extends BaseRequester {
   protected override readonly redactRequestBody = true;
-  private readonly serviceToken: string;
-  private readonly internalToken: string;
   private readonly headers: Record<string, string>;
 
-  constructor({
-    baseUrl,
-    token,
-    internalToken,
-    globalTraceId,
-  }: ExtractorConnectorOptions) {
-    super(baseUrl, globalTraceId);
-    this.serviceToken = token;
-    this.internalToken = internalToken;
+  constructor(context: AppContext) {
+    const config = appConfig.get();
+
+    super(context, config.EXTRACTOR_URL);
     this.headers = {
-      'x-internal-token': this.internalToken,
-      'x-service-id': this.serviceToken,
+      'x-internal-token': config.INTERNAL_TOKEN,
+      'x-service-id': config.SERVICE_HEADER,
     };
   }
 
