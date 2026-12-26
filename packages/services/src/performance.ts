@@ -107,7 +107,9 @@ export const Performance = {
     return data;
   },
   getStudentCourses: async () => {
-    const { data } = await api.get<StudentCourseEntrys>('/courseStats/user/courses');
+    const { data } = await api.get<StudentCourseEntrys>(
+      '/courseStats/user/courses'
+    );
     return data;
   },
 };
