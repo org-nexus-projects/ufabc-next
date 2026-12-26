@@ -64,30 +64,34 @@ type SyncStudentParams = {
 };
 
 export type UFSeasonComponents = {
-  UFComponentId: number
+  UFComponentId: number;
   UFComponentCode: string;
-  name: string
-  campus: 'sbc' | 'sa'
-  turma: string
-  turno: 'diurno' | 'noturno'
-  credits: number
-  vacancies: number
-  courses: Array<{ name: string; UFCourseId: number; category: 'limited' | 'mandatory' }>
-  hours: unknown
-}
+  name: string;
+  campus: 'sbc' | 'sa';
+  turma: string;
+  turno: 'diurno' | 'noturno';
+  credits: number;
+  vacancies: number;
+  courses: Array<{
+    name: string;
+    UFCourseId: number;
+    category: 'limited' | 'mandatory';
+  }>;
+  hours: unknown;
+};
 
 export class UfabcParserConnector extends BaseRequester {
   private readonly requesterKey: string;
 
-  constructor(
-    {
-      baseURL, traceId, requesterKey
-    }: {
-      baseURL: string;
-      traceId?: string;
-      requesterKey: string;
-    }
-  ) {
+  constructor({
+    baseURL,
+    traceId,
+    requesterKey,
+  }: {
+    baseURL: string;
+    traceId?: string;
+    requesterKey: string;
+  }) {
     super({ baseURL, component: 'ufabc-parser', globalTraceId: traceId });
     this.requesterKey = requesterKey;
   }
@@ -119,13 +123,12 @@ export class UfabcParserConnector extends BaseRequester {
   }
 
   async getComponents(componentKey?: string) {
-    if (!componentKey) { 
-      const response = await this.request<UfabcParserComponent[]>(
-        '/v2/components',
-      );
+    if (!componentKey) {
+      const response =
+        await this.request<UfabcParserComponent[]>('/v2/components');
       return response;
     }
-    
+
     const response = await this.request<UfabcParserComponent[]>(
       '/v2/components',
       {

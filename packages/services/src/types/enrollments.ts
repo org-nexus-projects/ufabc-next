@@ -39,7 +39,6 @@ export type Subject = {
   creditos?: number;
 };
 
-
 export type Enrollment = {
   _id: string;
   pratica?: EnrollmentTeacher | null;

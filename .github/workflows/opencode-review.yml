@@ -1,0 +1,52 @@
+name: opencode-review
+
+on:
+  # Only issue_comment runs the workflow from the default branch. Workflows
+  # triggered by pull_request_review_comment are taken from the PR merge commit,
+  # so a PR could alter the reviewer itself; keep review commands in the PR
+  # conversation instead.
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.comment.id }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      github.event.issue.pull_request != null &&
+      startsWith(github.event.comment.body, '/oc review') &&
+      contains(fromJSON('["OWNER","MEMBER"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install trusted skill and rules from the default branch
+        run: |
+          mkdir -p ~/.claude/skills ~/.config/opencode
+          cp -r .claude/skills/. ~/.claude/skills/
+          cp AGENTS.md ~/.config/opencode/AGENTS.md
+
+      - name: Run opencode review
+        uses: org-nexus-projects/opencode-action@v1
+        with:
+          model: opencode/deepseek-v4.1-flash-free
+          opencode_api_key: ${{ secrets.OPENCODE_API_KEY }}
+          mentions: /oc review
+          allowed_associations: OWNER,MEMBER
+          prompt: |
+            Load the skill "code-patterns-review" and review this pull request with it.
+            Follow the skill's review order and output table exactly. Write the review in Portuguese.
+            The root AGENTS.md is installed as your global instructions. Read the AGENTS.md of each area the PR touches and CONTEXT.md from the default-branch checkout at ${{ github.workspace }}, and report their style rules as nits.
+            Report only. Do not edit files, commit, push, approve, merge or close.
+            Never repeat a secret or personal value in the comment. Name the file and say to rotate it.

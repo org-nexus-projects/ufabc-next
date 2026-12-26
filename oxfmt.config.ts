@@ -17,4 +17,6 @@ export default defineConfig({
     'components.d.ts',
   ],
   singleQuote: true,
+  sortImports: false,
+  sortTailwindcss: false,
 });

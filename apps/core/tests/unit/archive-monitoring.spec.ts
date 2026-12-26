@@ -8,7 +8,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/repositories/component-archives-repository.js', () => ({
-  ComponentArchivesRepository: vi.fn(() => ({ findById: mocks.findById })),
+  ComponentArchivesRepository: vi.fn(function ComponentArchivesRepository() {
+    return { findById: mocks.findById };
+  }),
 }));
 function buildService() {
   return new ArchiveMonitoringService({

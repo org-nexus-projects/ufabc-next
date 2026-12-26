@@ -101,7 +101,9 @@ export const Performance = {
     return data;
   },
   getHistoriesGraduations: async () => {
-    const { data } = await api.get<HistoriesGraduations>('/courseStats/user/grades');
+    const { data } = await api.get<HistoriesGraduations>(
+      '/courseStats/user/grades'
+    );
     return data;
   },
   getStudentCourses: async () => {

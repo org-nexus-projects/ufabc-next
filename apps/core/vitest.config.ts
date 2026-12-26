@@ -1,8 +1,13 @@
+import { join } from 'node:path';
+
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
+  resolve: {
+    alias: { '@': join(import.meta.dirname, 'src') },
+  },
   test: {
     environment: 'node',
     globals: true,
