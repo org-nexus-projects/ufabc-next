@@ -59,6 +59,38 @@ type HistoriesGraduations = {
   pages: number;
 };
 
+export type CourseCoefficients = {
+  ca: number | null;
+  cp: number | null;
+  cr: number | null;
+  season: string | null;
+};
+
+export type CourseHistoryPoint = {
+  ca: number;
+  cp: number;
+  cr: number;
+  season: string;
+};
+
+export type StudentCourseEntry = {
+  campus: string | null;
+  coefficients: CourseCoefficients | null;
+  course: string | null;
+  entryPeriod: string | null;
+  history: CourseHistoryPoint[];
+  modality: string | null;
+  season: string | null;
+  shift: string | null;
+  studentCourseKey: string | null;
+  studentHistoryKey: string | null;
+};
+
+type StudentCourseEntrys = {
+  ra: number;
+  courses: StudentCourseEntry[];
+};
+
 export const Performance = {
   getCrHistory: async () => {
     const { data } = await api.get<QuadInformation[]>('courseStats/history');
@@ -71,6 +103,12 @@ export const Performance = {
   getHistoriesGraduations: async () => {
     const { data } = await api.get<HistoriesGraduations>(
       '/courseStats/user/grades'
+    );
+    return data;
+  },
+  getStudentCourses: async () => {
+    const { data } = await api.get<StudentCourseEntrys>(
+      '/courseStats/user/courses'
     );
     return data;
   },

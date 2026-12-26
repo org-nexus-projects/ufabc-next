@@ -1,14 +1,20 @@
 import { calculateCoefficients } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
+import type { StudentCourseEntry } from '@/connectors/ufabc-parser.js';
 import type { GraduationHistory } from '@/models/GraduationHistory.js';
-import { gradesStatsSchema, userGradesSchema } from '@/schemas/courseStats.js';
+import {
+  gradesStatsSchema,
+  userGradesSchema,
+  userCoursesSchema,
+} from '@/schemas/courseStats.js';
 
 import {
   findLatestHistory,
   findOneGraduation,
   getCrDistribution,
   getGraduationHistory,
+  StudentCourseEntryService,
 } from './service.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
@@ -63,6 +69,31 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       return null;
     }
     return { docs: userHistory };
+  });
+
+  app.get('/user/courses', { schema: userCoursesSchema }, async (request) => {
+    const { user } = request;
+    const histories = await getGraduationHistory(user.ra);
+
+    let courses: StudentCourseEntry[] = [];
+    try {
+      const connector = app.createUfabcParserConnector(request.id);
+      const overview = await connector.getStudentCourses(String(user.ra));
+      courses = overview?.courses ?? [];
+    } catch (error) {
+      request.log.warn(
+        { error, ra: user.ra },
+        'Could not read the student vínculos from the parser, using the stored histories'
+      );
+    }
+
+    return {
+      ra: user.ra,
+      courses: new StudentCourseEntryService().listEntries({
+        courses,
+        histories,
+      }),
+    };
   });
 };
 

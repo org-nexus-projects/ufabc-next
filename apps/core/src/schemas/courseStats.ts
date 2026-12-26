@@ -38,3 +38,42 @@ export const userGradesSchema = {
     200: seasonStatsSchema.array(),
   },
 } satisfies FastifySchema;
+
+const courseCoefficientsSchema = z.object({
+  ca: z.number().nullable(),
+  cp: z.number().nullable(),
+  cr: z.number().nullable(),
+  season: z.string().nullable(),
+});
+
+const courseHistoryPointSchema = z.object({
+  ca: z.number(),
+  cp: z.number(),
+  cr: z.number(),
+  season: z.string(),
+});
+
+export const studentCourseEntrySchema = z.object({
+  campus: z.string().nullable(),
+  coefficients: courseCoefficientsSchema.nullable(),
+  course: z.string().nullable(),
+  entryPeriod: z.string().nullable(),
+  history: courseHistoryPointSchema.array(),
+  modality: z.string().nullable(),
+  season: z.string().nullable(),
+  shift: z.string().nullable(),
+  studentCourseKey: z.string().nullable(),
+  studentHistoryKey: z.string().nullable(),
+});
+
+export type StudentCourseEntryResponse = z.infer<typeof studentCourseEntrySchema>;
+
+export const userCoursesSchema = {
+  tags,
+  response: {
+    200: z.object({
+      ra: z.number(),
+      courses: studentCourseEntrySchema.array(),
+    }),
+  },
+} satisfies FastifySchema;
