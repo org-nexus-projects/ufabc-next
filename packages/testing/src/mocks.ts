@@ -1,5 +1,25 @@
 import nock from 'nock';
 
+// Must match the app's UFABC_PARSER_URL (read from the env by the config plugin)
+const ufabcParserURL = () =>
+  process.env.UFABC_PARSER_URL ?? 'https://ufabc-parser.test';
+
+export const ufabcParserMock = {
+  syncStudent: (login: string, response: Record<string, unknown>) =>
+    nock(ufabcParserURL())
+      .post(`/v2/students/sync/${login}`)
+      .reply(200, response),
+  syncStudentFailure: (
+    login: string,
+    status: number,
+    body: Record<string, unknown>
+  ) =>
+    nock(ufabcParserURL())
+      .post(`/v2/students/sync/${login}`)
+      .reply(status, body),
+  cleanup: () => nock.cleanAll(),
+};
+
 export const moodleMock = {
   setupArchiveFlow: (componentId: number, componentName: string) => {
     const scope = nock('https://moodle.ufabc.edu.br')
