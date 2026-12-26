@@ -5,7 +5,6 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
-import type { S3ClientConfig } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { Logger } from 'pino';
@@ -21,40 +20,22 @@ type UploadInput = {
   contentLength?: number;
 };
 
-let sharedClient: S3Client | undefined;
-
-function getSharedClient() {
-  if (sharedClient) {
-    return sharedClient;
-  }
-
-  const options: S3ClientConfig = {
-    credentials: {
-      accessKeyId: Config.AWS_ACCESS_KEY_ID,
-      secretAccessKey: Config.AWS_SECRET_ACCESS_KEY,
-    },
-    region: Config.AWS_REGION,
-    requestStreamBufferSize: S3_UPLOAD_STREAM_BUFFER_BYTES,
-  };
-
-  if (Config.USE_LOCALSTACK) {
-    options.endpoint = Config.LOCALSTACK_ENDPOINT;
-    options.forcePathStyle = true;
-    options.tls = false;
-  }
-
-  sharedClient = new S3Client(options);
-
-  return sharedClient;
-}
+const client = new S3Client({
+  credentials: {
+    accessKeyId: Config.AWS_ACCESS_KEY_ID,
+    secretAccessKey: Config.AWS_SECRET_ACCESS_KEY,
+  },
+  endpoint: Config.USE_LOCALSTACK ? Config.LOCALSTACK_ENDPOINT : undefined,
+  forcePathStyle: Config.USE_LOCALSTACK,
+  region: Config.AWS_REGION,
+  requestStreamBufferSize: S3_UPLOAD_STREAM_BUFFER_BYTES,
+});
 
 export class StorageConnector {
   private readonly bucket = Config.AWS_BUCKET;
-  private readonly client: S3Client;
   private readonly logger: Logger;
 
   constructor(context: AppContext) {
-    this.client = getSharedClient();
     this.logger = logger.child({
       component: 'StorageConnector',
       globalTraceId: context.globalTraceId,
@@ -73,13 +54,13 @@ export class StorageConnector {
     try {
       if (contentLength === undefined && !Buffer.isBuffer(body)) {
         const upload = new Upload({
-          client: this.client,
+          client,
           leavePartsOnError: false,
           params,
         });
         await upload.done();
       } else {
-        await this.client.send(new PutObjectCommand(params));
+        await client.send(new PutObjectCommand(params));
       }
     } catch (error) {
       this.logger.error({ error, key }, 'Storage upload failed');
@@ -92,6 +73,6 @@ export class StorageConnector {
   async getPresignedUrl(key: string, ttlSeconds: number) {
     const command = new GetObjectCommand({ Bucket: this.bucket, Key: key });
 
-    return await getSignedUrl(this.client, command, { expiresIn: ttlSeconds });
+    return await getSignedUrl(client, command, { expiresIn: ttlSeconds });
   }
 }
