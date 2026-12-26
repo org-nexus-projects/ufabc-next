@@ -8,17 +8,23 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/connectors/extractor.js', () => ({
-  ExtractorConnector: vi.fn(() => ({})),
+  ExtractorConnector: vi.fn(function ExtractorConnector() {
+    return {};
+  }),
 }));
 vi.mock('../../src/repositories/comments-repository.js', () => ({
-  CommentsRepository: vi.fn(() => ({
-    countActiveByTeacher: mocks.countComments,
-  })),
+  CommentsRepository: vi.fn(function CommentsRepository() {
+    return {
+      countActiveByTeacher: mocks.countComments,
+    };
+  }),
 }));
 vi.mock('../../src/repositories/summaries-repository.js', () => ({
-  SummariesRepository: vi.fn(() => ({
-    findLatestActiveByTeacher: mocks.findLatestSummary,
-  })),
+  SummariesRepository: vi.fn(function SummariesRepository() {
+    return {
+      findLatestActiveByTeacher: mocks.findLatestSummary,
+    };
+  }),
 }));
 
 const teacherId = '507f1f77bcf86cd799439011';

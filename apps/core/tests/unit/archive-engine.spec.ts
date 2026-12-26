@@ -10,12 +10,16 @@ const repositoryMock = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/repositories/components-repository.js', () => ({
-  ComponentsRepository: vi.fn(() => repositoryMock),
+  ComponentsRepository: vi.fn(function ComponentsRepository() {
+    return repositoryMock;
+  }),
 }));
 const moodleMock = vi.hoisted(() => ({ getUsersByCoursePage: vi.fn() }));
 
 vi.mock('../../src/connectors/moodle.js', () => ({
-  MoodleConnector: vi.fn(() => moodleMock),
+  MoodleConnector: vi.fn(function MoodleConnector() {
+    return moodleMock;
+  }),
 }));
 vi.mock('../../src/models/Teacher.js', () => ({ findTeacher: vi.fn() }));
 
