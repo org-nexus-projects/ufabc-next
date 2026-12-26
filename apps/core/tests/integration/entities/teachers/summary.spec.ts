@@ -14,6 +14,12 @@ describe('GET /v2/teachers/:teacherId/summary', () => {
   let token: string;
   const teacherId = new Types.ObjectId();
   const teacherWithoutSummaryId = new Types.ObjectId();
+  const teacherWithMultipleId = new Types.ObjectId();
+  const testTeacherIds = [
+    teacherId,
+    teacherWithoutSummaryId,
+    teacherWithMultipleId,
+  ];
 
   beforeAll(async () => {
     stack = await startTestStack();
@@ -52,8 +58,8 @@ describe('GET /v2/teachers/:teacherId/summary', () => {
   });
 
   afterAll(async () => {
-    await SummaryModel.deleteMany({});
-    await TeacherModel.deleteMany({});
+    await SummaryModel.deleteMany({ teacher: { $in: testTeacherIds } });
+    await TeacherModel.deleteMany({ _id: { $in: testTeacherIds } });
     await app.close();
     await stack.stop();
   });
@@ -91,7 +97,6 @@ describe('GET /v2/teachers/:teacherId/summary', () => {
   });
 
   it('returns the most recent summary when there are multiple', async () => {
-    const teacherWithMultipleId = new Types.ObjectId();
     await TeacherModel.create({
       _id: teacherWithMultipleId,
       name: 'Professor Múltiplos Resumos',

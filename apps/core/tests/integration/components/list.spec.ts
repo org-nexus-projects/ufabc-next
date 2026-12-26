@@ -11,9 +11,11 @@ import { TeacherModel } from '../../../src/models/Teacher.js';
 describe('GET /v2/components', () => {
   let stack: TestStack;
   let app: FastifyInstance;
-  const TEST_SEASON = '2025:1';
+  const TEST_SEASON = '1900:1';
+  const CACHE_KEY = `http:list:components:${TEST_SEASON}`;
   let testTeacherIds: string[] = [];
   let testSubjectId: string | null = null;
+  let testComponentId: string | null = null;
 
   beforeAll(async () => {
     stack = await startTestStack();
@@ -44,7 +46,7 @@ describe('GET /v2/components', () => {
     });
     testSubjectId = subject._id.toString();
 
-    await ComponentModel.create({
+    const component = await ComponentModel.create({
       disciplina_id: 12345,
       disciplina: 'Test Component',
       turno: 'diurno',
@@ -53,7 +55,7 @@ describe('GET /v2/components', () => {
       codigo: 'TEST001-A',
       campus: 'sbc',
       uf_cod_turma: '1234',
-      year: 2025,
+      year: 1900,
       quad: 1,
       season: TEST_SEASON,
       subject: subject._id,
@@ -62,17 +64,21 @@ describe('GET /v2/components', () => {
       alunos_matriculados: [1, 2, 3],
       groupURL: 'https://chat.whatsapp.com/test',
     });
+    testComponentId = component._id.toString();
   });
 
   afterAll(async () => {
     // Clean up test data
-    await ComponentModel.deleteMany({ season: TEST_SEASON });
+    if (testComponentId) {
+      await ComponentModel.deleteOne({ _id: testComponentId });
+    }
     if (testTeacherIds.length > 0) {
       await TeacherModel.deleteMany({ _id: { $in: testTeacherIds } });
     }
     if (testSubjectId) {
       await SubjectModel.deleteOne({ _id: testSubjectId });
     }
+    await app.redis.del(CACHE_KEY);
 
     await app.close();
     await stack.stop();
@@ -102,8 +108,7 @@ describe('GET /v2/components', () => {
     const token = await getJwtToken();
 
     // Clear cache first
-    const cacheKey = `http:list:components:${TEST_SEASON}`;
-    await app.redis.del(cacheKey);
+    await app.redis.del(CACHE_KEY);
 
     const res = await app.inject({
       method: 'GET',
@@ -145,7 +150,7 @@ describe('GET /v2/components', () => {
     expect(component.requisicoes).toBe(3); // length of alunos_matriculados
 
     // Verify data was cached in Redis
-    const cached = await app.redis.get(cacheKey);
+    const cached = await app.redis.get(CACHE_KEY);
     expect(cached).not.toBeNull();
     const cachedData = JSON.parse(cached!);
     expect(Array.isArray(cachedData)).toBe(true);
@@ -185,8 +190,7 @@ describe('GET /v2/components', () => {
     expect(body2).toEqual(body1);
 
     // Verify cache key exists
-    const cacheKey = `http:list:components:${TEST_SEASON}`;
-    const cached = await app.redis.get(cacheKey);
+    const cached = await app.redis.get(CACHE_KEY);
     expect(cached).not.toBeNull();
   });
 });
