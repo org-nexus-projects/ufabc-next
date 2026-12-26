@@ -58,7 +58,7 @@ Cite these ids in findings. Ids marked **(shared)** mean the same thing in `comm
 - **CODE-3** (shared) An error class is thrown, not constructed only to format a log line.
 - **CODE-4** (shared) New error codes (`NEXxxxx`) fill the lowest free gap. Grep every `NEX\d{4}` before assigning one.
 - **CODE-6** (shared) Route descriptions match what the route does.
-- **CODE-7** (shared) `globalTraceId` flows through the whole chain. Never create a fresh one mid-chain.
+- **CODE-7** (shared) `globalTraceId` flows through the whole chain. Never create a fresh one mid-chain. New classes in `apps/core` take `(context: AppContext)` and new dispatches go through `QueueConnector(context)` (`docs/adr/0002-app-context.md`).
 - **CODE-8** (shared) One change per PR: no drive-by reformatting and no unrelated fixes.
 - **CODE-9** The product is written **UFABC next** in user-facing text, prompts and docs.
 - **CODE-10** Code under an app's `src` is imported through the `@/` alias (the team calls these "decorators"), from `apps/core/src`, `apps/core/tests` and `apps/web/src` alike. No `../` into `src`, not even for a sibling folder, on lines the PR adds. Helpers inside `tests/` may import each other relatively.

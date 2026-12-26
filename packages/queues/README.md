@@ -40,11 +40,10 @@ const emailJob = defineJob<'send_email', EmailData, EmailResult>('send_email')
   .retry(3, 1000, { type: 'exponential', delay: 1000 })
   .concurrency(10)
   .removeOnComplete(30 * 24 * 60 * 60, 1000) // 30 days, 1000 jobs
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     const { to, subject, body } = job.data;
-    const traceId = job.data.globalTraceId;
 
-    app.log.info({ traceId, to }, 'Sending email');
+    logger.info('Sending email');
 
     // Send email logic here
     // ...
@@ -190,17 +189,15 @@ The handler receives a context object with:
   - `job.name`: Job name
   - `job.attemptsMade`: Number of retry attempts
   - Other BullMQ job properties
-- `app`: Your Fastify instance (with some internal properties removed)
+- `globalTraceId`: The trace id of the payload, or a new one when it has none
+- `logger`: A logger already bound to `globalTraceId`, `jobId` and `jobName`
+- `app` and `manager`: Kept for existing handlers. Do not use them in new code
 
 ```typescript
 const jobWithContext = defineJob<'context_example', MyData, MyResult>(
   'context_example'
-).handler(async ({ job, app }) => {
-  const traceId = job.data.globalTraceId;
-  const jobId = job.id;
-  const attempts = job.attemptsMade;
-
-  app.log.info({ traceId, jobId, attempts }, 'Processing job');
+).handler(async ({ job, logger }) => {
+  logger.info({ attempts: job.attemptsMade }, 'Processing job');
 
   // Your logic here
 });

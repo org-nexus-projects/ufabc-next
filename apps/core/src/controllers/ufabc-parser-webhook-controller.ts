@@ -1,6 +1,7 @@
 import { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
 
 import { createUfabcParserWebhookAuthHook } from '../hooks/ufabc-parser-webhook-auth.js';
@@ -72,12 +73,16 @@ export const UfabcParserIncomingWebhookController: FastifyPluginAsyncZod =
           '24h'
         );
 
-        await app.manager.dispatch(JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING, {
-          deliveryId,
-          event: eventType,
-          timestamp,
-          data: request.body.data,
-        });
+        const queueConnector = new QueueConnector(request.context);
+        await queueConnector.dispatch(
+          JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING,
+          {
+            deliveryId,
+            event: eventType,
+            timestamp,
+            data: request.body.data,
+          }
+        );
 
         request.log.info(
           { deliveryId, jobName: JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING },
