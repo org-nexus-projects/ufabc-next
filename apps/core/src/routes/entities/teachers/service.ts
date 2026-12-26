@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 
-import { EnrollmentModel } from '@/models/Enrollment.js';
+import { EnrollmentsRepository } from '@/repositories/enrollments-repository.js';
 import { SubjectModel, type Subject } from '@/models/Subject.js';
 import { TeacherModel } from '@/models/Teacher.js';
 
@@ -14,125 +14,9 @@ type SearchResult = {
 };
 
 export async function rawReviews(teacherId: Types.ObjectId) {
-  const rawStats = await EnrollmentModel.aggregate<any>([
-    {
-      $match: {
-        mainTeacher: teacherId,
-        conceito: { $in: ['A', 'B', 'C', 'D', 'O', 'F'] },
-      },
-    },
-    {
-      $group: {
-        _id: {
-          conceito: '$conceito',
-          subject: '$subject',
-        },
-        cr_medio: { $avg: '$cr_acumulado' },
-        count: { $sum: 1 },
-        eadCount: {
-          $sum: {
-            $cond: [
-              {
-                $in: [
-                  '$season',
-                  [
-                    '2020:1',
-                    '2020:2',
-                    '2020:3',
-                    '2021:1',
-                    '2021:2',
-                    '2021:3',
-                    '2022:1',
-                    '2022:2',
-                  ],
-                ],
-              },
-              1,
-              0,
-            ],
-          },
-        },
-        crs: { $push: '$cr_acumulado' },
-        weight: {
-          $first: {
-            $switch: {
-              branches: [
-                { case: { $eq: ['$conceito', 'A'] }, then: 4 },
-                { case: { $eq: ['$conceito', 'B'] }, then: 3 },
-                { case: { $eq: ['$conceito', 'C'] }, then: 2 },
-                { case: { $eq: ['$conceito', 'D'] }, then: 1 },
-                { case: { $eq: ['$conceito', 'O'] }, then: 0 },
-                { case: { $eq: ['$conceito', 'F'] }, then: 0 },
-              ],
-              default: null,
-            },
-          },
-        },
-      },
-    },
-    {
-      $addFields: {
-        crs: {
-          $filter: {
-            input: '$crs',
-            as: 'd',
-            cond: { $ne: ['$$d', null] },
-          },
-        },
-      },
-    },
-    {
-      $project: {
-        _id: 1,
-        cr_medio: 1,
-        count: 1,
-        eadCount: 1,
-        weight: 1,
-        crs: 1,
-        amount: { $size: '$crs' },
-      },
-    },
-    {
-      $group: {
-        _id: '$_id.subject',
-        distribution: {
-          $push: {
-            conceito: '$_id.conceito',
-            weight: '$weight',
-            count: '$count',
-            eadCount: '$eadCount',
-            cr_medio: '$cr_medio',
-            numeric: { $multiply: ['$amount', '$cr_medio'] },
-            numericWeight: { $multiply: ['$amount', '$weight'] },
-            amount: '$amount',
-          },
-        },
-        numericWeight: { $sum: { $multiply: ['$amount', '$weight'] } },
-        numeric: { $sum: { $multiply: ['$amount', '$cr_medio'] } },
-        amount: { $sum: '$amount' },
-        count: { $sum: '$count' },
-        eadCount: { $sum: '$eadCount' },
-      },
-    },
-    {
-      $project: {
-        distribution: 1,
-        numericWeight: 1,
-        numeric: 1,
-        amount: 1,
-        count: 1,
-        eadCount: 1,
-        cr_professor: {
-          $cond: [
-            { $eq: ['$amount', 0] },
-            'N/A',
-            { $divide: ['$numericWeight', '$amount'] },
-          ],
-        },
-      },
-    },
-  ]);
-  return rawStats;
+  return await new EnrollmentsRepository().gradeDistributionByTeacher(
+    teacherId
+  );
 }
 
 export async function findOne(id: string) {
@@ -173,4 +57,3 @@ export async function searchMany(q: string) {
   ]);
   return searchResults;
 }
-

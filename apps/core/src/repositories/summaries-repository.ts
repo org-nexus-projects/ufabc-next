@@ -39,6 +39,22 @@ export class SummariesRepository extends BaseRepository {
       .lean();
   }
 
+  async findLatestActiveContentByTeacher(teacherId: string) {
+    this.logger.debug({ teacherId }, 'Finding latest active summary content');
+
+    return await this.model
+      .findOne({
+        status: 'active',
+        subject: null,
+        teacher: new Types.ObjectId(teacherId),
+      })
+      .sort({ createdAt: -1 })
+      .select(
+        'commentsCount summary didacticQuality takesAttendance usesMoodle usesSigaa'
+      )
+      .lean();
+  }
+
   async create(summary: NewSummary) {
     this.logger.debug({ teacherId: summary.teacher }, 'Creating summary');
 

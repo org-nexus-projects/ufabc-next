@@ -19,4 +19,11 @@ export enum WebEvent {
   CREATE_ACCOUNT_CLICKED = 'create_account_clicked',
   LOGIN_CLICKED = 'login_clicked',
   OPEN_SUPPORT = 'open_support',
+
+  TEACHER_CHAT_OPENED = 'teacher_chat_opened',
+  TEACHER_CHAT_CLOSED = 'teacher_chat_closed',
+  TEACHER_CHAT_SUGGESTION_CLICKED = 'teacher_chat_suggestion_clicked',
+  TEACHER_CHAT_MESSAGE_SENT = 'teacher_chat_message_sent',
+  TEACHER_CHAT_ANSWERED = 'teacher_chat_answered',
+  TEACHER_CHAT_FAILED = 'teacher_chat_failed',
 }

@@ -226,3 +226,41 @@ export class ArchiveStorageUnavailable extends NextError {
     );
   }
 }
+
+export class TeacherChatQuotaExceeded extends NextError {
+  constructor(limit: number) {
+    super(
+      'Teacher Chat Quota Exceeded',
+      'NEX0019',
+      429,
+      'Daily chat message limit reached',
+      `Você atingiu o limite de ${limit} perguntas por dia. Tente novamente amanhã.`,
+      { limit }
+    );
+  }
+}
+
+export class TeacherChatUnavailable extends NextError {
+  constructor() {
+    super(
+      'Teacher Chat Unavailable',
+      'NEX0020',
+      502,
+      'TamanduAI failed to answer the teacher chat',
+      'Não foi possível gerar uma resposta agora. Tente novamente em instantes.'
+    );
+  }
+}
+
+export class TeacherNotFound extends NextError {
+  constructor(teacherId: string) {
+    super(
+      'Teacher Not Found',
+      'NEX0021',
+      404,
+      'No teacher found for this id',
+      'Professor não encontrado',
+      { teacherId }
+    );
+  }
+}

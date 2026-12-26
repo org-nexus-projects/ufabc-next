@@ -96,9 +96,11 @@ export const PERMISSIONS = {
   ANNOUNCEMENTS: 'announcements',
   ANNOUNCEMENTS_BCC: 'announcements-bcc',
   ARCHIVES: 'archives',
+  TEACHER_CHAT: 'teacher-chat',
 } as const;
 
 export const ARCHIVE_READERS = [PERMISSIONS.ADMIN, PERMISSIONS.ARCHIVES];
+export const TEACHER_CHAT_USERS = [PERMISSIONS.ADMIN, PERMISSIONS.TEACHER_CHAT];
 
 export const ARCHIVE_DOWNLOAD_TTL_SECONDS = 300;
 
