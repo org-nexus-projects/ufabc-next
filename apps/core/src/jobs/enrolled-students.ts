@@ -1,13 +1,16 @@
 import { defineJob } from '@next/queues/client';
 import { currentQuad } from '@next/utils';
 
+import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { JOB_NAMES } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
+import { AppContext } from '@/utils/context.js';
 
 export const enrolledStudentsJob = defineJob(JOB_NAMES.ENROLLED_STUDENTS)
-  .handler(async ({ manager, app }) => {
+  .handler(async ({ app, globalTraceId, manager }) => {
+    const context = new AppContext(globalTraceId);
     const tenant = currentQuad();
-    const connector = app.createUfabcParserConnector();
+    const connector = new UfabcParserConnector(context);
     const enrollments = await connector.getEnrolled();
 
     const enrollmentTasks = Object.entries(enrollments).map(

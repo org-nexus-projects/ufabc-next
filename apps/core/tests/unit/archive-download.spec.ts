@@ -3,11 +3,9 @@ import { Readable } from 'node:stream';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  ArchiveFileTooLarge,
-  ArchiveStorageUnavailable,
-} from '../../src/errors/custom-errors.js';
+import { ArchiveFileTooLarge } from '../../src/errors/custom-errors.js';
 import { ArchiveEngine } from '../../src/services/archive-engine.js';
+import { AppContext } from '@/utils/context.js';
 
 vi.mock('../../src/constants.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
@@ -26,6 +24,11 @@ vi.mock('../../src/connectors/moodle.js', () => ({
     };
   }),
 }));
+vi.mock('../../src/connectors/storage-connector.js', () => ({
+  StorageConnector: vi.fn(function StorageConnector() {
+    return { upload: mocks.upload };
+  }),
+}));
 vi.mock('../../src/models/Teacher.js', () => ({ findTeacher: vi.fn() }));
 vi.mock('../../src/repositories/components-repository.js', () => ({
   ComponentsRepository: vi.fn(function ComponentsRepository() {
@@ -41,9 +44,8 @@ function sha256(value: Buffer | string) {
 }
 
 function buildEngine() {
-  return new ArchiveEngine({
+  return new ArchiveEngine(new AppContext(), {
     session: { sessKey: 'sess-key', sessionId: 'session-id' },
-    s3Connector: { upload: mocks.upload } as never,
   });
 }
 
@@ -53,12 +55,13 @@ function fakeUpload() {
   let uploadedBytes: Buffer | undefined;
 
   mocks.upload.mockImplementation(
-    async (
-      _bucket: string,
-      _key: string,
-      body: Buffer | Readable,
-      contentLength?: number
-    ) => {
+    async ({
+      body,
+      contentLength,
+    }: {
+      body: Buffer | Readable;
+      contentLength?: number;
+    }) => {
       uploadedBody = body;
       uploadedLength = contentLength;
 
@@ -103,8 +106,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
 
     const result = await buildEngine().downloadAndUpload(
       PDF_URL,
-      'component-id',
-      'bucket'
+      'component-id'
     );
 
     expect(upload.body).toBeInstanceOf(Readable);
@@ -123,8 +125,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
 
     const result = await buildEngine().downloadAndUpload(
       PDF_URL,
-      'component-id',
-      'bucket'
+      'component-id'
     );
 
     expect(upload.body).toBeInstanceOf(Readable);
@@ -140,7 +141,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
     );
 
     await expect(
-      buildEngine().downloadAndUpload(PDF_URL, 'component-id', 'bucket')
+      buildEngine().downloadAndUpload(PDF_URL, 'component-id')
     ).rejects.toThrow(/Failed to download/);
     expect(mocks.upload).not.toHaveBeenCalled();
   });
@@ -153,30 +154,16 @@ describe('ArchiveEngine.downloadAndUpload', () => {
     });
 
     await expect(
-      buildEngine().downloadAndUpload(PDF_URL, 'component-id', 'bucket')
+      buildEngine().downloadAndUpload(PDF_URL, 'component-id')
     ).rejects.toBeInstanceOf(ArchiveFileTooLarge);
   });
 
-  it('fails with a domain error when storage is not configured', async () => {
-    const engine = new ArchiveEngine({
-      session: { sessKey: 'sess-key', sessionId: 'session-id' },
-    });
-
-    await expect(
-      engine.downloadAndUpload(PDF_URL, 'component-id', 'bucket')
-    ).rejects.toBeInstanceOf(ArchiveStorageUnavailable);
-    expect(mocks.downloadFileStream).not.toHaveBeenCalled();
-  });
-
   it('returns null without a Moodle session', async () => {
-    const engine = new ArchiveEngine({
-      s3Connector: { upload: mocks.upload } as never,
-    });
+    const engine = new ArchiveEngine(new AppContext());
 
     const result = await engine.downloadAndUpload(
       PDF_URL,
-      'component-id',
-      'bucket'
+      'component-id'
     );
 
     expect(result).toBeNull();

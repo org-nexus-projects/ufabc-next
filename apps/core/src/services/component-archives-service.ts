@@ -1,17 +1,14 @@
-import type { S3Connector } from '@/connectors/s3-connector.js';
 import { ARCHIVE_RECHECK_TTL_MS } from '@/constants.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { ArchiveEngine } from './archive-engine.js';
 import type { MoodleSession } from './archive-engine.js';
 import { BaseService } from './base-service.js';
 
 export type ProcessArchiveInput = {
-  bucket: string;
   componentId: string;
   rawUrl: string;
-  s3Connector?: S3Connector;
-  session?: MoodleSession;
   sourceUrl?: string;
 };
 
@@ -19,23 +16,14 @@ export class ComponentArchivesService extends BaseService {
   private readonly engine: ArchiveEngine;
   private readonly repository: ComponentArchivesRepository;
 
-  constructor({
-    globalTraceId,
-    s3Connector,
-    session,
-  }: {
-    globalTraceId?: string;
-    s3Connector?: S3Connector;
-    session?: MoodleSession;
-  } = {}) {
-    super({ globalTraceId });
-
-    this.engine = new ArchiveEngine({ globalTraceId, s3Connector, session });
-    this.repository = new ComponentArchivesRepository({ globalTraceId });
+  constructor(context: AppContext, options: { session?: MoodleSession } = {}) {
+    super(context);
+    this.engine = new ArchiveEngine(context, options);
+    this.repository = new ComponentArchivesRepository(context);
   }
 
   async processArchive(input: ProcessArchiveInput) {
-    const { bucket, componentId, rawUrl, sourceUrl } = input;
+    const { componentId, rawUrl, sourceUrl } = input;
 
     const archive = await this.repository.findOrCreateForProcessing(
       componentId,
@@ -66,11 +54,7 @@ export class ComponentArchivesService extends BaseService {
     }
 
     try {
-      const result = await this.engine.downloadAndUpload(
-        rawUrl,
-        componentId,
-        bucket
-      );
+      const result = await this.engine.downloadAndUpload(rawUrl, componentId);
 
       if (!result) {
         if (!alreadyStored) {

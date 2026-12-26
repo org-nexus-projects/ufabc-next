@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ComponentArchivesService } from '../../src/services/component-archives-service.js';
+import { AppContext } from '@/utils/context.js';
 
 const mocks = vi.hoisted(() => ({
   downloadAndUpload: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock('../../src/services/archive-engine.js', () => ({
 }));
 
 function buildService() {
-  return new ComponentArchivesService();
+  return new ComponentArchivesService(new AppContext());
 }
 
 describe('ComponentArchivesService.processArchive', () => {
@@ -57,7 +58,6 @@ describe('ComponentArchivesService.processArchive', () => {
     });
 
     const result = await buildService().processArchive({
-      bucket: 'bucket',
       componentId: 'component',
       rawUrl: 'https://moodle/pluginfile.php/1/plan.pdf',
     });
@@ -86,7 +86,6 @@ describe('ComponentArchivesService.processArchive', () => {
     });
 
     await buildService().processArchive({
-      bucket: 'bucket',
       componentId: 'component',
       rawUrl: 'https://moodle/pluginfile.php/1/plan.pdf',
     });
@@ -106,7 +105,6 @@ describe('ComponentArchivesService.processArchive', () => {
     mocks.downloadAndUpload.mockResolvedValue(null);
 
     const result = await buildService().processArchive({
-      bucket: 'bucket',
       componentId: 'component',
       rawUrl: 'https://moodle/pluginfile.php/1/plan.pdf',
     });
@@ -126,7 +124,6 @@ describe('ComponentArchivesService.processArchive', () => {
     mocks.downloadAndUpload.mockResolvedValue(null);
 
     await buildService().processArchive({
-      bucket: 'bucket',
       componentId: 'component',
       rawUrl: 'https://moodle/pluginfile.php/1/plan.pdf',
     });

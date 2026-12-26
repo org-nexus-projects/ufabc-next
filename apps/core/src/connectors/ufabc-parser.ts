@@ -1,5 +1,6 @@
+import { Config } from '@/config.js';
 import { UfabcParserError } from '@/errors/ufabc-parser.js';
-import type { Config } from '@/plugins/external/config.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
 
@@ -66,11 +67,8 @@ type SyncStudentParams = {
 };
 
 export class UfabcParserConnector extends BaseRequester {
-  constructor(
-    config: Pick<Config, 'UFABC_PARSER_URL'>,
-    globalTraceId?: string
-  ) {
-    super(config.UFABC_PARSER_URL, globalTraceId);
+  constructor(context: AppContext) {
+    super({ context, baseURL: Config.UFABC_PARSER_URL });
   }
 
   async getEnrollments(kind: string, season: string) {
@@ -138,7 +136,7 @@ export class UfabcParserConnector extends BaseRequester {
 
   async getStudent(ra: string) {
     const headers = new Headers();
-    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
 
     try {
       const response = await this.request<{
@@ -177,7 +175,7 @@ export class UfabcParserConnector extends BaseRequester {
 
   async getTeacher(login: string) {
     const headers = new Headers();
-    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
 
     try {
       const response = await this.request<{
@@ -201,7 +199,7 @@ export class UfabcParserConnector extends BaseRequester {
 
   async sendTeachers(teachers: string[]) {
     const headers = new Headers();
-    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
 
     try {
       await this.request(`/v2/teachers/routines/configure/manual`, {

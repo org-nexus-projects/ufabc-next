@@ -5,6 +5,7 @@ import z from 'zod';
 import { JOB_NAMES } from '@/constants.js';
 import { ArchiveEngine } from '@/services/archive-engine.js';
 import { ComponentArchivesService } from '@/services/component-archives-service.js';
+import { AppContext } from '@/utils/context.js';
 
 const componentSchema = z.object({
   fullname: z.string(),
@@ -31,11 +32,11 @@ export const componentsArchivesProcessingJob = defineJob(
   )
   .iterator('component')
   .concurrency(3)
-  .handler(async ({ job, manager }) => {
+  .handler(async ({ globalTraceId, job, manager }) => {
     const { component, session, enrolledCodigos } = job.data;
-    const { globalTraceId } = job.data;
 
-    const engine = new ArchiveEngine({ globalTraceId, session });
+    const context = new AppContext(globalTraceId);
+    const engine = new ArchiveEngine(context, { session });
 
     const teacherNames = await engine.extractTeacherNames(component.id);
 
@@ -131,17 +132,13 @@ export const pdfDownloadJob = defineJob(
     })
   )
   .concurrency(3)
-  .handler(async ({ job, app }) => {
-    const { rawUrl, componentId, globalTraceId, session, sourceUrl } = job.data;
+  .handler(async ({ globalTraceId, job }) => {
+    const { rawUrl, componentId, session, sourceUrl } = job.data;
 
-    const archivesService = new ComponentArchivesService({
-      globalTraceId,
-      s3Connector: app.aws.s3,
-      session,
-    });
+    const context = new AppContext(globalTraceId);
+    const archivesService = new ComponentArchivesService(context, { session });
 
     return await archivesService.processArchive({
-      bucket: app.config.AWS_BUCKET,
       componentId,
       rawUrl,
       sourceUrl,

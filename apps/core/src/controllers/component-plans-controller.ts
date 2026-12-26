@@ -12,9 +12,7 @@ export const componentPlansController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const { componentId } = request.params;
-      const componentPlansService = new ComponentPlansService({
-        globalTraceId: request.id,
-      });
+      const componentPlansService = new ComponentPlansService(request.context);
       const plan = await componentPlansService.findLatestPlan(componentId);
 
       return await reply.status(200).send(plan);

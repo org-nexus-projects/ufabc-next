@@ -24,7 +24,9 @@ export const teacherSummaryController: FastifyPluginAsyncZod = async (app) => {
         return cached;
       }
 
-      const teacherSummaryService = new TeacherSummaryService();
+      const teacherSummaryService = new TeacherSummaryService(
+        request.context
+      );
       const summary = await teacherSummaryService.findLatest(teacherId);
 
       if (!summary) {

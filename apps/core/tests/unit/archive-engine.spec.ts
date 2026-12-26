@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { findTeacher } from '../../src/models/Teacher.js';
 import { ArchiveEngine } from '../../src/services/archive-engine.js';
+import { AppContext } from '@/utils/context.js';
 
 const repositoryMock = vi.hoisted(() => ({
   findByCodigo: vi.fn(),
@@ -12,6 +13,11 @@ const repositoryMock = vi.hoisted(() => ({
 vi.mock('../../src/repositories/components-repository.js', () => ({
   ComponentsRepository: vi.fn(function ComponentsRepository() {
     return repositoryMock;
+  }),
+}));
+vi.mock('../../src/connectors/storage-connector.js', () => ({
+  StorageConnector: vi.fn(function StorageConnector() {
+    return {};
   }),
 }));
 const moodleMock = vi.hoisted(() => ({ getUsersByCoursePage: vi.fn() }));
@@ -40,7 +46,7 @@ describe('ArchiveEngine.findComponentByMoodleCourse', () => {
     const component = { _id: 'component-id', disciplina: 'computação gráfica' };
     repositoryMock.findByDisciplinaKeywords.mockResolvedValue(component);
 
-    const engine = new ArchiveEngine();
+    const engine = new ArchiveEngine(new AppContext());
     const matched = await engine.findComponentByMoodleCourse(
       codelessCourse,
       [],
@@ -55,7 +61,7 @@ describe('ArchiveEngine.findComponentByMoodleCourse', () => {
   });
 
   it('does not guess by keywords alone when there is no code, teacher or enrollment filter', async () => {
-    const engine = new ArchiveEngine();
+    const engine = new ArchiveEngine(new AppContext());
     const matched = await engine.findComponentByMoodleCourse(
       codelessCourse,
       [],
@@ -74,7 +80,7 @@ describe('ArchiveEngine teacher handling', () => {
       <a href="https://moodle.ufabc.edu.br/user/view.php?id=2"><img class="userpicture" alt="" />Carlos da Silva dos Santos</a>
     `);
 
-    const engine = new ArchiveEngine({
+    const engine = new ArchiveEngine(new AppContext(), {
       session: { sessionId: 'session', sessKey: 'key' },
     });
     const names = await engine.extractTeacherNames(1911);
@@ -88,7 +94,7 @@ describe('ArchiveEngine teacher handling', () => {
   it('never creates teachers while matching a Moodle course', async () => {
     vi.mocked(findTeacher).mockResolvedValue(null);
 
-    const engine = new ArchiveEngine();
+    const engine = new ArchiveEngine(new AppContext());
     await engine.findComponentByMoodleCourse(codelessCourse, ['Some Name'], []);
 
     expect(findTeacher).toHaveBeenCalledWith('Some Name', {
@@ -121,7 +127,7 @@ describe('ArchiveEngine teacher handling', () => {
         }
       );
 
-      const engine = new ArchiveEngine();
+      const engine = new ArchiveEngine(new AppContext());
       const matched = await engine.findComponentByMoodleCourse(
         {
           fullname,

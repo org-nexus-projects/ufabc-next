@@ -1,33 +1,24 @@
-import type { JobManager } from '@next/queues/manager';
-
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
 import {
   EmailVerificationFailed,
   UserWithoutRA,
 } from '@/errors/custom-errors.js';
-import type { JobRegistry } from '@/jobs/registry.js';
 import { UserModel } from '@/models/User.js';
-import { logger as defaultLogger } from '@/utils/logger.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { ArchiveEngine } from './archive-engine.js';
 import type { MoodleSession } from './archive-engine.js';
+import { BaseService } from './base-service.js';
 
-export class ComponentsService {
-  private readonly logger: ReturnType<typeof defaultLogger.child>;
+export class ComponentsService extends BaseService {
   private readonly engine: ArchiveEngine;
-  private readonly manager?: JobManager<JobRegistry>;
+  private readonly queueConnector: QueueConnector;
 
-  constructor({
-    manager,
-    globalTraceId,
-  }: {
-    requestId?: string;
-    manager?: JobManager<JobRegistry>;
-    globalTraceId?: string;
-  }) {
-    this.logger = defaultLogger.child({ globalTraceId });
-    this.engine = new ArchiveEngine({ globalTraceId });
-    this.manager = manager;
+  constructor(context: AppContext) {
+    super(context);
+    this.engine = new ArchiveEngine(context);
+    this.queueConnector = new QueueConnector(context);
   }
 
   async verifyUserForArchives(session: MoodleSession) {
@@ -52,16 +43,17 @@ export class ComponentsService {
 
   async processComponentArchives(
     session: MoodleSession,
-    globalTraceId?: string,
     enrolledCodigos?: string[]
   ) {
     const data = await this.engine.fetchAndValidateCourses(session);
 
-    await this.manager?.dispatch(JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING, {
-      component: data,
-      enrolledCodigos,
-      globalTraceId,
-      session,
-    });
+    await this.queueConnector.dispatch(
+      JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING,
+      {
+        component: data,
+        enrolledCodigos,
+        session,
+      }
+    );
   }
 }

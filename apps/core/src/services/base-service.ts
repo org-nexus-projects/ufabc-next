@@ -1,17 +1,15 @@
 import type { Logger } from 'pino';
 
-import { getClassLogger, getGlobalTraceId } from '@/utils/logger.js';
-
-export type BaseServiceOptions = {
-  globalTraceId?: string;
-};
+import type { AppContext } from '@/utils/context.js';
+import { logger } from '@/utils/logger.js';
 
 export abstract class BaseService {
-  protected readonly globalTraceId: string;
   protected readonly logger: Logger;
 
-  constructor({ globalTraceId }: BaseServiceOptions = {}) {
-    this.globalTraceId = globalTraceId ?? getGlobalTraceId();
-    this.logger = getClassLogger(this, { globalTraceId: this.globalTraceId });
+  constructor(context: AppContext) {
+    this.logger = logger.child({
+      component: this.constructor.name,
+      globalTraceId: context.globalTraceId,
+    });
   }
 }

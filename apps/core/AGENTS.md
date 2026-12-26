@@ -17,8 +17,9 @@ Remote systems, database exports, and student records are sensitive-data boundar
 New code follows `docs/adr/0002-app-context.md`:
 
 - Construct services, repositories and connectors with `(context: AppContext)`; other options go in a second argument.
+- Repositories take only `context` and call their Mongoose model directly. Services instantiate them; services do not query models.
 - Controllers pass `request.context`. A job handler receives `{ job, logger, globalTraceId }` and starts with `const context = new AppContext(globalTraceId)`.
 - Dispatch jobs with `new QueueConnector(context)`, which stamps `globalTraceId`. Do not use `app.manager.dispatch`.
 - Do not use `app` or `manager` from the job handler arguments; they are being removed.
-
-Classes that still take `globalTraceId` in an options object are being migrated. When new code needs one, pass `context.globalTraceId`.
+- Connectors and services read configuration from `Config` (`@/config.js`). They do not receive it from the caller.
+- HTTP connectors extend `BaseRequester` and call `super({ context, baseURL })`. Files go through `StorageConnector`, which owns the bucket and the S3 client.

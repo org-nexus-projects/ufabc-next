@@ -9,6 +9,15 @@ export default defineConfig({
     alias: { '@': join(import.meta.dirname, 'src') },
   },
   test: {
+    env: {
+      CMCC_URL: 'https://cds2.cmcc.ufabc.edu.br/planoensino/',
+      EXTRACTOR_URL: 'http://extractor.test',
+      NEXT_AGENT_URL: 'http://agent.test',
+      OAUTH_GOOGLE_CLIENT_ID: 'test-client-id',
+      OAUTH_GOOGLE_SECRET: 'test-client-secret',
+      UFABC_PARSER_REQUESTER_KEY: 'test-requester-key',
+      UFABC_PARSER_WEBHOOK_SECRET: 'test-webhook-secret',
+    },
     environment: 'node',
     globals: true,
     testTimeout: 60_000,
