@@ -2,6 +2,7 @@ import { defineJob } from '@next/queues/client';
 import { UnrecoverableError } from 'bullmq';
 import z from 'zod';
 
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
 import { ArchiveEngine } from '@/services/archive-engine.js';
 import { ComponentArchivesService } from '@/services/component-archives-service.js';
@@ -23,7 +24,6 @@ export const componentsArchivesProcessingJob = defineJob(
     z.object({
       component: componentSchema.array(),
       enrolledCodigos: z.array(z.string()).optional(),
-      globalTraceId: z.string().optional(),
       session: z.object({
         sessKey: z.string(),
         sessionId: z.string(),
@@ -32,10 +32,11 @@ export const componentsArchivesProcessingJob = defineJob(
   )
   .iterator('component')
   .concurrency(3)
-  .handler(async ({ globalTraceId, job, manager }) => {
+  .handler(async ({ globalTraceId, job }) => {
     const { component, session, enrolledCodigos } = job.data;
 
     const context = new AppContext(globalTraceId);
+    const queueConnector = new QueueConnector(context);
     const engine = new ArchiveEngine(context, { session });
 
     const teacherNames = await engine.extractTeacherNames(component.id);
@@ -87,12 +88,11 @@ export const componentsArchivesProcessingJob = defineJob(
       };
     }
 
-    await manager.dispatchFlow({
+    await queueConnector.dispatchFlow({
       children: pendingFiles.map((file) => ({
         data: {
           component: component.fullname,
           componentId,
-          globalTraceId,
           rawUrl: file.url,
           session,
           sourceUrl: file.sourceUrl,
@@ -100,7 +100,7 @@ export const componentsArchivesProcessingJob = defineJob(
         name: JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_PDF,
         queueName: JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_PDF,
       })),
-      data: { globalTraceId, name: component.fullname, total: files.length },
+      data: { name: component.fullname, total: files.length },
       name: `summary-${component.fullname}`,
       queueName: JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY,
     });
@@ -120,7 +120,6 @@ export const pdfDownloadJob = defineJob(
     z.object({
       component: z.string(),
       componentId: z.string(),
-      globalTraceId: z.string().optional(),
       rawUrl: z.string().url(),
       session: z
         .object({
@@ -150,13 +149,12 @@ export const archivesSummaryJob = defineJob(
 )
   .input(
     z.object({
-      globalTraceId: z.string().optional(),
       name: z.string(),
       total: z.number(),
     })
   )
-  .handler(({ job }) => {
-    const { name, total, globalTraceId } = job.data;
+  .handler(({ globalTraceId, job }) => {
+    const { name, total } = job.data;
     return {
       data: { globalTraceId, name, total },
       message: 'Archives summary',

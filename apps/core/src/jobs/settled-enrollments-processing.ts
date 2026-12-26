@@ -27,14 +27,14 @@ export const settledEnrollmentsProcessingJob = defineJob(
       data: settledEnrollmentsDataSchema,
     })
   )
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     const { deliveryId, data } = job.data;
     const { ra, season, classes } = data;
 
     const [year, quad] = season.split(':').map(Number);
     const raNumber = Number(ra);
 
-    app.log.info(
+    logger.info(
       {
         deliveryId,
         ra,
@@ -53,7 +53,7 @@ export const settledEnrollmentsProcessingJob = defineJob(
       }).lean();
 
       if (!component) {
-        app.log.warn(
+        logger.warn(
           { ra, season, ufCodTurma },
           'Component not found for settled enrollment'
         );
@@ -86,7 +86,7 @@ export const settledEnrollmentsProcessingJob = defineJob(
         cp_acumulado: null,
       };
 
-      const enrollmentId = await upsertEnrollment(enrollmentData, app.log);
+      const enrollmentId = await upsertEnrollment(enrollmentData, logger);
 
       results.push({
         ufCodTurma,
@@ -95,7 +95,7 @@ export const settledEnrollmentsProcessingJob = defineJob(
       });
     }
 
-    app.log.info(
+    logger.info(
       {
         deliveryId,
         ra,
