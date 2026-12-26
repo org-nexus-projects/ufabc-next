@@ -1,4 +1,4 @@
-import { appConfig } from '@/utils/app-config.js';
+import { Config } from '@/config.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
@@ -28,7 +28,7 @@ type Files = {
 
 export class AIProxyConnector extends BaseRequester {
   constructor(context: AppContext) {
-    super(context, appConfig.get().NEXT_AGENT_URL);
+    super({ context, baseURL: Config.NEXT_AGENT_URL });
   }
 
   async filterFiles(course: string, files: Files[]) {

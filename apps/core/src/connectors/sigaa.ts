@@ -1,10 +1,11 @@
+import { Config } from '@/config.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
 
 export class SigaaConnector extends BaseRequester {
   constructor(context: AppContext) {
-    super(context, 'https://sig.ufabc.edu.br');
+    super({ context, baseURL: Config.SIGAA_URL });
   }
 
   async validateToken(sessionId: string) {

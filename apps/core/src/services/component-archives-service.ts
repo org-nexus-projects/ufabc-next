@@ -7,7 +7,6 @@ import type { MoodleSession } from './archive-engine.js';
 import { BaseService } from './base-service.js';
 
 export type ProcessArchiveInput = {
-  bucket: string;
   componentId: string;
   rawUrl: string;
   sourceUrl?: string;
@@ -24,7 +23,7 @@ export class ComponentArchivesService extends BaseService {
   }
 
   async processArchive(input: ProcessArchiveInput) {
-    const { bucket, componentId, rawUrl, sourceUrl } = input;
+    const { componentId, rawUrl, sourceUrl } = input;
 
     const archive = await this.repository.findOrCreateForProcessing(
       componentId,
@@ -55,11 +54,7 @@ export class ComponentArchivesService extends BaseService {
     }
 
     try {
-      const result = await this.engine.downloadAndUpload(
-        rawUrl,
-        componentId,
-        bucket
-      );
+      const result = await this.engine.downloadAndUpload(rawUrl, componentId);
 
       if (!result) {
         if (!alreadyStored) {

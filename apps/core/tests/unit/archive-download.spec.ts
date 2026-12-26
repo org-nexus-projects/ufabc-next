@@ -24,8 +24,8 @@ vi.mock('../../src/connectors/moodle.js', () => ({
     };
   }),
 }));
-vi.mock('../../src/connectors/s3-connector.js', () => ({
-  S3Connector: vi.fn(function S3Connector() {
+vi.mock('../../src/connectors/storage-connector.js', () => ({
+  StorageConnector: vi.fn(function StorageConnector() {
     return { upload: mocks.upload };
   }),
 }));
@@ -55,12 +55,13 @@ function fakeUpload() {
   let uploadedBytes: Buffer | undefined;
 
   mocks.upload.mockImplementation(
-    async (
-      _bucket: string,
-      _key: string,
-      body: Buffer | Readable,
-      contentLength?: number
-    ) => {
+    async ({
+      body,
+      contentLength,
+    }: {
+      body: Buffer | Readable;
+      contentLength?: number;
+    }) => {
       uploadedBody = body;
       uploadedLength = contentLength;
 
@@ -105,8 +106,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
 
     const result = await buildEngine().downloadAndUpload(
       PDF_URL,
-      'component-id',
-      'bucket'
+      'component-id'
     );
 
     expect(upload.body).toBeInstanceOf(Readable);
@@ -125,8 +125,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
 
     const result = await buildEngine().downloadAndUpload(
       PDF_URL,
-      'component-id',
-      'bucket'
+      'component-id'
     );
 
     expect(upload.body).toBeInstanceOf(Readable);
@@ -142,7 +141,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
     );
 
     await expect(
-      buildEngine().downloadAndUpload(PDF_URL, 'component-id', 'bucket')
+      buildEngine().downloadAndUpload(PDF_URL, 'component-id')
     ).rejects.toThrow(/Failed to download/);
     expect(mocks.upload).not.toHaveBeenCalled();
   });
@@ -155,7 +154,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
     });
 
     await expect(
-      buildEngine().downloadAndUpload(PDF_URL, 'component-id', 'bucket')
+      buildEngine().downloadAndUpload(PDF_URL, 'component-id')
     ).rejects.toBeInstanceOf(ArchiveFileTooLarge);
   });
 
@@ -164,8 +163,7 @@ describe('ArchiveEngine.downloadAndUpload', () => {
 
     const result = await engine.downloadAndUpload(
       PDF_URL,
-      'component-id',
-      'bucket'
+      'component-id'
     );
 
     expect(result).toBeNull();

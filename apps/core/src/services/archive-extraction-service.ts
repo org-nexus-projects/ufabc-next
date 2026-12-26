@@ -1,14 +1,13 @@
 import { UnrecoverableError } from 'bullmq';
 
 import { ExtractorConnector } from '@/connectors/extractor.js';
-import { S3Connector } from '@/connectors/s3-connector.js';
+import { StorageConnector } from '@/connectors/storage-connector.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { ARCHIVE_PRESIGNED_URL_TTL_SECONDS } from '@/constants.js';
 import { ComponentPlanModel } from '@/models/ComponentPlan.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { extractionSchema } from '@/schemas/v2/extractor.js';
-import { appConfig } from '@/utils/app-config.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
@@ -16,19 +15,17 @@ import { BaseService } from './base-service.js';
 export class ArchiveExtractionService extends BaseService {
   private readonly extractorConnector: ExtractorConnector;
   private readonly ufabcParserConnector: UfabcParserConnector;
-  private readonly storageConnector: S3Connector;
+  private readonly storageConnector: StorageConnector;
   private readonly componentArchiveRepository: ComponentArchivesRepository;
   private readonly componentRepository: ComponentsRepository;
-  private readonly bucket: string;
 
   constructor(context: AppContext) {
     super(context);
-    this.storageConnector = new S3Connector(context);
+    this.storageConnector = new StorageConnector(context);
     this.extractorConnector = new ExtractorConnector(context);
     this.ufabcParserConnector = new UfabcParserConnector(context);
     this.componentArchiveRepository = new ComponentArchivesRepository(context);
     this.componentRepository = new ComponentsRepository(context);
-    this.bucket = appConfig.get().AWS_BUCKET;
   }
 
   async extractArchive(archiveId: string) {
@@ -68,7 +65,6 @@ export class ArchiveExtractionService extends BaseService {
     }
 
     const fileURL = await this.storageConnector.getPresignedUrl(
-      this.bucket,
       archive.s3_key,
       ARCHIVE_PRESIGNED_URL_TTL_SECONDS
     );

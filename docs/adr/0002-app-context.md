@@ -22,12 +22,14 @@ sem o trace, e não dava para seguir uma requisição até o último job.
   `globalTraceId` no payload. Quem chama não o informa.
 - `@next/queues` não conhece o `AppContext`. O handler recebe `globalTraceId` e
   `logger`, já com o trace, e cria o próprio contexto.
-- Clientes únicos do processo ficam em um `ProcessSingleton`, registrado pelo
-  plugin que os cria: `jobManager`, `s3Client` e `appConfig`. O `appConfig`
-  guarda o mesmo objeto de `app.config`. Não valide o ambiente de novo com o
-  schema Zod: a coerção dele transforma `USE_LOCALSTACK="false"` em `true`.
-- O S3 tem um cliente por processo e um `S3Connector(context)` por fluxo. O log
-  fica no conector, não em um middleware do cliente compartilhado.
+- A configuração é validada uma vez, ao importar `Config` de `@/config.js`.
+  Conectores e serviços leem `Config` direto; `app.config` é o mesmo objeto.
+- Conectores HTTP estendem `BaseRequester` e chamam
+  `super({ context, baseURL })`.
+- Arquivos passam pelo `StorageConnector(context)`, que esconde o S3: quem chama
+  informa a chave, não o bucket nem o cliente. O cliente S3 é um por processo.
+- O `JobManager` do processo fica no `ProcessSingleton` `jobManager`, registrado
+  pelo plugin que o cria.
 
 Não há `context.db`: os models do Mongoose são globais e não existe transação
 de ambiente para compartilhar.

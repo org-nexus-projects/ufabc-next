@@ -78,7 +78,6 @@ catalog:
   "@fastify/autoload": ^6.3.1
   "@fastify/cookie": ^11.0.2
   "@fastify/cors": ^10.1.0
-  "@fastify/env": ^5.0.3
   "@fastify/error": ^4.2.0
   "@fastify/jwt": ^10.2.8
   "@fastify/multipart": ^9.3.0

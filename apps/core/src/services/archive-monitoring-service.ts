@@ -1,10 +1,9 @@
-import { S3Connector } from '@/connectors/s3-connector.js';
+import { StorageConnector } from '@/connectors/storage-connector.js';
 import { ARCHIVE_DOWNLOAD_TTL_SECONDS } from '@/constants.js';
 import { ArchiveNotFound } from '@/errors/custom-errors.js';
 import { ComponentArchiveMapper } from '@/mappers/component-archive-mapper.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import type { ArchiveListQuery } from '@/schemas/v2/archives.js';
-import { appConfig } from '@/utils/app-config.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
@@ -12,13 +11,11 @@ import { BaseService } from './base-service.js';
 export class ArchiveMonitoringService extends BaseService {
   private readonly archiveMapper = new ComponentArchiveMapper();
   private readonly archivesRepository: ComponentArchivesRepository;
-  private readonly bucket: string;
-  private readonly storageConnector: S3Connector;
+  private readonly storageConnector: StorageConnector;
 
   constructor(context: AppContext) {
     super(context);
-    this.bucket = appConfig.get().AWS_BUCKET;
-    this.storageConnector = new S3Connector(context);
+    this.storageConnector = new StorageConnector(context);
     this.archivesRepository = new ComponentArchivesRepository(context);
   }
 
@@ -40,7 +37,6 @@ export class ArchiveMonitoringService extends BaseService {
     }
 
     const url = await this.storageConnector.getPresignedUrl(
-      this.bucket,
       archive.s3_key,
       ARCHIVE_DOWNLOAD_TTL_SECONDS
     );

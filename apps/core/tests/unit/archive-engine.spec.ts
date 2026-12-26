@@ -15,8 +15,8 @@ vi.mock('../../src/repositories/components-repository.js', () => ({
     return repositoryMock;
   }),
 }));
-vi.mock('../../src/connectors/s3-connector.js', () => ({
-  S3Connector: vi.fn(function S3Connector() {
+vi.mock('../../src/connectors/storage-connector.js', () => ({
+  StorageConnector: vi.fn(function StorageConnector() {
     return {};
   }),
 }));

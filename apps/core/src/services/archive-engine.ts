@@ -5,7 +5,7 @@ import { findArchiveQuarter, parseSeasonFromName } from '@next/utils';
 import { load } from 'cheerio';
 
 import { MoodleConnector } from '@/connectors/moodle.js';
-import { S3Connector } from '@/connectors/s3-connector.js';
+import { StorageConnector } from '@/connectors/storage-connector.js';
 import {
   ARCHIVE_RECHECK_TTL_MS,
   DISCIPLINE_CODE_PATTERN,
@@ -22,7 +22,7 @@ import { ComponentArchivesRepository } from '@/repositories/component-archives-r
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
 import type { AppContext } from '@/utils/context.js';
-import { getClassLogger } from '@/utils/logger.js';
+import { logger } from '@/utils/logger.js';
 
 export type MoodleSession = {
   sessionId: string;
@@ -57,14 +57,15 @@ export class ArchiveEngine {
   private readonly componentsRepository: ComponentsRepository;
   private readonly archivesRepository: ComponentArchivesRepository;
   private readonly session?: MoodleSession;
-  private readonly s3Connector: S3Connector;
+  private readonly storageConnector: StorageConnector;
 
   constructor(context: AppContext, options: { session?: MoodleSession } = {}) {
-    this.logger = getClassLogger(this, {
+    this.logger = logger.child({
+      component: this.constructor.name,
       globalTraceId: context.globalTraceId,
     });
     this.moodleConnector = new MoodleConnector(context);
-    this.s3Connector = new S3Connector(context);
+    this.storageConnector = new StorageConnector(context);
     this.componentsRepository = new ComponentsRepository(context);
     this.archivesRepository = new ComponentArchivesRepository(context);
     this.session = options.session;
@@ -585,7 +586,7 @@ export class ArchiveEngine {
     return validatedLinks;
   }
 
-  async downloadAndUpload(rawUrl: string, componentId: string, bucket: string) {
+  async downloadAndUpload(rawUrl: string, componentId: string) {
     if (!this.session) {
       this.logger.warn(
         { componentId, rawUrl },
@@ -611,12 +612,11 @@ export class ArchiveEngine {
     );
 
     try {
-      await this.s3Connector.upload(
-        bucket,
-        s3Key,
-        hashingStream,
-        download.contentLength
-      );
+      await this.storageConnector.upload({
+        key: s3Key,
+        body: hashingStream,
+        contentLength: download.contentLength,
+      });
     } catch (error) {
       hashingStream.destroy();
       throw error;

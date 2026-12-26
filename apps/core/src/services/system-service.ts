@@ -9,14 +9,15 @@ import type { Mongoose } from 'mongoose';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 
-import { S3Connector } from '@/connectors/s3-connector.js';
+import { Config } from '@/config.js';
+import { StorageConnector } from '@/connectors/storage-connector.js';
 import {
   BYTES_PER_MB,
   NANOSECONDS_PER_MS,
   SNAPSHOT_URL_TTL_SECONDS,
 } from '@/constants.js';
 import type { AppContext } from '@/utils/context.js';
-import { getClassLogger } from '@/utils/logger.js';
+import { logger } from '@/utils/logger.js';
 
 type MemorySample = {
   rssMB: number;
@@ -41,20 +42,12 @@ type ThresholdContext = {
 type SystemServiceOptions = {
   mongoose: Mongoose;
   redis: Redis;
-  bucket: string;
-  snapshotThresholdMB: number;
-  sampleIntervalSeconds: number;
-  snapshotCooldownMinutes: number;
 };
 
 export class SystemService {
   private readonly mongoose: Mongoose;
   private readonly redis: Redis;
-  private readonly s3Connector: S3Connector;
-  private readonly bucket: string;
-  private readonly snapshotThresholdMB: number;
-  private readonly sampleIntervalSeconds: number;
-  private readonly snapshotCooldownMinutes: number;
+  private readonly storageConnector: StorageConnector;
   private readonly logger: Logger;
   private readonly eventLoopDelayHistogram: IntervalHistogram;
   private sampleIntervalHandle: NodeJS.Timeout | undefined;
@@ -64,12 +57,9 @@ export class SystemService {
   constructor(context: AppContext, options: SystemServiceOptions) {
     this.mongoose = options.mongoose;
     this.redis = options.redis;
-    this.s3Connector = new S3Connector(context);
-    this.bucket = options.bucket;
-    this.snapshotThresholdMB = options.snapshotThresholdMB;
-    this.sampleIntervalSeconds = options.sampleIntervalSeconds;
-    this.snapshotCooldownMinutes = options.snapshotCooldownMinutes;
-    this.logger = getClassLogger(this, {
+    this.storageConnector = new StorageConnector(context);
+    this.logger = logger.child({
+      component: this.constructor.name,
       globalTraceId: context.globalTraceId,
       module: 'memory-monitor',
     });
@@ -78,7 +68,7 @@ export class SystemService {
 
   startMemoryMonitor() {
     this.eventLoopDelayHistogram.enable();
-    const intervalMs = this.sampleIntervalSeconds * 1000;
+    const intervalMs = Config.MEMORY_SAMPLE_INTERVAL_SECONDS * 1000;
     this.sampleIntervalHandle = setInterval(
       () => this.sampleMemory(),
       intervalMs
@@ -86,8 +76,8 @@ export class SystemService {
     this.sampleIntervalHandle.unref();
     this.logger.info(
       {
-        intervalSeconds: this.sampleIntervalSeconds,
-        thresholdMB: this.snapshotThresholdMB,
+        intervalSeconds: Config.MEMORY_SAMPLE_INTERVAL_SECONDS,
+        thresholdMB: Config.MEMORY_SNAPSHOT_THRESHOLD_MB,
       },
       'Memory monitor started'
     );
@@ -149,15 +139,15 @@ export class SystemService {
       'Memory usage sample'
     );
 
-    const cooldownMs = this.snapshotCooldownMinutes * 60_000;
-    const isAboveThreshold = sample.rssMB > this.snapshotThresholdMB;
+    const cooldownMs = Config.MEMORY_SNAPSHOT_COOLDOWN_MINUTES * 60_000;
+    const isAboveThreshold = sample.rssMB > Config.MEMORY_SNAPSHOT_THRESHOLD_MB;
     const isCooldownElapsed = Date.now() - this.lastSnapshotAt > cooldownMs;
 
     if (isAboveThreshold && isCooldownElapsed) {
       this.lastSnapshotAt = Date.now();
       this.handleMemoryThresholdExceeded({
         ...sample,
-        thresholdMB: this.snapshotThresholdMB,
+        thresholdMB: Config.MEMORY_SNAPSHOT_THRESHOLD_MB,
       }).catch((error) => {
         this.logger.error(
           { err: error },
@@ -198,15 +188,13 @@ export class SystemService {
       const snapshotStats = await stat(snapshotPath);
       const s3Key = `heap-snapshots/${snapshotFilename}`;
 
-      await this.s3Connector.upload(
-        this.bucket,
-        s3Key,
-        createReadStream(snapshotPath),
-        snapshotStats.size
-      );
+      await this.storageConnector.upload({
+        key: s3Key,
+        body: createReadStream(snapshotPath),
+        contentLength: snapshotStats.size,
+      });
 
-      return await this.s3Connector.getPresignedUrl(
-        this.bucket,
+      return await this.storageConnector.getPresignedUrl(
         s3Key,
         SNAPSHOT_URL_TTL_SECONDS
       );

@@ -15,10 +15,6 @@ export default fp(
     const systemService = new SystemService(new AppContext(), {
       mongoose: app.mongoose,
       redis: app.redis,
-      bucket: app.config.AWS_BUCKET,
-      snapshotThresholdMB: app.config.MEMORY_SNAPSHOT_THRESHOLD_MB,
-      sampleIntervalSeconds: app.config.MEMORY_SAMPLE_INTERVAL_SECONDS,
-      snapshotCooldownMinutes: app.config.MEMORY_SNAPSHOT_COOLDOWN_MINUTES,
     });
 
     app.decorate('systemService', systemService);
@@ -35,6 +31,6 @@ export default fp(
   },
   {
     name: 'memory-monitor',
-    dependencies: ['mongoose-connector', 'redis', 'aws'],
+    dependencies: ['mongoose-connector', 'redis'],
   }
 );

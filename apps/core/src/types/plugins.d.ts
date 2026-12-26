@@ -1,4 +1,4 @@
-import { Config } from '@/plugins/external/config.ts';
+import type { Config } from '@/config.js';
 import type { Redis } from 'ioredis';
 
 declare module 'fastify' {

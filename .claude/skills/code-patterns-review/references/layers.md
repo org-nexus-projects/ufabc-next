@@ -50,7 +50,7 @@ Quota counters, rate limits and permission checks are Next's: they are about stu
 
 ## Configuration (CFG-1, CFG-2)
 
-- Add the variable to the zod schema in `plugins/external/config.ts` and read it with `appConfig.get()` in the connector or service that needs it, or `app.config` in a plugin.
+- Add the variable to the zod schema in `apps/core/src/config.ts` and read it from `Config` in the connector or service that needs it, or `app.config` in a plugin.
 - An endpoint is configuration: `` `${baseUrl}/chat/completions` `` inside a connector is a CFG-1 finding even if `baseUrl` is configurable.
 - If the value belongs to another service, DOM-2 wins: the variable should not exist in Next at all.
 

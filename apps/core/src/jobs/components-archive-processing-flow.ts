@@ -132,14 +132,13 @@ export const pdfDownloadJob = defineJob(
     })
   )
   .concurrency(3)
-  .handler(async ({ app, globalTraceId, job }) => {
+  .handler(async ({ globalTraceId, job }) => {
     const { rawUrl, componentId, session, sourceUrl } = job.data;
 
     const context = new AppContext(globalTraceId);
     const archivesService = new ComponentArchivesService(context, { session });
 
     return await archivesService.processArchive({
-      bucket: app.config.AWS_BUCKET,
       componentId,
       rawUrl,
       sourceUrl,

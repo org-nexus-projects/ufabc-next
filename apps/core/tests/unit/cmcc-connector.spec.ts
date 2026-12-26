@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { CmccConnector } from '../../src/connectors/cmcc.js';
-import { appConfig } from '@/utils/app-config.js';
 import { AppContext } from '@/utils/context.js';
 
 const page = `
@@ -14,9 +13,6 @@ const page = `
 <table id="tabelaplanos20262"><tbody><tr><td><a href="old.pdf">x</a></td></tr></tbody></table>`;
 
 function buildConnector() {
-  appConfig.register({
-    CMCC_URL: 'https://cds2.cmcc.ufabc.edu.br/planoensino/',
-  } as never);
   const connector = new CmccConnector(new AppContext());
   vi.spyOn(connector as never, 'request').mockResolvedValue(page as never);
   return connector;

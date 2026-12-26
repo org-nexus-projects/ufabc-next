@@ -58,7 +58,6 @@ describe('ComponentArchivesService.processArchive', () => {
     });
 
     const result = await buildService().processArchive({
-      bucket: 'bucket',
       componentId: 'component',
       rawUrl: 'https://moodle/pluginfile.php/1/plan.pdf',
     });
@@ -87,7 +86,6 @@ describe('ComponentArchivesService.processArchive', () => {
     });
 
     await buildService().processArchive({
-      bucket: 'bucket',
       componentId: 'component',
       rawUrl: 'https://moodle/pluginfile.php/1/plan.pdf',
     });
@@ -107,7 +105,6 @@ describe('ComponentArchivesService.processArchive', () => {
     mocks.downloadAndUpload.mockResolvedValue(null);
 
     const result = await buildService().processArchive({
-      bucket: 'bucket',
       componentId: 'component',
       rawUrl: 'https://moodle/pluginfile.php/1/plan.pdf',
     });
@@ -127,7 +124,6 @@ describe('ComponentArchivesService.processArchive', () => {
     mocks.downloadAndUpload.mockResolvedValue(null);
 
     await buildService().processArchive({
-      bucket: 'bucket',
       componentId: 'component',
       rawUrl: 'https://moodle/pluginfile.php/1/plan.pdf',
     });

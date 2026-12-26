@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
 
+import { Config } from '@/config.js';
 import { ArchiveDownloadFailed } from '@/errors/custom-errors.js';
 import type { AppContext } from '@/utils/context.js';
 
@@ -49,7 +50,7 @@ export type MoodleFileDownload = {
 
 export class MoodleConnector extends BaseRequester {
   constructor(context: AppContext) {
-    super(context, 'https://moodle.ufabc.edu.br');
+    super({ context, baseURL: Config.MOODLE_URL });
   }
 
   async validateToken(sessionId: string, sessKey: string) {

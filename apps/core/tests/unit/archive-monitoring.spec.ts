@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ArchiveMonitoringService } from '../../src/services/archive-monitoring-service.js';
-import { appConfig } from '@/utils/app-config.js';
 import { AppContext } from '@/utils/context.js';
 
 const mocks = vi.hoisted(() => ({
@@ -14,14 +13,13 @@ vi.mock('../../src/repositories/component-archives-repository.js', () => ({
     return { findById: mocks.findById };
   }),
 }));
-vi.mock('../../src/connectors/s3-connector.js', () => ({
-  S3Connector: vi.fn(function S3Connector() {
+vi.mock('../../src/connectors/storage-connector.js', () => ({
+  StorageConnector: vi.fn(function StorageConnector() {
     return { getPresignedUrl: mocks.getPresignedUrl };
   }),
 }));
 
 function buildService() {
-  appConfig.register({ AWS_BUCKET: 'bucket' } as never);
   return new ArchiveMonitoringService(new AppContext());
 }
 
@@ -47,7 +45,6 @@ describe('ArchiveMonitoringService.createDownloadUrl', () => {
       url: 'https://signed',
     });
     expect(mocks.getPresignedUrl).toHaveBeenCalledWith(
-      'bucket',
       '/archives/1/plan.pdf',
       300
     );
