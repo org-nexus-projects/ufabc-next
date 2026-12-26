@@ -3,6 +3,7 @@ import { JobManager } from '@next/queues/manager';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 
 import { jobRegistry, type JobRegistry } from '@/jobs/registry.js';
+import { jobManager } from '@/utils/job-manager.js';
 
 declare module 'fastify' {
   export interface FastifyInstance {
@@ -20,6 +21,7 @@ export default fp(
     );
 
     app.decorate('manager', manager);
+    jobManager.register(manager);
 
     app.addHook('onClose', async () => {
       await manager.stop();

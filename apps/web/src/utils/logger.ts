@@ -1,4 +1,4 @@
-import { createBrowserLogger } from '@next/logger/browser'
+import { createBrowserLogger } from '@next/logger/browser';
 
 export const logger = createBrowserLogger(
   import.meta.env.VITE_APP_ENV === 'production' ? 'production' : 'dev',
@@ -6,5 +6,5 @@ export const logger = createBrowserLogger(
     level: import.meta.env.VITE_LOG_LEVEL,
     axiomDataset: import.meta.env.VITE_AXIOM_DATASET,
     axiomToken: import.meta.env.VITE_AXIOM_TOKEN,
-  },
-)
+  }
+);

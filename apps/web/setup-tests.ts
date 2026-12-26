@@ -1,6 +1,8 @@
-import '@testing-library/jest-dom/vitest';
+import * as matchers from '@testing-library/jest-dom/matchers';
 
 import { server } from '@/mocks/server';
+
+expect.extend(matchers);
 
 class ResizeObserverStub {
   observe() {}
