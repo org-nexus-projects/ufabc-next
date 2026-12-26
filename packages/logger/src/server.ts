@@ -12,6 +12,8 @@ const REDACTED_PATHS = [
   'headers.sessionid',
   'headers["x-api-key"]',
   'headers["x-internal-token"]',
+  'headers["x-service-id"]',
+  'headers["requester-key"]',
   'data.session.sessKey',
   'data.session.sessionId',
 ]

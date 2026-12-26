@@ -21,33 +21,9 @@ type NaturalResponseInput = {
   userMessage: string;
 };
 
-type Files = {
-  url: string;
-  name: string;
-};
-
 export class AIProxyConnector extends BaseRequester {
   constructor(context: AppContext) {
     super({ context, baseURL: Config.NEXT_AGENT_URL });
-  }
-
-  async filterFiles(course: string, files: Files[]) {
-    const headers = new Headers();
-    headers.set('x-service-id', 'whatsapp');
-    const response = await this.request<unknown[]>('/', {
-      body: {
-        course,
-        promptData: {
-          course,
-          promptData: files.map((file) => ({
-            pdfLink: file.url,
-            pdfName: file.name,
-          })),
-        },
-      },
-      method: 'POST',
-    });
-    return response;
   }
 
   async requestNaturalResponse({
