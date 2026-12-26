@@ -66,11 +66,14 @@ type SyncStudentParams = {
 };
 
 export class UfabcParserConnector extends BaseRequester {
+  private readonly requesterKey: string;
+
   constructor(
-    config: Pick<Config, 'UFABC_PARSER_URL'>,
+    config: Pick<Config, 'UFABC_PARSER_URL' | 'UFABC_PARSER_REQUESTER_KEY'>,
     globalTraceId?: string
   ) {
     super(config.UFABC_PARSER_URL, globalTraceId);
+    this.requesterKey = config.UFABC_PARSER_REQUESTER_KEY;
   }
 
   async getEnrollments(kind: string, season: string) {
@@ -138,7 +141,7 @@ export class UfabcParserConnector extends BaseRequester {
 
   async getStudent(ra: string) {
     const headers = new Headers();
-    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+    headers.set('requester-key', this.requesterKey);
 
     try {
       const response = await this.request<{
@@ -175,9 +178,29 @@ export class UfabcParserConnector extends BaseRequester {
     }
   }
 
+  async getStudentByEmail(email: string) {
+    const headers = new Headers();
+    headers.set('requester-key', this.requesterKey);
+
+    try {
+      return await this.request<{
+        studentKey: string;
+        login: string;
+        email: string[];
+        metadata: Record<string, unknown>;
+        ra: string;
+      }>(`/v2/students/email/${encodeURIComponent(email)}`, { headers });
+    } catch (error: any) {
+      if (error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   async getTeacher(login: string) {
     const headers = new Headers();
-    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+    headers.set('requester-key', this.requesterKey);
 
     try {
       const response = await this.request<{
@@ -201,7 +224,7 @@ export class UfabcParserConnector extends BaseRequester {
 
   async sendTeachers(teachers: string[]) {
     const headers = new Headers();
-    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+    headers.set('requester-key', this.requesterKey);
 
     try {
       await this.request(`/v2/teachers/routines/configure/manual`, {

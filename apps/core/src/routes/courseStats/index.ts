@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import type { GraduationHistory } from '@/models/GraduationHistory.js';
 import { gradesStatsSchema, userGradesSchema } from '@/schemas/courseStats.js';
+import { getUserRas } from '@/utils/user-ras.js';
 
 import {
   findLatestHistory,
@@ -30,7 +31,8 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
   app.get('/history', { schema: userGradesSchema }, async ({ user }, reply) => {
     // This code is necessary for show data to performance page - get the coefficients from the last history
     // Example: users with BCT concluded and BCC in progress will have the BCC coefficients showed on the performance screen.
-    const lastHistory = await findLatestHistory(user.ra);
+    const userRas = await getUserRas(user._id, user.ra);
+    const lastHistory = await findLatestHistory(userRas);
 
     // Next step
     // Needs to add a querie to get the coefficients from the first historyGraduatiation and show that on the performance screen.
@@ -58,7 +60,8 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.get('/user/grades', async ({ user }) => {
-    const userHistory = await getGraduationHistory(user.ra);
+    const userRas = await getUserRas(user._id, user.ra);
+    const userHistory = await getGraduationHistory(userRas);
     if (userHistory.length === 0) {
       return null;
     }

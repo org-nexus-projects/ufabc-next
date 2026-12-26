@@ -8,6 +8,7 @@ import {
 import type { JobRegistry } from '@/jobs/registry.js';
 import { UserModel } from '@/models/User.js';
 import { logger as defaultLogger } from '@/utils/logger.js';
+import { getUserRas } from '@/utils/user-ras.js';
 
 import { ArchiveEngine } from './archive-engine.js';
 import type { MoodleSession } from './archive-engine.js';
@@ -39,7 +40,9 @@ export class ComponentsService {
 
     const user = await UserModel.findOne({ email });
 
-    if (user?.ra === undefined || user.ra === null || user.ra === 0) {
+    const userRas = user ? await getUserRas(String(user._id), user.ra) : [];
+
+    if (userRas.length === 0) {
       this.logger.warn(
         { email },
         'User does not have RA, skipping enrollment check'

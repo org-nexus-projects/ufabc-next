@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { ComponentModel } from '@/models/Component.js';
 import { UserModel } from '@/models/User.js';
+import { getUserRas } from '@/utils/user-ras.js';
 
 export const authenticationController: FastifyPluginAsyncZod = async (app) => {
   app.route({
@@ -97,7 +98,8 @@ export const authenticationController: FastifyPluginAsyncZod = async (app) => {
         return reply.unauthorized('User not found');
       }
 
-      if (user.ra && String(user.ra) !== ra) {
+      const userRas = await getUserRas(String(user._id), user.ra);
+      if (!userRas.includes(Number(ra))) {
         return reply.unauthorized('RA mismatch');
       }
 

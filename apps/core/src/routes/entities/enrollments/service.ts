@@ -14,9 +14,10 @@ type PopulatedFields = {
   subject: SubjectDocument;
 };
 
-export async function listByRa(ra: number) {
+export async function listByRa(ras: number[]) {
   const populatedEnrollments = await EnrollmentModel.find({
-    ra,
+    ra: { $in: ras },
+    active: { $ne: false },
     conceito: { $in: ['A', 'B', 'C', 'D', 'O', 'F'] },
   })
     .populate<PopulatedFields>(['pratica', 'teoria', 'subject'])
@@ -25,10 +26,11 @@ export async function listByRa(ra: number) {
   return populatedEnrollments as unknown as EnrollmentsList[];
 }
 
-export async function findOne(id: string, ra: number) {
+export async function findOne(id: string, ras: number[]) {
   const enrollment = await EnrollmentModel.findOne({
     _id: id,
-    ra,
+    ra: { $in: ras },
+    active: { $ne: false },
   })
     .populate<PopulatedFields>(['pratica', 'teoria', 'subject'])
     .lean();
@@ -49,6 +51,7 @@ export async function listWithComponents(
   const enrollments = await EnrollmentModel.find({
     ra,
     season,
+    active: { $ne: false },
   })
     .populate<{
       pratica: TeacherDocument;
