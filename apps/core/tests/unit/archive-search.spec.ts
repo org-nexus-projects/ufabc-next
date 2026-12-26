@@ -3,9 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { ComponentArchivesRepository } from '../../src/repositories/component-archives-repository.js';
 import { AppContext } from '@/utils/context.js';
 
-function buildFakeModel() {
-  const find = vi.fn();
-  const countDocuments = vi.fn().mockResolvedValue(0);
+const model = vi.hoisted(() => ({
+  countDocuments: vi.fn(),
+  find: vi.fn(),
+}));
+
+vi.mock('../../src/models/ComponentArchive.js', () => ({
+  ComponentArchiveModel: model,
+}));
+
+function mockModel() {
   const chain = {
     limit: vi.fn(() => chain),
     lean: vi.fn().mockResolvedValue([]),
@@ -13,16 +20,14 @@ function buildFakeModel() {
     skip: vi.fn(() => chain),
     sort: vi.fn(() => chain),
   };
-  find.mockReturnValue(chain);
-  return { countDocuments, find };
+  model.countDocuments.mockResolvedValue(0);
+  model.find.mockReturnValue(chain);
 }
 
 describe('ComponentArchivesRepository.findPage search', () => {
   it('matches the file name case-insensitively', async () => {
-    const model = buildFakeModel();
-    const repository = new ComponentArchivesRepository(new AppContext(), {
-      model: model as never,
-    });
+    mockModel();
+    const repository = new ComponentArchivesRepository(new AppContext());
 
     await repository.findPage({ limit: 20, page: 1, q: 'plano' });
 
@@ -35,10 +40,8 @@ describe('ComponentArchivesRepository.findPage search', () => {
   });
 
   it('escapes regex characters typed by the user', async () => {
-    const model = buildFakeModel();
-    const repository = new ComponentArchivesRepository(new AppContext(), {
-      model: model as never,
-    });
+    mockModel();
+    const repository = new ComponentArchivesRepository(new AppContext());
 
     await repository.findPage({ limit: 20, page: 1, q: 'aula (1).pdf' });
 
@@ -48,10 +51,8 @@ describe('ComponentArchivesRepository.findPage search', () => {
   });
 
   it('does not filter by file name without a search', async () => {
-    const model = buildFakeModel();
-    const repository = new ComponentArchivesRepository(new AppContext(), {
-      model: model as never,
-    });
+    mockModel();
+    const repository = new ComponentArchivesRepository(new AppContext());
 
     await repository.findPage({ limit: 20, page: 1, source: 'cmcc' });
 

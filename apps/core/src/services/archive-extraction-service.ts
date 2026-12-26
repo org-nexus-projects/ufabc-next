@@ -4,8 +4,8 @@ import { ExtractorConnector } from '@/connectors/extractor.js';
 import { StorageConnector } from '@/connectors/storage-connector.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { ARCHIVE_PRESIGNED_URL_TTL_SECONDS } from '@/constants.js';
-import { ComponentPlanModel } from '@/models/ComponentPlan.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
+import { ComponentPlansRepository } from '@/repositories/component-plans-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { extractionSchema } from '@/schemas/v2/extractor.js';
 import type { AppContext } from '@/utils/context.js';
@@ -18,6 +18,7 @@ export class ArchiveExtractionService extends BaseService {
   private readonly storageConnector: StorageConnector;
   private readonly componentArchiveRepository: ComponentArchivesRepository;
   private readonly componentRepository: ComponentsRepository;
+  private readonly componentPlansRepository: ComponentPlansRepository;
 
   constructor(context: AppContext) {
     super(context);
@@ -26,6 +27,7 @@ export class ArchiveExtractionService extends BaseService {
     this.ufabcParserConnector = new UfabcParserConnector(context);
     this.componentArchiveRepository = new ComponentArchivesRepository(context);
     this.componentRepository = new ComponentsRepository(context);
+    this.componentPlansRepository = new ComponentPlansRepository(context);
   }
 
   async extractArchive(archiveId: string) {
@@ -81,19 +83,12 @@ export class ArchiveExtractionService extends BaseService {
       timetable.push(slot.unparsed);
     }
 
-    await ComponentPlanModel.updateOne(
-      { archive: archive._id },
-      {
-        $set: {
-          component: component._id,
-          extractedAt: new Date(),
-          planning: validatedExtraction.planning,
-          schedule,
-          timetable,
-        },
-      },
-      { upsert: true }
-    );
+    await this.componentPlansRepository.upsertByArchive(archive._id, {
+      component: component._id,
+      planning: validatedExtraction.planning,
+      schedule,
+      timetable,
+    });
 
     this.logger.info(
       { archiveId, scheduleItems: validatedExtraction.schedule.length },

@@ -18,6 +18,8 @@ sem o trace, e não dava para seguir uma requisição até o último job.
 - Serviços, repositórios e conectores têm o construtor
   `(context: AppContext)`. O que não pertence ao fluxo, como a sessão do Moodle,
   vai em um segundo argumento.
+- Repositórios recebem somente o contexto e chamam o próprio model direto. Quem
+  os instancia é o serviço.
 - Jobs são enfileirados com `new QueueConnector(context)`, que grava o
   `globalTraceId` no payload. Quem chama não o informa.
 - `@next/queues` não conhece o `AppContext`. O handler recebe `globalTraceId` e

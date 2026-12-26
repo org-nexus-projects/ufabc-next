@@ -3,7 +3,6 @@ import type { Types } from 'mongoose';
 import { ACCENT_MAP } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import type { ComponentDocument } from '@/models/Component.js';
-import type { AppContext } from '@/utils/context.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 
 import { BaseRepository } from './base-repository.js';
@@ -19,30 +18,17 @@ function buildAccentInsensitiveRegex(word: string): string {
 // most recent season first, so archive matching prefers the latest offering
 const MOST_RECENT_SEASON_FIRST = { quad: -1 as const, year: -1 as const };
 
-export type ComponentsRepositoryOptions = {
-  model?: typeof ComponentModel;
-};
-
 export class ComponentsRepository extends BaseRepository {
-  private readonly model: typeof ComponentModel;
-
-  constructor(context: AppContext, options: ComponentsRepositoryOptions = {}) {
-    super(context);
-    this.model = options.model ?? ComponentModel;
-  }
-
   async findByCodigo(
     codigo: string,
     filter: Record<string, unknown> = {}
   ): Promise<ComponentDocument | null> {
     this.logger.debug({ codigo, filter }, 'Finding component by codigo');
 
-    return await this.model
-      .findOne({
-        codigo,
-        ...filter,
-      })
-      .sort(MOST_RECENT_SEASON_FIRST);
+    return await ComponentModel.findOne({
+      codigo,
+      ...filter,
+    }).sort(MOST_RECENT_SEASON_FIRST);
   }
 
   async findByDisciplinaKeywords(
@@ -62,12 +48,10 @@ export class ComponentsRepository extends BaseRepository {
       disciplina: { $regex: buildAccentInsensitiveRegex(keyword) },
     }));
 
-    return await this.model
-      .findOne({
-        $and: regexConditions,
-        ...filter,
-      })
-      .sort(MOST_RECENT_SEASON_FIRST);
+    return await ComponentModel.findOne({
+      $and: regexConditions,
+      ...filter,
+    }).sort(MOST_RECENT_SEASON_FIRST);
   }
 
   async setMoodleCourseId(
@@ -79,7 +63,7 @@ export class ComponentsRepository extends BaseRepository {
       'Setting moodleCourseId on component'
     );
 
-    await this.model.findByIdAndUpdate(componentId, {
+    await ComponentModel.findByIdAndUpdate(componentId, {
       $set: { moodleCourseId },
     });
   }
@@ -87,14 +71,13 @@ export class ComponentsRepository extends BaseRepository {
   async findById(componentId: Types.ObjectId) {
     this.logger.debug({ componentId }, 'Finding component by id');
 
-    return await this.model.findById(componentId);
+    return await ComponentModel.findById(componentId);
   }
 
   async findLeanByClassroomCode(season: string, classroomCode: string) {
     this.logger.debug({ classroomCode, season }, 'Finding component by code');
 
-    return await this.model
-      .findOne({ season, uf_cod_turma: classroomCode })
+    return await ComponentModel.findOne({ season, uf_cod_turma: classroomCode })
       .select('_id')
       .lean();
   }
@@ -102,14 +85,13 @@ export class ComponentsRepository extends BaseRepository {
   async findLeanById(componentId: Types.ObjectId) {
     this.logger.debug({ componentId }, 'Finding lean component by id');
 
-    return await this.model.findById(componentId).lean();
+    return await ComponentModel.findById(componentId).lean();
   }
 
   async findLeanByOriginKey(originKey: string, season: string) {
     this.logger.debug({ originKey, season }, 'Finding component by origin key');
 
-    return await this.model
-      .findOne({ origin_key: originKey, season })
+    return await ComponentModel.findOne({ origin_key: originKey, season })
       .populate<{ teoria: { name: string } | null }>('teoria', 'name')
       .lean();
   }
@@ -117,8 +99,7 @@ export class ComponentsRepository extends BaseRepository {
   async findLatestLeanByOriginKey(originKey: string) {
     this.logger.debug({ originKey }, 'Finding latest component by origin key');
 
-    return await this.model
-      .findOne({ origin_key: originKey })
+    return await ComponentModel.findOne({ origin_key: originKey })
       .sort(MOST_RECENT_SEASON_FIRST)
       .populate<{ teoria: { name: string } | null }>('teoria', 'name')
       .lean();

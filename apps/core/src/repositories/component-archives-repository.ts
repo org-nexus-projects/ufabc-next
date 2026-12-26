@@ -4,7 +4,6 @@ import { ARCHIVE_MAX_FAILURE_EVENTS } from '@/constants.js';
 import { ComponentArchiveModel } from '@/models/ComponentArchive.js';
 import type { ComponentArchive } from '@/models/ComponentArchive.js';
 import type { ArchiveListQuery } from '@/schemas/v2/archives.js';
-import type { AppContext } from '@/utils/context.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 
 import { BaseRepository } from './base-repository.js';
@@ -31,21 +30,7 @@ type FailureCountRow = {
   failureCount: number;
 };
 
-export type ComponentArchivesRepositoryOptions = {
-  model?: typeof ComponentArchiveModel;
-};
-
 export class ComponentArchivesRepository extends BaseRepository {
-  private readonly model: typeof ComponentArchiveModel;
-
-  constructor(
-    context: AppContext,
-    options: ComponentArchivesRepositoryOptions = {}
-  ) {
-    super(context);
-    this.model = options.model ?? ComponentArchiveModel;
-  }
-
   async findPage({ limit, page, q, source, status }: ArchiveListQuery) {
     this.logger.debug(
       { hasSearch: Boolean(q), limit, page, source, status },
@@ -63,8 +48,7 @@ export class ComponentArchivesRepository extends BaseRepository {
       filter.status = status;
     }
 
-    const items = await this.model
-      .find(filter)
+    const items = await ComponentArchiveModel.find(filter)
       .populate<{ component: ArchiveComponentSummary | null }>(
         'component',
         'disciplina codigo turma turno season'
@@ -73,7 +57,7 @@ export class ComponentArchivesRepository extends BaseRepository {
       .skip((page - 1) * limit)
       .limit(limit)
       .lean<LeanPopulatedArchive[]>();
-    const total = await this.model.countDocuments(filter);
+    const total = await ComponentArchiveModel.countDocuments(filter);
 
     return { items, total };
   }
@@ -81,7 +65,7 @@ export class ComponentArchivesRepository extends BaseRepository {
   async findById(archiveId: string) {
     this.logger.debug({ archiveId }, 'Finding archive by id');
 
-    return await this.model.findById(archiveId);
+    return await ComponentArchiveModel.findById(archiveId);
   }
 
   async findOrCreateForProcessing(
@@ -109,7 +93,7 @@ export class ComponentArchivesRepository extends BaseRepository {
       update.$set = { source_url: sourceUrl };
     }
 
-    return await this.model.findOneAndUpdate(
+    return await ComponentArchiveModel.findOneAndUpdate(
       { component: componentId, original_url: originalUrl },
       update,
       { new: true, upsert: true }
@@ -122,7 +106,7 @@ export class ComponentArchivesRepository extends BaseRepository {
       'Finding archives checked recently'
     );
 
-    return await this.model.distinct('source_url', {
+    return await ComponentArchiveModel.distinct('source_url', {
       component: componentId,
       last_checked_at: { $gte: checkedAfter },
       source_url: { $ne: null },
@@ -133,7 +117,7 @@ export class ComponentArchivesRepository extends BaseRepository {
   async countFailureEvents(archiveId: Types.ObjectId): Promise<number> {
     this.logger.debug({ archiveId }, 'Counting archive failure events');
 
-    const rows = await this.model.aggregate<FailureCountRow>([
+    const rows = await ComponentArchiveModel.aggregate<FailureCountRow>([
       { $match: { _id: archiveId } },
       {
         $project: {
@@ -160,7 +144,7 @@ export class ComponentArchivesRepository extends BaseRepository {
   async markChecked(archiveId: Types.ObjectId): Promise<void> {
     this.logger.debug({ archiveId }, 'Marking archive checked');
 
-    await this.model.findByIdAndUpdate(archiveId, {
+    await ComponentArchiveModel.findByIdAndUpdate(archiveId, {
       $set: { last_checked_at: new Date() },
     });
   }
@@ -178,7 +162,7 @@ export class ComponentArchivesRepository extends BaseRepository {
       'Marking archive stored'
     );
 
-    await this.model.findByIdAndUpdate(archiveId, {
+    await ComponentArchiveModel.findByIdAndUpdate(archiveId, {
       $push: {
         timeline: { status: 'stored' },
       },
@@ -208,7 +192,7 @@ export class ComponentArchivesRepository extends BaseRepository {
       return false;
     }
 
-    const updated = await this.model.findOneAndUpdate(
+    const updated = await ComponentArchiveModel.findOneAndUpdate(
       {
         _id: archiveId,
         s3_key: { $in: [null, ''] },

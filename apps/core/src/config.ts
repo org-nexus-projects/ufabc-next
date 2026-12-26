@@ -1,41 +1,12 @@
-import { existsSync } from 'node:fs';
-
 import { z } from 'zod';
-
-const envFile = process.env.ENV_FILE ?? '../../.env';
-
-if (existsSync(envFile)) {
-  process.loadEnvFile(envFile);
-}
-
-const NEXT_WEB_LOCAL = 'http://localhost:3000' as const;
-const JWT_SECRET = 'LWp9YJMiUtfQxoepoTL7RkWJi6W5C6ED';
-const DEFAULT_ALLOWED_ORIGINS = [
-  'https://sig.ufabc.edu.br',
-  'https://matricula.ufabc.edu.br/',
-  'http://localhost:3000',
-  'http://localhost:5000',
-  'https://ufabc-matricula-snapshot.vercel.app/',
-  'http://localhost:3003/',
-  'https://moodle.ufabc.edu.br',
-].join(',');
-
-function parseOrigins(value: string) {
-  const origins: string[] = [];
-
-  for (const origin of value.split(',')) {
-    // Browsers send the Origin header without a trailing slash
-    origins.push(origin.trim().replace(/\/$/, ''));
-  }
-
-  return origins;
-}
 
 const configSchema = z.object({
   ALLOWED_ORIGINS: z
     .string()
-    .default(DEFAULT_ALLOWED_ORIGINS)
-    .transform(parseOrigins),
+    .default(
+      'https://sig.ufabc.edu.br,https://matricula.ufabc.edu.br,https://moodle.ufabc.edu.br,https://ufabc-matricula-snapshot.vercel.app,http://localhost:3000,http://localhost:3003,http://localhost:5000'
+    )
+    .transform((origins) => origins.split(',')),
   AWS_ACCESS_KEY_ID: z.string().default('AWS_ACCESS_KEY_ID_LOCALSTACK'),
   AWS_BUCKET: z.string().default('ufabc-next'),
   AWS_REGION: z.string().default('us-east-1'),
@@ -52,7 +23,7 @@ const configSchema = z.object({
   EXTRACTOR_URL: z.string(),
   HOST: z.string().min(4).default('0.0.0.0'),
   INTERNAL_TOKEN: z.string().default('internal-token'),
-  JWT_SECRET: z.string().default(JWT_SECRET),
+  JWT_SECRET: z.string().default('LWp9YJMiUtfQxoepoTL7RkWJi6W5C6ED'),
   LOCALSTACK_ENDPOINT: z.string().default('http://localhost:4566'),
   MEMORY_SAMPLE_INTERVAL_SECONDS: z.coerce.number().default(60),
   MEMORY_SNAPSHOT_COOLDOWN_MINUTES: z.coerce.number().default(15),
@@ -79,7 +50,7 @@ const configSchema = z.object({
   UFABC_PARSER_WEBHOOK_SECRET: z.string().min(1),
   USE_LOCALSTACK: z.stringbool().default(true),
   WEBHOOK_API_KEY: z.string().default('webhook-api-key'),
-  WEB_URL: z.string().default(NEXT_WEB_LOCAL),
+  WEB_URL: z.string().default('http://localhost:3000'),
   WHATSAPP_AUTH_SECRET: z.string().optional(),
 });
 
