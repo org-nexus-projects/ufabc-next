@@ -60,7 +60,7 @@ Parse the request, call the service, return. Every route declares its zod schema
 
 ## Services, repositories, mappers (LAY-5 … LAY-9)
 
-- A service extends `BaseService` and forwards `globalTraceId` to every repository and connector it builds (CODE-7).
+- A new service takes `(context: AppContext)` and passes that context to every repository and connector it builds (CODE-7, `docs/adr/0002-app-context.md`). Existing services that extend `BaseService` with `globalTraceId` are being migrated.
 - Query code lives in a repository. Existing services that call models directly are legacy; new queries go through the repository (LAY-6).
 - Mappers are flat and are the only place a response object is built (LAY-7, LAY-9, DATA-4).
 

@@ -1,7 +1,9 @@
 import { defineJob } from '@next/queues/client';
 import { z } from 'zod';
 
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
+import { AppContext } from '@/utils/context.js';
 
 import {
   ClassSettledEventSchema,
@@ -34,10 +36,13 @@ export const ufabcParserWebhookProcessingJob = defineJob(
   JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING
 )
   .input(webhookJobSchema)
-  .handler(async ({ job, app }) => {
+  .handler(async ({ globalTraceId, job, logger }) => {
+    const context = new AppContext(globalTraceId);
+    const queueConnector = new QueueConnector(context);
+
     const { deliveryId, event, timestamp, data } = job.data;
 
-    app.log.info(
+    logger.info(
       {
         deliveryId,
         event,
@@ -46,7 +51,7 @@ export const ufabcParserWebhookProcessingJob = defineJob(
     );
 
     if (event === 'student.synced' || event === 'student.failed') {
-      await app.manager.dispatch(JOB_NAMES.STUDENT_SYNC_PROCESSING, {
+      await queueConnector.dispatch(JOB_NAMES.STUDENT_SYNC_PROCESSING, {
         deliveryId,
         event,
         timestamp,
@@ -62,7 +67,7 @@ export const ufabcParserWebhookProcessingJob = defineJob(
     }
 
     if (event === 'component.created' || event === 'component.updated') {
-      await app.manager.dispatch(JOB_NAMES.COMPONENTS_PROCESSING, {
+      await queueConnector.dispatch(JOB_NAMES.COMPONENTS_PROCESSING, {
         deliveryId,
         event,
         timestamp,
@@ -76,7 +81,7 @@ export const ufabcParserWebhookProcessingJob = defineJob(
     }
 
     if (event === 'teacher.created') {
-      await app.manager.dispatch(JOB_NAMES.TEACHER_CREATED, {
+      await queueConnector.dispatch(JOB_NAMES.TEACHER_CREATED, {
         deliveryId,
         event,
         timestamp,
@@ -90,7 +95,7 @@ export const ufabcParserWebhookProcessingJob = defineJob(
     }
 
     if (event === 'class.settled') {
-      await app.manager.dispatch(JOB_NAMES.PROCESS_SETTLED_ENROLLMENTS, {
+      await queueConnector.dispatch(JOB_NAMES.PROCESS_SETTLED_ENROLLMENTS, {
         deliveryId,
         event,
         timestamp,

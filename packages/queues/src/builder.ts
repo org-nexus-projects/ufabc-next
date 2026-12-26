@@ -1,5 +1,5 @@
 import type { BackoffOptions, Job, JobsOptions, WorkerOptions } from 'bullmq';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 
 import ms from 'ms';
 import { z } from 'zod';
@@ -32,6 +32,8 @@ export interface JobContext<
   TName extends string = string,
 > {
   job: Job<JobData<TData>, TResult, TName>;
+  logger: FastifyBaseLogger;
+  globalTraceId: string;
   app: FastifyInstance;
   manager: JobManager<any>; // prevent circular dependency
 }

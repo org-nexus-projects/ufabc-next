@@ -226,3 +226,16 @@ export class ArchiveStorageUnavailable extends NextError {
     );
   }
 }
+
+export class ProcessSingletonNotRegistered extends NextError {
+  constructor(name: string) {
+    super(
+      'Process Singleton Not Registered',
+      'NEX0019',
+      500,
+      'A process singleton was used before it was registered',
+      'Serviço temporariamente indisponível',
+      { name }
+    );
+  }
+}
