@@ -6,9 +6,7 @@ import { RedisContainer } from '@testcontainers/redis';
 export async function createTestContainers() {
   const mongo = await new MongoDBContainer('mongo:6').withReuse().start();
   const redis = await new RedisContainer('redis:7-alpine').withReuse().start();
-  const localstack = await new LocalstackContainer(
-    'localstack/localstack:3.0'
-  )
+  const localstack = await new LocalstackContainer('localstack/localstack:3.0')
     .withReuse()
     .start();
 
@@ -21,12 +19,11 @@ export async function createTestContainers() {
 
 export async function startTestStack() {
   const [mongo, redis, localstack] = await Promise.all([
-    new MongoDBContainer('mongo:6').withReuse().start(),
+    new MongoDBContainer('mongo:6').start(),
     new RedisContainer('redis:7-alpine')
       .withPassword('qj6wGxXINcQyWXdN')
-      .withReuse()
       .start(),
-    new LocalstackContainer('localstack/localstack:3.0').withReuse().start(),
+    new LocalstackContainer('localstack/localstack:3.0').start(),
   ]);
 
   const localstackUrl = `http://${localstack.getHost()}:${localstack.getMappedPort(4566)}`;
@@ -41,7 +38,7 @@ export async function startTestStack() {
 
   return {
     config: {
-      MONGODB_CONNECTION_URL: mongo.getConnectionString(),
+      MONGODB_CONNECTION_URL: `${mongo.getConnectionString()}?directConnection=true`,
       REDIS_CONNECTION_URL: `redis://default:${redis.getPassword()}@${redis.getHost()}:${redis.getMappedPort(6379)}`,
       LOCALSTACK_ENDPOINT: localstackUrl,
       AWS_REGION: 'us-east-1',

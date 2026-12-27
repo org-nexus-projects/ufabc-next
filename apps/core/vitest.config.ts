@@ -24,8 +24,10 @@ export default defineConfig({
     },
     environment: 'node',
     globals: true,
+    // Each integration file starts its own containers
+    maxWorkers: 3,
     testTimeout: 60_000,
-    hookTimeout: 45_000,
+    hookTimeout: 120_000,
     mockReset: true,
     restoreMocks: true,
     server: {

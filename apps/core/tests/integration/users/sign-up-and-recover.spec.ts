@@ -19,6 +19,7 @@ import {
   type StudentOverview,
 } from '@/connectors/ufabc-parser.js';
 import { UserModel } from '@/models/User.js';
+import { readGoogleLinkToken } from '@/utils/google-link-token.js';
 
 const mocks = vi.hoisted(() => ({ sendTemplate: vi.fn() }));
 
@@ -58,6 +59,15 @@ async function signUp(userId: string, ra: number) {
     payload: { ra: String(ra) },
     url: '/v2/users/sign-up',
   });
+}
+
+async function readEmailedUrl(field: 'recovery_google' | 'url') {
+  await vi.waitFor(() => {
+    expect(mocks.sendTemplate).toHaveBeenCalledOnce();
+  });
+  const [{ data }] = mocks.sendTemplate.mock.calls[0];
+
+  return new URL(data[field]);
 }
 
 describe('Accounts', () => {
@@ -106,6 +116,36 @@ describe('Accounts', () => {
     const pendingUser = await UserModel.findById(user._id);
     expect(pendingUser?.confirmed).toBe(false);
     expect(pendingUser?.expiresAt).not.toBeNull();
+  });
+
+  it('signs the student in with the emailed confirmation link', async () => {
+    const login = `aluna.${randomUUID()}`;
+    const ra = createRa();
+    mockStudent(login);
+    const user = await UserModel.create({
+      oauth: { email: 'other@ufabc.edu.br' },
+    });
+    await signUp(String(user._id), ra);
+    const confirmationUrl = await readEmailedUrl('url');
+
+    const response = await app.inject({
+      headers: {
+        authorization: `Bearer ${app.jwt.sign({ _id: String(user._id) })}`,
+      },
+      method: 'POST',
+      payload: { token: confirmationUrl.searchParams.get('token') },
+      url: '/users/confirm',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(app.jwt.verify(response.json().token)).toMatchObject({
+      _id: String(user._id),
+      confirmed: true,
+      ra,
+    });
+    const confirmedUser = await UserModel.findById(user._id);
+    expect(confirmedUser?.confirmed).toBe(true);
+    expect(confirmedUser?.expiresAt).toBeNull();
   });
 
   it('confirms the account when the google email is the student email', async () => {
@@ -162,6 +202,46 @@ describe('Accounts', () => {
     const response = await app.inject({
       method: 'POST',
       payload: { ra: String(createRa()) },
+      url: '/v2/users/recover',
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ status: 'success' });
+    expect(mocks.sendTemplate).not.toHaveBeenCalled();
+  });
+
+  it('emails a recovery link that links a new google account', async () => {
+    const ra = createRa();
+    const email = `${randomUUID()}@aluno.ufabc.edu.br`;
+    const user = await UserModel.create({ confirmed: true, email, ra });
+
+    const response = await app.inject({
+      method: 'POST',
+      payload: { ra: String(ra) },
+      url: '/v2/users/recover',
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ status: 'success' });
+    const recoveryUrl = await readEmailedUrl('recovery_google');
+    expect(mocks.sendTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({ recipient: email, template: 'Recover' })
+    );
+    const linkToken = recoveryUrl.searchParams.get('linkToken') ?? '';
+    expect(readGoogleLinkToken(linkToken)).toBe(String(user._id));
+  });
+
+  it('does not email a recovery link to an unconfirmed account', async () => {
+    const ra = createRa();
+    await UserModel.create({
+      confirmed: false,
+      email: `${randomUUID()}@aluno.ufabc.edu.br`,
+      ra,
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      payload: { ra: String(ra) },
       url: '/v2/users/recover',
     });
 

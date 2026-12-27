@@ -19,7 +19,9 @@
     },
     "lint": {},
     "lint:fix": {},
-    "test": {},
+    "test": {
+      "dependsOn": ["^build"]
+    },
     "up": {
       "cache": false
     },

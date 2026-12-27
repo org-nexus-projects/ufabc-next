@@ -5,7 +5,6 @@ import {
   ListObjectsV2Command,
   S3Client,
 } from '@aws-sdk/client-s3';
-import { startTestStack, type TestStack } from '@next/testing/containers';
 import { moodleMock } from '@next/testing/mocks';
 import { fastify, type FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -29,13 +28,20 @@ import { jobManager } from '@/utils/job-manager.js';
 
 const PDF_CONTENT = 'PDF_DATA';
 
+// The storage client reads its endpoint when the app is imported
+const stack = await vi.hoisted(async () => {
+  const { startTestStack } = await import('@next/testing/containers');
+  const testStack = await startTestStack();
+  process.env.LOCALSTACK_ENDPOINT = testStack.config.LOCALSTACK_ENDPOINT;
+
+  return testStack;
+});
+
 describe('Archive Flow Integration', () => {
-  let stack: TestStack;
   let app: FastifyInstance;
   let storage: S3Client;
 
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({
       genReqId: () => randomUUID(),
       logger: false,
@@ -112,9 +118,9 @@ describe('Archive Flow Integration', () => {
     });
     expect(res.statusCode).toBe(202);
 
-    const summaryQueue = jobManager.get().getQueue(
-      JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY
-    );
+    const summaryQueue = jobManager
+      .get()
+      .getQueue(JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY);
     await vi.waitFor(
       async () => {
         const summaryTraceIds = [];
