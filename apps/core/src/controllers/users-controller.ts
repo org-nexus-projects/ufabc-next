@@ -1,6 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { SessionDomain } from '@/domains/session-domain.js';
 import { jwtVerifyHook } from '@/hooks/jwt-verify.js';
 import {
   recoverUserResponseSchema,
@@ -8,7 +7,6 @@ import {
   userRaSchema,
 } from '@/schemas/v2/users.js';
 import { UsersService } from '@/services/users-service.js';
-import { maskEmail } from '@/utils/mask-email.js';
 
 const USER_RATE_LIMIT = { max: 10, timeWindow: '1 minute' };
 
@@ -16,18 +14,13 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     config: { rateLimit: USER_RATE_LIMIT },
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
-      const { email, user } = await usersService.signUp(
+      const usersService = new UsersService(request.context, { jwt: app.jwt });
+      const result = await usersService.signUp(
         request.user._id,
         request.body.ra
       );
 
-      if (user.confirmed) {
-        const token = new SessionDomain(app.jwt).createToken(user);
-        return await reply.status(200).send({ token });
-      }
-
-      return await reply.status(200).send({ maskedEmail: maskEmail(email) });
+      return await reply.status(200).send(result);
     },
     method: 'POST',
     preHandler: [jwtVerifyHook],
@@ -41,7 +34,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     config: { rateLimit: USER_RATE_LIMIT },
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, { jwt: app.jwt });
       await usersService.recover(request.body.ra);
 
       return await reply.status(202).send({ status: 'success' });

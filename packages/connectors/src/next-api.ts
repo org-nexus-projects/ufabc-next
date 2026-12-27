@@ -136,7 +136,7 @@ export class NextApiConnector extends BaseRequester {
     return await this.request<Enrollment>(`/entities/enrollments/${id}`);
   }
 
-  async getEnrollmentsWithWhatsapp(params?: { ra?: number; season?: string }) {
+  async getEnrollmentsWithWhatsapp(params?: { season?: string }) {
     return await this.request<Enrollment[]>('/entities/enrollments/wpp', {
       query: params,
     });
@@ -328,7 +328,7 @@ export class NextApiConnector extends BaseRequester {
     });
   }
 
-  async getWhatsappComponentsByUser(params: { ra?: number; season?: string }) {
+  async getWhatsappComponentsByUser(params: { season?: string }) {
     return await this.request<SearchComponentItem[]>(
       'entities/enrollments/wpp',
       {

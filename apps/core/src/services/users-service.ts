@@ -1,3 +1,5 @@
+import type { FastifyInstance } from 'fastify';
+
 import { QueueConnector } from '@/connectors/queue-connector.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import {
@@ -5,6 +7,7 @@ import {
   PENDING_ACCOUNT_TTL_MS,
   UFABC_EMAIL_DOMAINS,
 } from '@/constants.js';
+import { SessionDomain } from '@/domains/session-domain.js';
 import {
   UserAlreadyConfirmed,
   UserNotFound,
@@ -14,18 +17,23 @@ import {
 } from '@/errors/custom-errors.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
 import type { AppContext } from '@/utils/context.js';
+import { maskEmail } from '@/utils/mask-email.js';
 
 import { BaseService } from './base-service.js';
+
+type UsersServiceOptions = { jwt: FastifyInstance['jwt'] };
 
 export class UsersService extends BaseService {
   private readonly parserConnector: UfabcParserConnector;
   private readonly queueConnector: QueueConnector;
+  private readonly sessionDomain: SessionDomain;
   private readonly usersRepository: UsersRepository;
 
-  constructor(context: AppContext) {
+  constructor(context: AppContext, { jwt }: UsersServiceOptions) {
     super(context);
     this.parserConnector = new UfabcParserConnector(context);
     this.queueConnector = new QueueConnector(context);
+    this.sessionDomain = new SessionDomain(jwt);
     this.usersRepository = new UsersRepository(context);
   }
 
@@ -60,15 +68,17 @@ export class UsersService extends BaseService {
       : new Date(Date.now() + PENDING_ACCOUNT_TTL_MS);
     await this.usersRepository.save(user);
 
-    if (!ownsEmail) {
-      await this.queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
-        email,
-        kind: 'Confirmation',
-        userId: user._id.toString(),
-      });
+    if (ownsEmail) {
+      return { token: this.sessionDomain.createToken(user) };
     }
 
-    return { email, user };
+    await this.queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
+      email,
+      kind: 'Confirmation',
+      userId: user._id.toString(),
+    });
+
+    return { maskedEmail: maskEmail(email) };
   }
 
   async recover(ra: string) {

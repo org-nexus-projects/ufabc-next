@@ -24,12 +24,12 @@
                 <v-number-input
                   v-if="selectedSearchType === 'ra'"
                   v-model="searchRaQuery"
-                  placeholder="Digite seu RA (ex: 11202012345)"
+                  placeholder="Seu RA"
                   variant="outlined"
                   :loading="currentLoading"
                   :disabled="!isUserLoggedIn"
-                  prepend-inner-icon="mdi-magnify"
-                  clearable
+                  prepend-inner-icon="mdi-account"
+                  readonly
                   class="main-search"
                   control-variant="hidden"
                 >
@@ -647,7 +647,7 @@ const { data: parserComponents } = useQuery({
   refetchOnWindowFocus: false,
 });
 
-// Query específica para busca por RA (necessária pois filtra no backend pelo usuário)
+// O backend devolve só as turmas do usuário logado
 const {
   data: groupsByRa,
   isLoading: isGroupsByRaLoading,
@@ -655,11 +655,7 @@ const {
   isError: isGroupsByRaError,
 } = useQuery({
   queryKey: ['whatsappGroups', 'byRa', searchRaQuery, selectedSeason],
-  queryFn: () =>
-    Whatsapp.getComponentsByUser({
-      ra: searchRaQuery.value ?? 0,
-      season: selectedSeason.value,
-    }),
+  queryFn: () => Whatsapp.getComponentsByUser(selectedSeason.value),
   enabled: computed(() => isUserLoggedIn.value && shouldFetchGroupsByRa.value),
 });
 
