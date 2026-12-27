@@ -39,6 +39,8 @@ export const JOB_NAMES = {
 
 export const REQUESTERS = ['ufabc-next', 'ufabc-cronos'] as const;
 export const REDIRECT_TARGETS = ['web', 'web-local'] as const;
+export const GOOGLE_LINK_TOKEN_TTL_SECONDS = 60 * 60;
+export const SESSION_TOKEN_TTL = '7d';
 
 export const HTTP_REDIS_KEY_PREFIX = 'http';
 export const MAX_LOG_SIZE = 600 * 1024;

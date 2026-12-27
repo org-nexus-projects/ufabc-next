@@ -67,7 +67,10 @@ export function createToken(
   return Buffer.from(JSON.stringify(tokenComponents)).toString('base64');
 }
 
-function verifyToken(token: string, config: FastifyInstance['config']): string {
+export function verifyToken(
+  token: string,
+  config: FastifyInstance['config']
+): string {
   try {
     // Decode token components
     const components = JSON.parse(

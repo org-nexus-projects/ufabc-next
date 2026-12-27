@@ -17,6 +17,7 @@ import {
 
 import { buildApp } from '@/app.js';
 import { UserModel } from '@/models/User.js';
+import { readGoogleLinkToken } from '@/utils/google-link-token.js';
 
 const mocks = vi.hoisted(() => ({
   createPage: vi.fn(),
@@ -100,14 +101,21 @@ describe('Email and help jobs', () => {
 
     expect(response.statusCode).toBe(200);
     await vi.waitFor(() => {
-      expect(mocks.sendTemplate).toHaveBeenCalledWith({
-        data: {
-          recovery_google: `https://api.v2.ufabcnext.com/login/google?userId=${user._id}`,
-        },
-        recipient: email,
-        template: 'Recover',
-      });
+      expect(mocks.sendTemplate).toHaveBeenCalled();
     });
+
+    const sentEmail = mocks.sendTemplate.mock.calls[0]?.[0];
+    expect(sentEmail.recipient).toBe(email);
+    expect(sentEmail.template).toBe('Recover');
+
+    const recoveryUrl = new URL(sentEmail.data.recovery_google);
+    expect(recoveryUrl.origin + recoveryUrl.pathname).toBe(
+      'https://api.v2.ufabcnext.com/login/google'
+    );
+    expect(recoveryUrl.href).not.toContain(user._id.toString());
+
+    const linkToken = recoveryUrl.searchParams.get('linkToken') ?? '';
+    expect(readGoogleLinkToken(linkToken)).toBe(user._id.toString());
   });
 
   it('sends a confirmation link the portal can confirm', async () => {

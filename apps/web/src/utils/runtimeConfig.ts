@@ -6,7 +6,7 @@ type RequiredEnvKey =
 
 type GoogleAuthUrlOptions = {
   requesterKey: string;
-  userId?: string;
+  linkToken?: string;
   appHostname?: string;
   apiBaseUrl?: string;
 };
@@ -47,7 +47,7 @@ export const isRemoteApiSession = (apiBaseUrl = runtimeConfig.apiBaseUrl) => {
 
 export const buildGoogleAuthUrl = ({
   requesterKey,
-  userId,
+  linkToken,
   appHostname = window.location.hostname,
   apiBaseUrl = runtimeConfig.apiBaseUrl,
 }: GoogleAuthUrlOptions) => {
@@ -55,8 +55,8 @@ export const buildGoogleAuthUrl = ({
 
   url.searchParams.set('requesterKey', requesterKey);
 
-  if (userId) {
-    url.searchParams.set('userId', userId);
+  if (linkToken) {
+    url.searchParams.set('linkToken', linkToken);
   }
 
   if (

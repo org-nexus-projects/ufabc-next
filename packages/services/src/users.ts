@@ -11,6 +11,10 @@ export type UserConfirmResponse = {
   token: string;
 };
 
+export type GoogleLinkResponse = {
+  linkToken: string;
+};
+
 export type EmailResponse = {
   email: string;
 };
@@ -26,6 +30,10 @@ export const Users = {
   },
   resendEmail: () => api.post('/users/resend'),
   recovery: (email: string) => api.post('/users/recover', { email }),
+  createGoogleLink: async () => {
+    const { data } = await api.post('/users/google-link');
+    return data as GoogleLinkResponse;
+  },
   delete: () => api.delete('/users/remove'),
   info: async () => {
     const { data } = await api.get('/users/info');
