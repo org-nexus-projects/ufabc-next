@@ -1,10 +1,7 @@
-import { Readable } from 'node:stream';
-
 import { Config } from '@/config.js';
-import { ArchiveDownloadFailed } from '@/errors/custom-errors.js';
 import type { AppContext } from '@/utils/context.js';
 
-import { BaseRequester } from './base-requester.js';
+import { BaseRequester, type FileDownload } from './base-requester.js';
 
 type MoodleResponse = {
   error: boolean;
@@ -41,11 +38,6 @@ export type MoodleComponent = {
     courses: MoodleComponentData[];
     nextoffset: number;
   };
-};
-
-export type MoodleFileDownload = {
-  stream: Readable;
-  contentLength?: number;
 };
 
 export class MoodleConnector extends BaseRequester {
@@ -169,48 +161,12 @@ export class MoodleConnector extends BaseRequester {
     url: string,
     sessionId: string,
     sessKey: string
-  ): Promise<MoodleFileDownload> {
+  ): Promise<FileDownload> {
     const headers = new Headers();
     headers.set('Cookie', `MoodleSession=${sessionId}`);
     headers.set('sesskey', sessKey);
 
-    const response = await this.requestRaw(url, {
-      headers,
-      redirect: 'error',
-      responseType: 'stream',
-      timeout: 60_000,
-    }).catch(() => {
-      throw new ArchiveDownloadFailed();
-    });
-
-    if (!response._data) {
-      throw new ArchiveDownloadFailed();
-    }
-
-    return {
-      contentLength: this.readContentLength(response.headers),
-      stream: Readable.fromWeb(response._data),
-    };
-  }
-
-  private readContentLength(headers: Headers): number | undefined {
-    const contentEncoding = headers.get('content-encoding');
-    const isIdentityEncoding =
-      contentEncoding === null ||
-      contentEncoding === '' ||
-      contentEncoding.toLowerCase() === 'identity';
-
-    if (!isIdentityEncoding) {
-      return undefined;
-    }
-
-    const contentLength = Number(headers.get('content-length'));
-
-    if (!Number.isFinite(contentLength) || contentLength <= 0) {
-      return undefined;
-    }
-
-    return contentLength;
+    return await this.download(url, { headers });
   }
 
   async validatePdfLink(url: string, sessionId: string, sessionKey: string) {

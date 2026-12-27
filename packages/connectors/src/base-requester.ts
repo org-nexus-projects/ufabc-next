@@ -1,3 +1,4 @@
+import { redactHeaders, redactUrl } from '@next/logger/redaction';
 import { type FetchOptions, type FetchRequest, ofetch } from 'ofetch';
 
 import {
@@ -85,10 +86,10 @@ export class BaseRequester {
             globalTraceId: this.traceContext.globalTraceId,
             direction: TRACING_DIRECTION.OUTGOING,
             method: requestOptions.method || 'GET',
-            url: fullUrl,
+            url: redactUrl(fullUrl),
             baseURL,
-            path: requestPath,
-            headers: requestOptions.headers,
+            path: redactUrl(requestPath),
+            headers: redactHeaders(requestOptions.headers as unknown as Record<string, string>),
             responseType: requestOptions.responseType,
             body: requestOptions.body,
           },
@@ -102,9 +103,9 @@ export class BaseRequester {
           globalTraceId: this.traceContext.globalTraceId,
           direction: TRACING_DIRECTION.INCOMING,
           method: requestOptions.method || 'GET',
-          url: response.url,
+          url: redactUrl(response.url),
           status: response.status,
-          headers: response.headers,
+          headers: redactHeaders(response.headers),
           responseType: requestOptions.responseType || 'json',
           body: this.truncateForLogging(response._data),
         };
@@ -134,7 +135,7 @@ export class BaseRequester {
           {
             direction: TRACING_DIRECTION.INCOMING,
             status: response.status,
-            url: response.url,
+            url: redactUrl(response.url),
             data: this.truncateForLogging(response._data),
           },
           TRACING_MESSAGES.INCOMING_REQUEST_FAILED
@@ -217,9 +218,9 @@ export class BaseRequester {
         globalTraceId: this.traceContext.globalTraceId,
         direction: TRACING_DIRECTION.OUTGOING,
         method: options?.method || 'GET',
-        url: fullUrl,
+        url: redactUrl(fullUrl),
         baseURL: this.baseURL,
-        path: requestPath,
+        path: redactUrl(requestPath),
         headers,
         responseType: options?.responseType,
         body: options?.body,
@@ -238,9 +239,9 @@ export class BaseRequester {
           globalTraceId: this.traceContext.globalTraceId,
           direction: TRACING_DIRECTION.INCOMING,
           method: options?.method || 'GET',
-          url: response.url,
+          url: redactUrl(response.url),
           status: response.status,
-          headers: response.headers,
+          headers: redactHeaders(response.headers),
         },
         TRACING_MESSAGES.INCOMING_RESPONSE
       );

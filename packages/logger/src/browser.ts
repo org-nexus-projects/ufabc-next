@@ -1,7 +1,7 @@
 import { pino, type Logger } from 'pino'
 import { Axiom } from '@axiomhq/js'
 
-import { redactSecrets } from './sanitize'
+import { redactError } from './redaction'
 
 export type Env = 'dev' | 'production'
 
@@ -24,6 +24,18 @@ const CONSOLE_METHOD: Record<string, 'debug' | 'info' | 'warn' | 'error'> = {
   warn: 'warn',
   error: 'error',
   fatal: 'error',
+}
+
+function serializeError(value: unknown) {
+  if (!(value instanceof Error)) {
+    return value
+  }
+
+  return redactError({
+    type: value.name,
+    message: value.message,
+    stack: value.stack,
+  })
 }
 
 export type BrowserLoggerOptions = {
@@ -70,13 +82,16 @@ export function createBrowserLogger(env: Env, opts?: BrowserLoggerOptions): Logg
 
           Object.assign(event, mergedBindings, bindingsObj)
 
+          for (const [key, value] of Object.entries(event)) {
+            event[key] = serializeError(value)
+          }
+
           if (env === 'dev') {
             console[CONSOLE_METHOD[levelName] ?? 'log'](event)
           }
 
           if (axiom && dataset) {
-            const redactedEvent = JSON.parse(redactSecrets(JSON.stringify(event)))
-            axiom.ingest(dataset, [redactedEvent])
+            axiom.ingest(dataset, [event])
             axiom.flush()
           }
         },
