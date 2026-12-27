@@ -227,3 +227,27 @@ export class ProcessSingletonNotRegistered extends NextError {
     );
   }
 }
+
+export class StudentNotFound extends NextError {
+  constructor() {
+    super(
+      'Student Not Found',
+      'NEX0022',
+      400,
+      'No student found for this RA',
+      'O RA digitado não existe.'
+    );
+  }
+}
+
+export class StudentHasUfabcContract extends NextError {
+  constructor() {
+    super(
+      'Student Has UFABC Contract',
+      'NEX0023',
+      403,
+      'Student has an employment contract with UFABC',
+      'O aluno não pode ter contrato com a UFABC.'
+    );
+  }
+}

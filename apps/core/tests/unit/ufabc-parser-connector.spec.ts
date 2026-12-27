@@ -1,20 +1,16 @@
-import { createServer, type Server } from 'node:http';
-
+import { FetchError } from 'ofetch';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { Config } from '../../src/config.js';
 import { UfabcParserConnector } from '../../src/connectors/ufabc-parser.js';
+import { StudentNotFound } from '../../src/errors/custom-errors.js';
 import { UfabcParserError } from '../../src/errors/ufabc-parser.js';
 import { AppContext } from '../../src/utils/context.js';
+import { startFakeParser, type FakeParser } from './helpers/fake-parser.js';
 
-const ORIGINAL_PARSER_URL = Config.UFABC_PARSER_URL;
-
-const IDENTITY = {
-  email: ['aluno.teste@aluno.ufabc.edu.br'],
-  login: 'aluno.teste',
-  metadata: { firstname: 'Aluno', fullname: 'Aluno Teste', lastname: 'Teste' },
-  studentKey: '11111111-1111-4111-8111-111111111111',
-};
+const RA = '11202012345';
+const LOGIN = 'aluno.teste';
+const COURSES_URL = `/v2/students/${RA}/courses`;
+const TEACHER_URL = `/v2/teachers/login/${LOGIN}`;
 
 const OVERVIEW = {
   courses: [
@@ -30,92 +26,127 @@ const OVERVIEW = {
       studentHistoryKey: '44444444-4444-4444-8444-444444444444',
     },
   ],
-  login: 'aluno.teste',
-  metadata: { firstname: 'Aluno', fullname: 'Aluno Teste', lastname: 'Teste' },
-  ras: ['11202012345'],
+  email: ['aluno.teste@aluno.ufabc.edu.br'],
+  login: LOGIN,
+  metadata: null,
+  ras: [RA],
   studentKey: '11111111-1111-4111-8111-111111111111',
 };
 
-let server: Server;
+let parser: FakeParser;
 let connector: UfabcParserConnector;
-let coursesStatus = 200;
+
+async function getRejection(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    return error;
+  }
+  return null;
+}
 
 beforeEach(async () => {
-  server = createServer((request, response) => {
-    response.setHeader('content-type', 'application/json');
-
-    if (request.url === '/v2/students/11202012345?simplified=true') {
-      response.writeHead(200);
-      response.end(JSON.stringify(IDENTITY));
-      return;
-    }
-
-    if (request.url === '/v2/students/11202012345/courses') {
-      response.writeHead(coursesStatus);
-      response.end(
-        JSON.stringify(coursesStatus === 200 ? OVERVIEW : { code: 'UFP0015' })
-      );
-      return;
-    }
-
-    response.writeHead(404);
-    response.end(JSON.stringify({ code: 'UFP0015' }));
-  });
-
-  await new Promise<void>((resolve) => {
-    server.listen(0, '127.0.0.1', resolve);
-  });
-
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw new Error('test server did not bind to a port');
-  }
-  Config.UFABC_PARSER_URL = `http://127.0.0.1:${address.port}`;
+  parser = await startFakeParser();
   connector = new UfabcParserConnector(new AppContext());
 });
 
 afterEach(async () => {
-  coursesStatus = 200;
-  Config.UFABC_PARSER_URL = ORIGINAL_PARSER_URL;
-  await new Promise<void>((resolve, reject) => {
-    server.close((error) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-      resolve();
+  await parser.stop();
+});
+
+describe('UfabcParserConnector errors', () => {
+  it('keeps the parser code, status and title', async () => {
+    parser.respond('/v2/components?componentKey=unknown', 404, {
+      code: 'UFP0012',
+      message: 'Component not found',
+      statusCode: 404,
+      title: 'Component Not Found',
     });
+
+    const error = await getRejection(connector.getComponentByKey('unknown'));
+
+    expect(error).toBeInstanceOf(UfabcParserError);
+    expect(error).toMatchObject({
+      httpStatus: 502,
+      parserCode: 'UFP0012',
+      parserStatus: 404,
+      parserTitle: 'Component Not Found',
+    });
+    expect((error as UfabcParserError).cause).toBeInstanceOf(FetchError);
+  });
+
+  it('does not expose the parser details over HTTP', async () => {
+    parser.respond('/v2/components?componentKey=unknown', 404, {
+      code: 'UFP0012',
+      title: 'Component Not Found',
+    });
+
+    const error = await getRejection(connector.getComponentByKey('unknown'));
+    const httpBody = (error as UfabcParserError).toHttp();
+
+    expect(httpBody.additionalData).toBeNull();
+    expect(JSON.stringify(httpBody)).not.toContain('UFP0012');
+    expect(JSON.stringify(httpBody)).not.toContain('127.0.0.1');
+  });
+
+  it('has no parser code when the body is not a parser error', async () => {
+    parser.respond(COURSES_URL, 404, '<html>Not Found</html>');
+
+    const error = await getRejection(connector.getStudentCourses(RA));
+
+    expect(error).toBeInstanceOf(UfabcParserError);
+    expect(error).toMatchObject({ parserCode: null, parserStatus: 404 });
+  });
+
+  it('has no parser code or status when the parser does not answer', async () => {
+    const error = await getRejection(connector.getStudentCourses(RA));
+
+    expect(error).toBeInstanceOf(UfabcParserError);
+    expect(error).toMatchObject({ parserCode: null, parserStatus: null });
   });
 });
 
-describe('UfabcParserConnector signup lookups', () => {
-  it('merges the identity e-mails with the vínculos from /courses', async () => {
-    const student = await connector.getSignupStudent('11202012345');
+describe('UfabcParserConnector student lookup', () => {
+  it('throws StudentNotFound for UFP0015', async () => {
+    parser.respond(COURSES_URL, 404, { code: 'UFP0015' });
 
-    expect(student.email).toEqual(IDENTITY.email);
-    expect(student.login).toBe('aluno.teste');
-    expect(student.ras).toEqual(['11202012345']);
-    expect(student.courses).toHaveLength(1);
-    expect(student.courses[0].entryPeriod).toBe('2024.2');
-    expect(student.courses[0].campus).toBe('sbc');
+    await expect(connector.getStudentCourses(RA)).rejects.toBeInstanceOf(
+      StudentNotFound
+    );
   });
 
-  it('keeps the identity payload when the student has no vínculo yet', async () => {
-    coursesStatus = 404;
+  it('propagates a 404 with another code', async () => {
+    parser.respond(COURSES_URL, 404, { code: 'UFP0032' });
 
-    const student = await connector.getSignupStudent('11202012345');
-
-    expect(student.email).toEqual(IDENTITY.email);
-    expect(student.login).toBe('aluno.teste');
-    expect(student.ras).toEqual(['11202012345']);
-    expect(student.courses).toEqual([]);
+    await expect(connector.getStudentCourses(RA)).rejects.toMatchObject({
+      name: 'UfabcParserError',
+      parserCode: 'UFP0032',
+    });
   });
 
-  it('maps a missing student on /courses to UFP0015', async () => {
-    coursesStatus = 404;
+  it('returns the e-mails and the vínculos from /courses only', async () => {
+    parser.respond(COURSES_URL, 200, OVERVIEW);
 
-    await expect(
-      connector.getStudentCourses('11202012345')
-    ).rejects.toBeInstanceOf(UfabcParserError);
+    await expect(connector.getStudentCourses(RA)).resolves.toEqual(OVERVIEW);
+    expect(parser.requests).toEqual([COURSES_URL]);
   });
+});
+
+describe('UfabcParserConnector teacher lookup', () => {
+  it('returns null for UFP0031', async () => {
+    parser.respond(TEACHER_URL, 404, { code: 'UFP0031' });
+
+    await expect(connector.getTeacher(LOGIN)).resolves.toBeNull();
+  });
+
+  it.each([{ code: 'UFP0000' }, { message: 'Not Found' }])(
+    'does not read another 404 as "not a teacher"',
+    async (body) => {
+      parser.respond(TEACHER_URL, 404, body);
+
+      await expect(connector.getTeacher(LOGIN)).rejects.toBeInstanceOf(
+        UfabcParserError
+      );
+    }
+  );
 });

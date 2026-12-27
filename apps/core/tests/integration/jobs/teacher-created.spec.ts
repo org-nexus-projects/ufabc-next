@@ -5,11 +5,16 @@ import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildApp } from '../../../src/app.js';
 import { teacherCreatedJob } from '../../../src/jobs/teacher-created.js';
 import { TeacherModel } from '../../../src/models/Teacher.js';
+
+// Config reads the environment on import, before any test hook runs
+vi.hoisted(() => {
+  process.env.NEXT_JOBS_ENABLED = 'false';
+});
 
 type TeacherCreatedPayload = {
   teacherKey: string;
@@ -25,7 +30,6 @@ type TeacherCreatedJobContext = {
 
 let stack: TestStack;
 let app: FastifyInstance;
-const previousJobsEnabled = process.env.NEXT_JOBS_ENABLED;
 
 function buildTeacherCreatedJobData(payload: TeacherCreatedPayload) {
   return {
@@ -65,7 +69,6 @@ async function captureJobError(payload: TeacherCreatedPayload) {
 
 describe('teacher.created job', () => {
   beforeAll(async () => {
-    process.env.NEXT_JOBS_ENABLED = 'false';
     stack = await startTestStack();
     app = fastify({ logger: false });
     await app.register(fp(buildApp), {
@@ -75,11 +78,6 @@ describe('teacher.created job', () => {
   });
 
   afterAll(async () => {
-    if (previousJobsEnabled === undefined) {
-      delete process.env.NEXT_JOBS_ENABLED;
-    } else {
-      process.env.NEXT_JOBS_ENABLED = previousJobsEnabled;
-    }
     await TeacherModel.deleteMany({});
     await app.close();
     await stack.stop();

@@ -4,7 +4,7 @@ import {
   EmailVerificationFailed,
   UserWithoutRA,
 } from '@/errors/custom-errors.js';
-import { UserModel } from '@/models/User.js';
+import { UsersRepository } from '@/repositories/users-repository.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { ArchiveEngine } from './archive-engine.js';
@@ -14,11 +14,13 @@ import { BaseService } from './base-service.js';
 export class ComponentsService extends BaseService {
   private readonly engine: ArchiveEngine;
   private readonly queueConnector: QueueConnector;
+  private readonly usersRepository: UsersRepository;
 
   constructor(context: AppContext) {
     super(context);
     this.engine = new ArchiveEngine(context);
     this.queueConnector = new QueueConnector(context);
+    this.usersRepository = new UsersRepository(context);
   }
 
   async verifyUserForArchives(session: MoodleSession) {
@@ -28,7 +30,7 @@ export class ComponentsService extends BaseService {
       throw new EmailVerificationFailed();
     }
 
-    const user = await UserModel.findOne({ email });
+    const user = await this.usersRepository.findByEmail(email);
 
     if (user?.ra === undefined || user.ra === null || user.ra === 0) {
       this.logger.warn(
