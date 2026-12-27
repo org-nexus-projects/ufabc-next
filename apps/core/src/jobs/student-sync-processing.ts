@@ -305,11 +305,7 @@ async function createHistoryRecord(
       }
     ),
     GraduationHistoryModel.findOneAndUpdate(
-      {
-        ra: Number(ra),
-        curso: student.course.toLowerCase(),
-        grade: student.campus,
-      },
+      { ra: Number(ra), curso: student.course.toLowerCase() },
       {
         $set: {
           ...baseUpdate.$set,
