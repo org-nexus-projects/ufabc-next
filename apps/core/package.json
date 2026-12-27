@@ -26,12 +26,9 @@
     "@aws-sdk/lib-storage": "catalog:",
     "@aws-sdk/s3-request-presigner": "catalog:",
     "@axiomhq/pino": "catalog:",
-    "@bull-board/api": "catalog:",
-    "@bull-board/fastify": "catalog:",
     "@fastify/autoload": "catalog:",
     "@fastify/cookie": "catalog:",
     "@fastify/cors": "catalog:",
-    "@fastify/env": "catalog:",
     "@fastify/error": "catalog:",
     "@fastify/jwt": "catalog:",
     "@fastify/multipart": "catalog:",
@@ -59,7 +56,6 @@
     "ms": "catalog:",
     "ofetch": "catalog:",
     "pino": "catalog:",
-    "ulidx": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

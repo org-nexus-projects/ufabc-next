@@ -1,3 +1,4 @@
+import { db } from '@next/db/models';
 import { defineJob } from '@next/queues/client';
 import { FastifyBaseLogger } from 'fastify';
 import { z } from 'zod';
@@ -46,9 +47,8 @@ export const enrollmentsProcessingJob = defineJob(
   .input(jobSchema)
   .iterator('component')
   .concurrency(5)
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     const { ra, component, coefficients, historyJobId } = job.data;
-    const log = app.log;
     const historyData = { ra, coefficients };
 
     const partialEnrollment = transformComponentToEnrollment(component);
@@ -57,11 +57,11 @@ export const enrollmentsProcessingJob = defineJob(
       const enrollmentData = await buildEnrollmentData(
         historyData,
         partialEnrollment,
-        log
+        logger
       );
 
       if (!enrollmentData) {
-        log.warn(
+        logger.warn(
           {
             ra,
             disciplina: partialEnrollment.disciplina,
@@ -76,10 +76,10 @@ export const enrollmentsProcessingJob = defineJob(
         };
       }
 
-      const enrollmentId = await upsertEnrollment(enrollmentData, log);
+      const enrollmentId = await upsertEnrollment(enrollmentData, logger);
 
       if (!enrollmentId) {
-        log.warn(
+        logger.warn(
           {
             ra,
             disciplina: partialEnrollment.disciplina,
@@ -96,7 +96,7 @@ export const enrollmentsProcessingJob = defineJob(
 
       if (historyJobId) {
         const historyJob =
-          await app.db.HistoryProcessingJob.findById(historyJobId);
+          await db.HistoryProcessingJob.findById(historyJobId);
         if (historyJob) {
           await historyJob.addEnrollmentReferences([enrollmentId]);
         }
@@ -113,7 +113,7 @@ export const enrollmentsProcessingJob = defineJob(
         },
       };
     } catch (error) {
-      log.error(
+      logger.error(
         {
           error: error instanceof Error ? error.message : String(error),
           ra,

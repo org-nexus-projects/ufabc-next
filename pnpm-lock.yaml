@@ -51,9 +51,6 @@ catalogs:
     '@fastify/cors':
       specifier: ^10.1.0
       version: 10.1.0
-    '@fastify/env':
-      specifier: ^5.0.3
-      version: 5.0.3
     '@fastify/error':
       specifier: ^4.2.0
       version: 4.2.0
@@ -297,9 +294,6 @@ catalogs:
     typescript-transform-paths:
       specifier: ^3.5.5
       version: 3.5.6
-    ulidx:
-      specifier: ^2.4.1
-      version: 2.4.1
     ultracite:
       specifier: ^7.8.1
       version: 7.8.1
@@ -441,12 +435,6 @@ importers:
       '@axiomhq/pino':
         specifier: 'catalog:'
         version: 1.6.1
-      '@bull-board/api':
-        specifier: 'catalog:'
-        version: 6.21.3(@bull-board/ui@6.21.3)
-      '@bull-board/fastify':
-        specifier: 'catalog:'
-        version: 6.21.3
       '@fastify/autoload':
         specifier: 'catalog:'
         version: 6.3.1
@@ -456,9 +444,6 @@ importers:
       '@fastify/cors':
         specifier: 'catalog:'
         version: 10.1.0
-      '@fastify/env':
-        specifier: 'catalog:'
-        version: 5.0.3
       '@fastify/error':
         specifier: 'catalog:'
         version: 4.2.0
@@ -540,9 +525,6 @@ importers:
       pino:
         specifier: 'catalog:'
         version: 10.1.0
-      ulidx:
-        specifier: 'catalog:'
-        version: 2.4.1
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -1816,9 +1798,6 @@ packages:
 
   '@fastify/deepmerge@3.2.4':
     resolution: {integrity: sha512-kc8GQq5gX9RRhw0rov3DMrN8wS8yRlxJRdDzsYwwdBV/wazuVgc/1K7CKL90tlvu3RlHan6Y0R0aE3nJtBz2eQ==}
-
-  '@fastify/env@5.0.3':
-    resolution: {integrity: sha512-VqXKcw+keaZaCry9dDtphDQy6l+B1UOodk4q57NdIK/tjZsPMYEBTXjEDiZCAiD9KaGJXbJOMgYdgejU1iD0jA==}
 
   '@fastify/error@4.2.0':
     resolution: {integrity: sha512-RSo3sVDXfHskiBZKBPRgnQTtIqpi/7zhJOEmAxCiBcM7d0uwdGdxLlsCaLzGs8v8NnxIRlfG0N51p5yFaOentQ==}
@@ -4677,10 +4656,6 @@ packages:
     resolution: {integrity: sha512-1gxPBJpI/pcjQhKgIU91II6Wkay+dLcN3M6rf2uwP8hRur3HtQXjVrdAK3sjC0piaEuxzMwjXChcETiJl47lAQ==}
     engines: {node: '>=18'}
 
-  dotenv-expand@10.0.0:
-    resolution: {integrity: sha512-GopVGCpVS1UKH75VKHGuQFqS1Gusej0z4FyQkPdwjil2gNIv+LNsqBlboOzpJFZKVT95GkCyWJbBSdFEFUWI2A==}
-    engines: {node: '>=12'}
-
   dotenv-expand@12.0.3:
     resolution: {integrity: sha512-uc47g4b+4k/M/SeaW1y4OApx+mtLWl92l5LMPP0GNXctZqELk+YGgOPIIC5elYmUH4OuoK3JLhuRUYegeySiFA==}
     engines: {node: '>=12'}
@@ -4772,9 +4747,6 @@ packages:
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
     engines: {node: '>=0.12'}
-
-  env-schema@6.1.0:
-    resolution: {integrity: sha512-TWtYV2jKe7bd/19kzvNGa8GRRrSwmIMarhcWBzuZYPbHtdlUdjYhnaFvxrO4+GvcwF10sEeVGzf9b/wqLIyf9A==}
 
   environment@1.1.0:
     resolution: {integrity: sha512-xUtoPkMggbz0MPyPiIWr1Kp4aeWJjDZ6SMvURhimjdZgsRuDplF5/s9hcgGhyXMhs+6vpnuoiZ2kFiu3FMnS8Q==}
@@ -5760,9 +5732,6 @@ packages:
   latest-version@9.0.0:
     resolution: {integrity: sha512-7W0vV3rqv5tokqkBAFV1LbR7HPOWzXQDpDgEuib/aJ1jsZZx6x3c2mBI+TJhJzOhkGeaLbCKEHXEXLfirtG2JA==}
     engines: {node: '>=18'}
-
-  layerr@3.0.0:
-    resolution: {integrity: sha512-tv754Ki2dXpPVApOrjTyRo4/QegVb9eVFq4mjqp4+NM5NaX7syQvN5BBNfV/ZpAHCEHV24XdUVrBAoka4jt3pA==}
 
   lazystream@1.0.1:
     resolution: {integrity: sha512-b94GiNHQNy6JNTrt5w6zNyffMrNkXZb3KTkCZJb2V1xaEGCk093vkZ2jk3tpaeP33/OiXC+WvK9AxUebnf5nbw==}
@@ -7512,10 +7481,6 @@ packages:
     resolution: {integrity: sha512-u3xV3X7uzvi5b1MncmZo3i2Aw222Zk1keqLA1YkHldREkAhAqi65wuPfe7lHx8H/Wzy+8CE7S7uS3jekIM5s8g==}
     engines: {node: '>=8'}
 
-  ulidx@2.4.1:
-    resolution: {integrity: sha512-xY7c8LPyzvhvew0Fn+Ek3wBC9STZAuDI/Y5andCKi9AX6/jvfaX45PhsDX8oxgPL0YFp0Jhr8qWMbS/p9375Xg==}
-    engines: {node: '>=16'}
-
   ultracite@7.8.1:
     resolution: {integrity: sha512-yVkUHR9gMvqt7uEzC45tkSgJNUfAYztJPqZLSK6Z/PkWksoQOWjSVAcff7pEQarQKUJF/KR2S41UJ7wVAlo44Q==}
     hasBin: true
@@ -8934,11 +8899,6 @@ snapshots:
   '@fastify/deepmerge@3.2.1': {}
 
   '@fastify/deepmerge@3.2.4': {}
-
-  '@fastify/env@5.0.3':
-    dependencies:
-      env-schema: 6.1.0
-      fastify-plugin: 5.1.0
 
   '@fastify/error@4.2.0': {}
 
@@ -11647,8 +11607,6 @@ snapshots:
     dependencies:
       type-fest: 4.41.0
 
-  dotenv-expand@10.0.0: {}
-
   dotenv-expand@12.0.3:
     dependencies:
       dotenv: 16.6.1
@@ -11735,12 +11693,6 @@ snapshots:
   entities@6.0.1: {}
 
   entities@7.0.1: {}
-
-  env-schema@6.1.0:
-    dependencies:
-      ajv: 8.20.0
-      dotenv: 17.4.2
-      dotenv-expand: 10.0.0
 
   environment@1.1.0: {}
 
@@ -12771,8 +12723,6 @@ snapshots:
   latest-version@9.0.0:
     dependencies:
       package-json: 10.0.1
-
-  layerr@3.0.0: {}
 
   lazystream@1.0.1:
     dependencies:
@@ -14678,10 +14628,6 @@ snapshots:
   uid@2.0.2:
     dependencies:
       '@lukeed/csprng': 1.1.0
-
-  ulidx@2.4.1:
-    dependencies:
-      layerr: 3.0.0
 
   ultracite@7.8.1(oxfmt@0.56.0)(oxlint@1.71.0(oxlint-tsgolint@0.23.0)):
     dependencies:

@@ -215,18 +215,6 @@ export class ArchiveFileTooLarge extends NextError {
   }
 }
 
-export class ArchiveStorageUnavailable extends NextError {
-  constructor() {
-    super(
-      'Archive Storage Unavailable',
-      'NEX0018',
-      500,
-      'S3 connector is not configured',
-      'Armazenamento de arquivos indisponível'
-    );
-  }
-}
-
 export class ProcessSingletonNotRegistered extends NextError {
   constructor(name: string) {
     super(

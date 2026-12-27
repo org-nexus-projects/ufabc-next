@@ -1,16 +1,15 @@
-import { logger as defaultLogger } from '@/utils/logger.js';
+import type { Logger } from 'pino';
 
-export type BaseRepositoryOptions = {
-  globalTraceId?: string;
-};
+import type { AppContext } from '@/utils/context.js';
+import { logger } from '@/utils/logger.js';
 
 export abstract class BaseRepository {
-  protected readonly logger: ReturnType<typeof defaultLogger.child>;
+  protected readonly logger: Logger;
 
-  constructor({ globalTraceId }: BaseRepositoryOptions = {}) {
-    this.logger = defaultLogger.child({
+  constructor(context: AppContext) {
+    this.logger = logger.child({
       component: this.constructor.name,
-      globalTraceId,
+      globalTraceId: context.globalTraceId,
       module: 'repositories',
     });
   }

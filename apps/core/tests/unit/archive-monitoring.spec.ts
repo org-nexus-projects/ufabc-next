@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ArchiveMonitoringService } from '../../src/services/archive-monitoring-service.js';
+import { AppContext } from '@/utils/context.js';
 
 const mocks = vi.hoisted(() => ({
   findById: vi.fn(),
@@ -12,11 +13,14 @@ vi.mock('../../src/repositories/component-archives-repository.js', () => ({
     return { findById: mocks.findById };
   }),
 }));
+vi.mock('../../src/connectors/storage-connector.js', () => ({
+  StorageConnector: vi.fn(function StorageConnector() {
+    return { getPresignedUrl: mocks.getPresignedUrl };
+  }),
+}));
+
 function buildService() {
-  return new ArchiveMonitoringService({
-    bucket: 'bucket',
-    storageConnector: { getPresignedUrl: mocks.getPresignedUrl } as never,
-  });
+  return new ArchiveMonitoringService(new AppContext());
 }
 
 describe('ArchiveMonitoringService.createDownloadUrl', () => {
@@ -41,7 +45,6 @@ describe('ArchiveMonitoringService.createDownloadUrl', () => {
       url: 'https://signed',
     });
     expect(mocks.getPresignedUrl).toHaveBeenCalledWith(
-      'bucket',
       '/archives/1/plan.pdf',
       300
     );

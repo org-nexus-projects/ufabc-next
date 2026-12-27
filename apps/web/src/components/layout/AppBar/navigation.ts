@@ -104,15 +104,6 @@ export const getExternalNavigationItems = ({
         {
           title: 'Monitoramento de Jobs',
           icon: 'mdi-open-in-new',
-          url: `${apiURL}/board/ui?token=${token}`,
-        },
-      ]
-    : []),
-  ...(permissions.includes('admin')
-    ? [
-        {
-          title: 'Monitoramento de Jobs V2',
-          icon: 'mdi-open-in-new',
           url: `${apiURL}/v2/board/ui?token=${token}`,
         },
       ]

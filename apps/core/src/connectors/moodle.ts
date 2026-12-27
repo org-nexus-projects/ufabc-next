@@ -1,6 +1,8 @@
 import { Readable } from 'node:stream';
 
+import { Config } from '@/config.js';
 import { ArchiveDownloadFailed } from '@/errors/custom-errors.js';
+import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
 
@@ -41,27 +43,14 @@ export type MoodleComponent = {
   };
 };
 
-export type MoodleConnectorOptions = {
-  globalTraceId?: string;
-};
-
-let moodleConnectorInstance: MoodleConnector | null = null;
-
 export type MoodleFileDownload = {
   stream: Readable;
   contentLength?: number;
 };
 
 export class MoodleConnector extends BaseRequester {
-  // singleton constructor: returns the cached instance instead of constructing a new one
-  constructor(options: MoodleConnectorOptions = {}) {
-    if (moodleConnectorInstance) {
-      return moodleConnectorInstance;
-    }
-
-    super('https://moodle.ufabc.edu.br', options.globalTraceId);
-
-    moodleConnectorInstance = this;
+  constructor(context: AppContext) {
+    super({ context, baseURL: Config.MOODLE_URL });
   }
 
   async validateToken(sessionId: string, sessKey: string) {
@@ -168,7 +157,7 @@ export class MoodleConnector extends BaseRequester {
         timeout: 10_000,
       });
     } catch (error) {
-      this.getLogger().warn(
+      this.logger.warn(
         { courseId, error },
         'Failed to fetch course participants page'
       );

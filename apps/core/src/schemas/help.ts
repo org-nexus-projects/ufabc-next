@@ -1,7 +1,6 @@
-import type { FastifySchema } from 'fastify';
 import { z } from 'zod';
 
-const helpFormBodySchema = z.object({
+export const helpFormSchema = z.object({
   email: z.string().email(),
   ra: z.string(),
   problemTitle: z
@@ -17,9 +16,4 @@ const helpFormBodySchema = z.object({
   imageMimeType: z.string().optional(),
 });
 
-export const helpFormSchema = {
-  tags: ['help'],
-  body: helpFormBodySchema,
-} satisfies FastifySchema;
-
-export type HelpForm = z.infer<typeof helpFormBodySchema>;
+export type HelpForm = z.infer<typeof helpFormSchema>;

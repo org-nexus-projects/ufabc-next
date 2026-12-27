@@ -1,3 +1,6 @@
+import { Config } from '@/config.js';
+import type { AppContext } from '@/utils/context.js';
+
 import { BaseRequester } from './base-requester.js';
 
 type PlanContext = {
@@ -18,36 +21,9 @@ type NaturalResponseInput = {
   userMessage: string;
 };
 
-type Files = {
-  url: string;
-  name: string;
-};
-
 export class AIProxyConnector extends BaseRequester {
-  constructor(
-    baseUrl: string,
-    private readonly serviceHeader: string
-  ) {
-    super(baseUrl);
-  }
-
-  async filterFiles(course: string, files: Files[]) {
-    const headers = new Headers();
-    headers.set('x-service-id', this.serviceHeader);
-    const response = await this.request<unknown[]>('/', {
-      body: {
-        course,
-        promptData: {
-          course,
-          promptData: files.map((file) => ({
-            pdfLink: file.url,
-            pdfName: file.name,
-          })),
-        },
-      },
-      method: 'POST',
-    });
-    return response;
+  constructor(context: AppContext) {
+    super({ context, baseURL: Config.NEXT_AGENT_URL });
   }
 
   async requestNaturalResponse({
@@ -59,7 +35,7 @@ export class AIProxyConnector extends BaseRequester {
   }: NaturalResponseInput) {
     const headers = new Headers();
 
-    headers.set('x-service-id', 'whatsapp');
+    headers.set('x-service-id', Config.SERVICE_HEADER);
 
     const upperCaseComponentName = componentName.toUpperCase();
 

@@ -10,7 +10,6 @@ import {
 
 declare module 'fastify' {
   export interface FastifyInstance {
-    createToken: typeof createToken;
     verifyToken: typeof verifyToken;
   }
 }
@@ -20,7 +19,7 @@ type TokenPayload = {
   expiresAt: number;
 };
 
-function createToken(
+export function createToken(
   text: string,
   config: FastifyInstance['config'],
   ttlSeconds = 3600
@@ -116,7 +115,6 @@ function verifyToken(token: string, config: FastifyInstance['config']): string {
 
 export default fp(
   async (app: FastifyInstance) => {
-    app.decorate('createToken', createToken);
     app.decorate('verifyToken', verifyToken);
 
     app.log.info('[PLUGIN] registered tokens plugin');

@@ -1,31 +1,17 @@
-import { BaseRequester } from './base-requester.js';
+import { Config } from '@/config.js';
+import type { AppContext } from '@/utils/context.js';
 
-type ExtractorConnectorOptions = {
-  baseUrl: string;
-  token: string;
-  internalToken: string;
-  globalTraceId?: string;
-};
+import { BaseRequester } from './base-requester.js';
 
 export class ExtractorConnector extends BaseRequester {
   protected override readonly redactRequestBody = true;
-  private readonly serviceToken: string;
-  private readonly internalToken: string;
-  private readonly headers: Record<string, string>;
+  private readonly headers = {
+    'x-internal-token': Config.INTERNAL_TOKEN,
+    'x-service-id': Config.SERVICE_HEADER,
+  };
 
-  constructor({
-    baseUrl,
-    token,
-    internalToken,
-    globalTraceId,
-  }: ExtractorConnectorOptions) {
-    super(baseUrl, globalTraceId);
-    this.serviceToken = token;
-    this.internalToken = internalToken;
-    this.headers = {
-      'x-internal-token': this.internalToken,
-      'x-service-id': this.serviceToken,
-    };
+  constructor(context: AppContext) {
+    super({ context, baseURL: Config.EXTRACTOR_URL });
   }
 
   async extractArchive(pdfUrl: string) {

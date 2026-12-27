@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ComponentPlansService } from '../../src/services/component-plans-service.js';
+import { AppContext } from '@/utils/context.js';
 
 const mocks = vi.hoisted(() => ({
   findLatestPlan: vi.fn(),
@@ -23,7 +24,7 @@ describe('ComponentPlansService.findLatestPlan', () => {
     mocks.findLatestPlan.mockResolvedValue(null);
 
     await expect(
-      new ComponentPlansService().findLatestPlan('component-id')
+      new ComponentPlansService(new AppContext()).findLatestPlan('component-id')
     ).rejects.toThrow('Component Plan Not Found');
   });
 
@@ -40,9 +41,9 @@ describe('ComponentPlansService.findLatestPlan', () => {
       timetable: ['segunda'],
     });
 
-    const result = await new ComponentPlansService().findLatestPlan(
-      'component-id'
-    );
+    const result = await new ComponentPlansService(
+      new AppContext()
+    ).findLatestPlan('component-id');
 
     expect(result).not.toHaveProperty('extractedAt');
     expect(result.schedule).toEqual([{ date: '06/10', lesson: 'Intro' }]);

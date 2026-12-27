@@ -6,13 +6,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { MoodleConnector } from '../../src/connectors/moodle.js';
 import { ArchiveDownloadFailed } from '../../src/errors/custom-errors.js';
+import { AppContext } from '@/utils/context.js';
 
 const PDF_CONTENT = 'PDF_DATA_FROM_MOODLE';
 
 let server: Server;
 let baseUrl: string;
+let receivedTraceIds: unknown[];
 
-const connector = new MoodleConnector();
+const connector = new MoodleConnector(new AppContext());
 
 async function readStream(stream: AsyncIterable<unknown>) {
   const chunks: Buffer[] = [];
@@ -23,7 +25,10 @@ async function readStream(stream: AsyncIterable<unknown>) {
 }
 
 beforeEach(async () => {
+  receivedTraceIds = [];
   server = createServer((request, response) => {
+    receivedTraceIds.push(request.headers['global-trace-id']);
+
     if (request.url === '/plain') {
       response.writeHead(200, {
         'content-length': String(Buffer.byteLength(PDF_CONTENT)),
@@ -95,5 +100,21 @@ describe('MoodleConnector.downloadFileStream', () => {
         'sess-key'
       )
     ).rejects.toBeInstanceOf(ArchiveDownloadFailed);
+  });
+
+  it('sends the trace id of the context it was built with', async () => {
+    for (const globalTraceId of ['first-trace', 'second-trace']) {
+      const tracedConnector = new MoodleConnector(
+        new AppContext(globalTraceId)
+      );
+      const download = await tracedConnector.downloadFileStream(
+        `${baseUrl}/plain`,
+        'session-id',
+        'sess-key'
+      );
+      await readStream(download.stream);
+    }
+
+    expect(receivedTraceIds).toEqual(['first-trace', 'second-trace']);
   });
 });

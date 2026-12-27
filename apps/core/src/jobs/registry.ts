@@ -12,6 +12,8 @@ import {
   processEnrollmentJob,
 } from './enrolled-students.js';
 import { enrollmentsProcessingJob } from './enrollments-processing.js';
+import { helpRequestJob } from './help-request.js';
+import { sendEmailJob } from './send-email.js';
 import { settledEnrollmentsProcessingJob } from './settled-enrollments-processing.js';
 import { studentSyncProcessingJob } from './student-sync-processing.js';
 import { teacherCreatedJob } from './teacher-created.js';
@@ -35,6 +37,8 @@ export const jobRegistry = {
   [JOB_NAMES.COMPONENTS_PROCESSING]: createComponentJob,
   [JOB_NAMES.PROCESS_COMPONENTS_ENROLLMENTS]: enrollmentsProcessingJob,
   [JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING]: ufabcParserWebhookProcessingJob,
+  [JOB_NAMES.HELP_REQUEST]: helpRequestJob,
+  [JOB_NAMES.SEND_EMAIL]: sendEmailJob,
   [JOB_NAMES.STUDENT_SYNC_PROCESSING]: studentSyncProcessingJob,
   [JOB_NAMES.TEACHER_CREATED]: teacherCreatedJob,
   [JOB_NAMES.PROCESS_SETTLED_ENROLLMENTS]: settledEnrollmentsProcessingJob,

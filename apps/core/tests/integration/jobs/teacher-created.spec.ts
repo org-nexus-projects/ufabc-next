@@ -19,7 +19,8 @@ type TeacherCreatedPayload = {
 
 type TeacherCreatedJobContext = {
   job: { data: Record<string, unknown> };
-  app: FastifyInstance;
+  globalTraceId: string;
+  logger: FastifyInstance['log'];
 };
 
 let stack: TestStack;
@@ -46,8 +47,9 @@ async function runTeacherCreatedJob(payload: TeacherCreatedPayload) {
   }
 
   return await handler({
-    app,
+    globalTraceId: randomUUID(),
     job: { data: buildTeacherCreatedJobData(payload) },
+    logger: app.log,
   });
 }
 
