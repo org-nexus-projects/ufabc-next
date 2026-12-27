@@ -1,7 +1,9 @@
 import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
+import { JOB_NAMES } from '@/constants.js';
 import { UfabcParserError } from '@/errors/ufabc-parser.js';
 import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
 import { StudentModel } from '@/models/Student.js';
@@ -78,13 +80,15 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       confirmed: false,
     });
 
-    if (!user) {
+    if (!user?.email) {
       return reply.notFound('User Not Found');
     }
 
-    app.job.dispatch('SendEmail', {
+    const queueConnector = new QueueConnector(request.context);
+    await queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
+      email: user.email,
       kind: 'Confirmation',
-      user: user.toJSON() as unknown as User & { _id: string },
+      userId: user._id.toString(),
     });
 
     return { message: 'E-mail enviado com sucesso' };
@@ -183,9 +187,11 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
           };
         }
 
-        app.job.dispatch('SendEmail', {
+        const queueConnector = new QueueConnector(request.context);
+        await queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
+          email: email.toLowerCase(),
           kind: 'Confirmation',
-          user: user.toJSON() as unknown as User & { _id: string },
+          userId: user._id.toString(),
         });
 
         return {
@@ -315,9 +321,11 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
         return reply.badRequest(`E-mail inválido: ${email}`);
       }
 
-      await app.job.dispatch('SendEmail', {
+      const queueConnector = new QueueConnector(request.context);
+      await queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
+        email,
         kind: 'Recover',
-        user,
+        userId: user._id.toString(),
       });
 
       return reply.send({

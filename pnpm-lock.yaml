@@ -294,9 +294,6 @@ catalogs:
     typescript-transform-paths:
       specifier: ^3.5.5
       version: 3.5.6
-    ulidx:
-      specifier: ^2.4.1
-      version: 2.4.1
     ultracite:
       specifier: ^7.8.1
       version: 7.8.1
@@ -438,12 +435,6 @@ importers:
       '@axiomhq/pino':
         specifier: 'catalog:'
         version: 1.6.1
-      '@bull-board/api':
-        specifier: 'catalog:'
-        version: 6.21.3(@bull-board/ui@6.21.3)
-      '@bull-board/fastify':
-        specifier: 'catalog:'
-        version: 6.21.3
       '@fastify/autoload':
         specifier: 'catalog:'
         version: 6.3.1
@@ -534,9 +525,6 @@ importers:
       pino:
         specifier: 'catalog:'
         version: 10.1.0
-      ulidx:
-        specifier: 'catalog:'
-        version: 2.4.1
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -5745,9 +5733,6 @@ packages:
     resolution: {integrity: sha512-7W0vV3rqv5tokqkBAFV1LbR7HPOWzXQDpDgEuib/aJ1jsZZx6x3c2mBI+TJhJzOhkGeaLbCKEHXEXLfirtG2JA==}
     engines: {node: '>=18'}
 
-  layerr@3.0.0:
-    resolution: {integrity: sha512-tv754Ki2dXpPVApOrjTyRo4/QegVb9eVFq4mjqp4+NM5NaX7syQvN5BBNfV/ZpAHCEHV24XdUVrBAoka4jt3pA==}
-
   lazystream@1.0.1:
     resolution: {integrity: sha512-b94GiNHQNy6JNTrt5w6zNyffMrNkXZb3KTkCZJb2V1xaEGCk093vkZ2jk3tpaeP33/OiXC+WvK9AxUebnf5nbw==}
     engines: {node: '>= 0.6.3'}
@@ -7495,10 +7480,6 @@ packages:
   uid@2.0.2:
     resolution: {integrity: sha512-u3xV3X7uzvi5b1MncmZo3i2Aw222Zk1keqLA1YkHldREkAhAqi65wuPfe7lHx8H/Wzy+8CE7S7uS3jekIM5s8g==}
     engines: {node: '>=8'}
-
-  ulidx@2.4.1:
-    resolution: {integrity: sha512-xY7c8LPyzvhvew0Fn+Ek3wBC9STZAuDI/Y5andCKi9AX6/jvfaX45PhsDX8oxgPL0YFp0Jhr8qWMbS/p9375Xg==}
-    engines: {node: '>=16'}
 
   ultracite@7.8.1:
     resolution: {integrity: sha512-yVkUHR9gMvqt7uEzC45tkSgJNUfAYztJPqZLSK6Z/PkWksoQOWjSVAcff7pEQarQKUJF/KR2S41UJ7wVAlo44Q==}
@@ -12743,8 +12724,6 @@ snapshots:
     dependencies:
       package-json: 10.0.1
 
-  layerr@3.0.0: {}
-
   lazystream@1.0.1:
     dependencies:
       readable-stream: 2.3.8
@@ -14649,10 +14628,6 @@ snapshots:
   uid@2.0.2:
     dependencies:
       '@lukeed/csprng': 1.1.0
-
-  ulidx@2.4.1:
-    dependencies:
-      layerr: 3.0.0
 
   ultracite@7.8.1(oxfmt@0.56.0)(oxlint@1.71.0(oxlint-tsgolint@0.23.0)):
     dependencies:

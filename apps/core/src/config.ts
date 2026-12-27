@@ -17,7 +17,6 @@ const configSchema = z.object({
     .string()
     .default('next.dev@aluno.ufabc.edu.br')
     .transform((emails) => emails.split(',')),
-  BOARD_PATH: z.string().optional(),
   CMCC_URL: z.string(),
   CRONOS_URL: z.string().default('http://localhost:5173'),
   EXTRACTOR_URL: z.string(),
