@@ -10,12 +10,15 @@ import { StudentModel } from '@/models/Student.js';
 import { UserModel, type User } from '@/models/User.js';
 import { completeUserSchema, type Auth } from '@/schemas/auth.js';
 import {
+  confirmationTokenSchema,
   confirmUserSchema,
+  createGoogleLinkSchema,
   deactivateUserSchema,
   resendEmailSchema,
   sendRecoveryEmailSchema,
   validateUserEmailSchema,
 } from '@/schemas/user.js';
+import { createGoogleLinkToken } from '@/utils/google-link-token.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
   const usersCache = app.cache<Auth>();
@@ -70,6 +73,14 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       };
 
       return userInfo;
+    }
+  );
+
+  app.post(
+    '/google-link',
+    { schema: createGoogleLinkSchema },
+    async (request) => {
+      return { linkToken: createGoogleLinkToken(request.user._id) };
     }
   );
 
@@ -199,9 +210,15 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       if (!notConfirmedUser) {
         return reply.badRequest('Invalid token');
       }
-      const { email } = JSON.parse(notConfirmedUser) as { email: string };
+      const confirmation = confirmationTokenSchema.safeParse(
+        JSON.parse(notConfirmedUser)
+      );
+      if (!confirmation.success) {
+        return reply.badRequest('Invalid token');
+      }
+
       const user = await UserModel.findOne({
-        email,
+        email: confirmation.data.email,
       });
       if (!user) {
         return reply.notFound('User not found');

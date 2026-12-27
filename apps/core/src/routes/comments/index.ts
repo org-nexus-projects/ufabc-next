@@ -221,7 +221,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
         );
       }
 
-      await deleteReaction(commentId);
+      await deleteReaction(reaction);
 
       return { status: 'ok' };
     }

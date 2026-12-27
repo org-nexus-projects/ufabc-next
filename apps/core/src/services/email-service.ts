@@ -3,6 +3,7 @@ import { EmailConnector } from '@/connectors/email-connector.js';
 import { createToken } from '@/plugins/custom/token-generator.js';
 import type { AccountEmail } from '@/schemas/account-email.js';
 import type { AppContext } from '@/utils/context.js';
+import { createGoogleLinkToken } from '@/utils/google-link-token.js';
 
 import { BaseService } from './base-service.js';
 
@@ -18,8 +19,12 @@ export class EmailService extends BaseService {
 
   async sendAccountEmail({ email, kind, userId }: AccountEmail) {
     if (kind === 'Recover') {
+      const recoveryUrl = new URL(RECOVERY_URL);
+      recoveryUrl.searchParams.set('requesterKey', 'ufabc-next');
+      recoveryUrl.searchParams.set('linkToken', createGoogleLinkToken(userId));
+
       await this.emailConnector.sendTemplate({
-        data: { recovery_google: `${RECOVERY_URL}?userId=${userId}` },
+        data: { recovery_google: recoveryUrl.toString() },
         recipient: email,
         template: 'Recover',
       });

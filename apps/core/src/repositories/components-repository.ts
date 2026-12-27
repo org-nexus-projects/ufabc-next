@@ -104,4 +104,22 @@ export class ComponentsRepository extends BaseRepository {
       .populate<{ teoria: { name: string } | null }>('teoria', 'name')
       .lean();
   }
+
+  async updateEnrolledStudents(
+    originKey: string,
+    season: string,
+    studentIds: number[]
+  ) {
+    this.logger.debug(
+      { count: studentIds.length, originKey, season },
+      'Updating enrolled students'
+    );
+
+    const result = await ComponentModel.updateOne(
+      { origin_key: originKey, season },
+      { $set: { alunos_matriculados: studentIds } }
+    );
+
+    return result.matchedCount > 0;
+  }
 }

@@ -16,13 +16,13 @@ declare module 'fastify' {
 }
 
 export type statePayloadType = {
-  userId: string;
+  linkToken?: string;
   requesterKey: 'ufabc-next' | 'ufabc-cronos';
   redirectTarget?: 'web' | 'web-local';
 };
 
 type GoogleAuthorizationQuery = {
-  userId?: string;
+  linkToken?: string;
   requesterKey?: 'ufabc-next' | 'ufabc-cronos';
   redirectTarget?: 'web' | 'web-local';
 };
@@ -45,7 +45,7 @@ export default fp(
       generateStateFunction: (request: any) => {
         const query = request.query as GoogleAuthorizationQuery;
         const payload = {
-          userId: query.userId ?? '',
+          linkToken: query.linkToken,
           requesterKey: query.requesterKey ?? null,
           redirectTarget: query.redirectTarget,
         };

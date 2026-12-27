@@ -176,6 +176,7 @@ export class MoodleConnector extends BaseRequester {
 
     const response = await this.requestRaw(url, {
       headers,
+      redirect: 'error',
       responseType: 'stream',
       timeout: 60_000,
     }).catch(() => {

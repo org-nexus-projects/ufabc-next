@@ -7,6 +7,7 @@ import { AppContext } from '@/utils/context.js';
 
 import {
   ClassSettledEventSchema,
+  ComponentEnrollmentsUpdatedEventSchema,
   ComponentSateSchema,
   StudentFailedEventSchema,
   StudentSyncedEventSchema,
@@ -16,6 +17,8 @@ import {
 const studentSyncedDataSchema = StudentSyncedEventSchema.shape.data;
 const studentFailedDataSchema = StudentFailedEventSchema.shape.data;
 const componentStateDataSchema = ComponentSateSchema.shape.data;
+const componentEnrollmentsDataSchema =
+  ComponentEnrollmentsUpdatedEventSchema.shape.data;
 const teacherCreatedDataSchema = TeacherCreatedEventSchema.shape.data;
 const classSettledDataSchema = ClassSettledEventSchema.shape.data;
 
@@ -26,6 +29,7 @@ const webhookJobSchema = z.object({
   data: z.union([
     studentSyncedDataSchema,
     studentFailedDataSchema,
+    componentEnrollmentsDataSchema,
     componentStateDataSchema,
     teacherCreatedDataSchema,
     classSettledDataSchema,
@@ -73,6 +77,18 @@ export const ufabcParserWebhookProcessingJob = defineJob(
         timestamp,
         data: data as z.infer<typeof componentStateDataSchema>,
       });
+      return {
+        success: true,
+        event,
+        deliveryId,
+      };
+    }
+
+    if (event === 'component.enrollments_updated') {
+      await queueConnector.dispatch(
+        JOB_NAMES.UPDATE_COMPONENT_ENROLLMENTS,
+        data as z.infer<typeof componentEnrollmentsDataSchema>
+      );
       return {
         success: true,
         event,
