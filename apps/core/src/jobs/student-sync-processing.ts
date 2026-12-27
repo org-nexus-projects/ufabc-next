@@ -310,7 +310,13 @@ async function createHistoryRecord(
         curso: student.course.toLowerCase(),
         grade: student.campus,
       },
-      baseUpdate,
+      {
+        $set: {
+          ...baseUpdate.$set,
+          shift: student.shift,
+          entryPeriod: student.startedAt,
+        },
+      },
       { upsert: true }
     ),
   ]);
