@@ -24,7 +24,7 @@ const configSchema = z.object({
   EXTRACTOR_URL: z.string(),
   HOST: z.string().min(4).default('0.0.0.0'),
   INTERNAL_TOKEN: z.string().min(1),
-  JWT_SECRET: z.string().default('LWp9YJMiUtfQxoepoTL7RkWJi6W5C6ED'),
+  JWT_SECRET: z.string().min(1),
   LOCALSTACK_ENDPOINT: z.string().default('http://localhost:4566'),
   LOG_LEVEL: z.string().optional(),
   MEMORY_SAMPLE_INTERVAL_SECONDS: z.coerce.number().default(60),
