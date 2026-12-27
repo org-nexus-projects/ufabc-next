@@ -120,17 +120,6 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
         throw new StudentHasUfabcContract();
       }
 
-      if (!Array.isArray(student.email)) {
-        request.log.error({
-          msg: 'student.email is not an array',
-          ra,
-          studentEmail: student.email,
-        });
-        return reply.internalServerError(
-          'Dados do aluno inválidos. Tente novamente mais tarde.'
-        );
-      }
-
       const normalizedEmail = email.toLowerCase();
       const emailMatch = student.email.find(
         (e) => e.toLowerCase() === normalizedEmail
@@ -272,17 +261,6 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
       const student = await ufabcParserConnector.getStudentCourses(ra);
       await ufabcParserConnector.getTeacher(student.login);
-
-      if (!Array.isArray(student.email)) {
-        request.log.error({
-          msg: 'student.email is not an array',
-          ra,
-          studentEmail: student.email,
-        });
-        return reply.internalServerError(
-          'Dados do aluno inválidos. Tente novamente mais tarde.'
-        );
-      }
 
       const email =
         student.email.find((e) => e.endsWith('@aluno.ufabc.edu.br')) ??
