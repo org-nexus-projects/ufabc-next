@@ -4,6 +4,7 @@ import { fastifyAutoload } from '@fastify/autoload';
 import dbPlugin from '@next/db/client';
 import type { DatabaseModels } from '@next/db/models';
 import { serializeQueryParams } from '@next/logger/sanitize';
+import { JobManager } from '@next/queues/manager';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import type { Mongoose } from 'mongoose';
 
@@ -15,12 +16,13 @@ import studentsController from './controllers/students-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
 import { UfabcParserIncomingWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
 import { authenticateBoard } from './hooks/board-authenticate.js';
+import { jobRegistry } from './jobs/registry.js';
 import errorHandlerPlugin from './plugins/v2/error-handler.js';
 import memoryMonitorPlugin from './plugins/v2/memory-monitor.js';
-import queueV2Plugin from './plugins/v2/queue.js';
 import redisV2Plugin from './plugins/v2/redis.js';
 import { setupV2Routes } from './plugins/v2/setup.js';
 import testUtilsPlugin from './plugins/v2/test-utils.js';
+import { jobManager } from './utils/job-manager.js';
 
 declare module 'fastify' {
   // oxlint-disable-next-line typescript/consistent-type-definitions
@@ -56,10 +58,6 @@ export async function buildApp(
 
   await app.register(redisV2Plugin);
   await app.register(dbPlugin, { config: app.config });
-
-  await app.register(queueV2Plugin, {
-    redisURL: new URL(app.config.REDIS_CONNECTION_URL),
-  });
 
   await app.register(memoryMonitorPlugin);
 
@@ -107,8 +105,19 @@ export async function buildApp(
   await app.register(testUtilsPlugin);
 
   if (process.env.NEXT_JOBS_ENABLED !== 'false') {
-    await app.manager.start();
-    await app.manager.board({ authenticate: authenticateBoard });
+    const manager = new JobManager(
+      app,
+      jobRegistry,
+      new URL(app.config.REDIS_CONNECTION_URL),
+      '/v2/board/ui'
+    );
+    jobManager.register(manager);
+    app.addHook('onClose', async () => {
+      await manager.stop();
+    });
+
+    await manager.start();
+    await manager.board({ authenticate: authenticateBoard });
   }
 
   app.worker.setup();

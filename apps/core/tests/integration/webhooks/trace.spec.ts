@@ -9,12 +9,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { buildApp } from '@/app.js';
 import { JOB_NAMES } from '@/constants.js';
+import { jobManager } from '@/utils/job-manager.js';
 
 let stack: TestStack;
 let app: FastifyInstance;
 
 async function findJobByDeliveryId(queueName: string, deliveryId: string) {
-  const jobs = (await app.manager.getQueue(queueName)?.getJobs()) ?? [];
+  const jobs = (await jobManager.get().getQueue(queueName)?.getJobs()) ?? [];
 
   for (const job of jobs) {
     if (job?.data.deliveryId === deliveryId) {

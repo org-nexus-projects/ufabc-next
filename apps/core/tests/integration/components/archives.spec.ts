@@ -25,6 +25,7 @@ import { SubjectModel } from '@/models/Subject.js';
 import { UserModel } from '@/models/User.js';
 
 import { JOB_NAMES } from '../../constants.js';
+import { jobManager } from '@/utils/job-manager.js';
 
 const PDF_CONTENT = 'PDF_DATA';
 
@@ -111,7 +112,7 @@ describe('Archive Flow Integration', () => {
     });
     expect(res.statusCode).toBe(202);
 
-    const summaryQueue = app.manager.getQueue(
+    const summaryQueue = jobManager.get().getQueue(
       JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY
     );
     await vi.waitFor(

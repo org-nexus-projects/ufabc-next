@@ -18,7 +18,6 @@ describe('Bull Board Security (Blackbox)', () => {
       config: { ...stack.config, NODE_ENV: 'test' },
     });
 
-    await app.manager.start();
     await app.ready();
   });
 
