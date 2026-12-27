@@ -1,4 +1,3 @@
-import { serializeQueryParams } from '@next/logger/sanitize';
 import type {
   FastifyError,
   FastifyInstance,
@@ -23,7 +22,7 @@ export default fp(
         const requestContext = {
           method: request.method,
           params: request.params,
-          query: serializeQueryParams(request.query),
+          query: request.query,
           url: request.url,
         };
 

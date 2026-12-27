@@ -49,6 +49,7 @@ export const PDF_VALIDATION_CONCURRENCY = 2;
 export const BYTES_PER_MB = 1024 * 1024;
 export const MAX_HELP_IMAGE_BYTES = 5 * BYTES_PER_MB;
 export const MAX_ARCHIVE_BYTES = 200 * BYTES_PER_MB;
+export const DOWNLOAD_TIMEOUT_MS = 60_000;
 export const MAX_CMCC_PLAN_BYTES = 20 * BYTES_PER_MB;
 export const NANOSECONDS_PER_MS = 1_000_000;
 

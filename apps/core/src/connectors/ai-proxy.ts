@@ -35,7 +35,8 @@ export class AIProxyConnector extends BaseRequester {
   }: NaturalResponseInput) {
     const headers = new Headers();
 
-    headers.set('x-service-id', Config.SERVICE_HEADER);
+    headers.set('x-internal-token', Config.ASSISTANT_INTERNAL_TOKEN);
+    headers.set('x-service-id', 'whatsapp');
 
     const upperCaseComponentName = componentName.toUpperCase();
 

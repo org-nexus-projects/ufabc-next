@@ -1,33 +1,82 @@
 import { randomUUID } from 'node:crypto';
+import { Writable } from 'node:stream';
 
-import { redactSecrets } from '@next/logger/sanitize';
+import { REDACT_OPTIONS } from '@next/logger/redaction';
+import { pino, stdSerializers } from 'pino';
 import { describe, expect, it } from 'vitest';
 
-describe('redactSecrets', () => {
+function writeLog(entry: Record<string, unknown>, message = 'test') {
+  let output = '';
+  const destination = new Writable({
+    write(chunk, _encoding, callback) {
+      output += String(chunk);
+      callback();
+    },
+  });
+  const logger = pino(
+    {
+      messageKey: 'message',
+      redact: REDACT_OPTIONS,
+      serializers: { error: stdSerializers.err },
+    },
+    destination
+  );
+
+  logger.info(entry, message);
+
+  return JSON.parse(output);
+}
+
+describe('log redaction', () => {
   const secret = randomUUID();
-  const jwt = `eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MX0.${secret}`;
 
-  it.each([
-    ['redirect with a session', { location: `https://app.test/login?token=${jwt}` }],
-    ['login callback', { url: `/login/google/callback?state=abc&code=${secret}` }],
-    ['session key', { url: `https://moodle.test/service.php?sesskey=${secret}&info=1` }],
-    ['nested header', { config: { headers: { Authorization: `Bearer ${secret}` } } }],
-    ['serialized query', { queryParams: JSON.stringify({ token: secret }) }],
-    ['error message', { error: { message: `[GET] "https://app.test?token=${secret}": 500` } }],
-  ])('removes the secret from a %s', (_name, entry) => {
-    const redacted = redactSecrets(JSON.stringify(entry));
+  it('hides sensitive headers and keeps the originals untouched', () => {
+    const headers = {
+      'x-internal-token': secret,
+      cookie: `session=${secret}`,
+      location: `https://app.test/login?token=${secret}`,
+      'user-agent': 'test',
+    };
+    const originalHeaders = structuredClone(headers);
 
-    expect(redacted).not.toContain(secret);
-    expect(() => JSON.parse(redacted)).not.toThrow();
+    expect(writeLog({ headers }).headers).toEqual({
+      'x-internal-token': '***',
+      cookie: '***',
+      location: 'https://app.test/login?token=***',
+      'user-agent': 'test',
+    });
+    expect(headers).toEqual(originalHeaders);
   });
 
-  it('keeps ordinary fields', () => {
-    const line = JSON.stringify({
-      code: 'UF404',
-      status: 200,
-      url: '/v2/components?season=2026:3',
+  it('hides sensitive url params and keeps the others', () => {
+    const url = `/login/google/callback?state=abc&code=${secret}`;
+    const query = { season: '2026:3', token: secret };
+    const redactedUrl = '/login/google/callback?state=abc&code=***';
+    const redactedQuery = '{"season":"2026:3","token":"***"}';
+
+    const log = writeLog({
+      path: url,
+      queryParams: query,
+      request: { query, url },
+      url,
     });
 
-    expect(redactSecrets(line)).toBe(line);
+    expect(log.url).toBe(redactedUrl);
+    expect(log.path).toBe(redactedUrl);
+    expect(log.queryParams).toBe(redactedQuery);
+    expect(log.request).toEqual({ query: redactedQuery, url: redactedUrl });
+    expect(writeLog({ queryParams: {} })).not.toHaveProperty('queryParams');
+  });
+
+  it('hides urls inside errors and log messages', () => {
+    const error = new Error(`[GET] "/file?sesskey=${secret}": 500`, {
+      cause: new Error(`/other?token=${secret}`),
+    });
+
+    const log = writeLog({ error }, error.message);
+
+    expect(log.message).toBe('[GET] "/file?sesskey=***": 500');
+    expect(log.error.message).toContain('[GET] "/file?sesskey=***": 500');
+    expect(JSON.stringify(log)).not.toContain(secret);
   });
 });

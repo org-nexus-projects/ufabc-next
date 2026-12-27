@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto';
+import { buffer } from 'node:stream/consumers';
 
 import { currentQuad } from '@next/utils';
 
 import { CmccConnector } from '@/connectors/cmcc.js';
 import { StorageConnector } from '@/connectors/storage-connector.js';
+import { MAX_CMCC_PLAN_BYTES } from '@/constants.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import type { AppContext } from '@/utils/context.js';
+import { limitStream } from '@/utils/limit-stream.js';
 
 import { BaseService } from './base-service.js';
 
@@ -65,8 +68,9 @@ export class CmccPlansService extends BaseService {
     const alreadyStored = archive.status === 'stored';
 
     try {
-      const buffer = await this.cmccConnector.downloadPlan(url);
-      const checksum = createHash('sha256').update(buffer).digest('hex');
+      const { stream } = await this.cmccConnector.downloadPlan(url);
+      const fileBuffer = await buffer(limitStream(stream, MAX_CMCC_PLAN_BYTES));
+      const checksum = createHash('sha256').update(fileBuffer).digest('hex');
 
       if (archive.checksum === checksum) {
         return { archiveId: archive._id, changed: false };
@@ -75,7 +79,7 @@ export class CmccPlansService extends BaseService {
       const fileName = decodeURIComponent(url.split('/').at(-1) ?? 'plan.pdf');
       const storageKey = `/archives/${componentId}/${fileName}`;
 
-      await this.storageConnector.upload({ key: storageKey, body: buffer });
+      await this.storageConnector.upload({ key: storageKey, body: fileBuffer });
       await this.archiveRepository.markStored(archive._id, {
         checksum,
         fileName,

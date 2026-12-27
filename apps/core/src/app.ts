@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { fastifyAutoload } from '@fastify/autoload';
 import dbPlugin from '@next/db/client';
 import type { DatabaseModels } from '@next/db/models';
-import { serializeQueryParams } from '@next/logger/sanitize';
 import { JobManager } from '@next/queues/manager';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import type { Mongoose } from 'mongoose';
@@ -84,7 +83,7 @@ export async function buildApp(
         request: {
           method: request.method,
           params: request.params,
-          query: serializeQueryParams(request.query),
+          query: request.query,
           url: request.url,
         },
       },

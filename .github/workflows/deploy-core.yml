@@ -9,6 +9,8 @@ on:
       - 'packages/db/**'
       - 'packages/queues/**'
       - 'packages/utils/**'
+      - 'packages/logger/**'
+      - '.env.secret'
       - 'Dockerfile'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'

@@ -2,8 +2,6 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest }
 
 import { fastifyPlugin as fp } from 'fastify-plugin';
 
-import { serializeQueryParams } from '@next/logger/sanitize';
-
 import { TRACING_DIRECTION, TRACING_MESSAGES } from '@/constants.js';
 
 declare module '@fastify/request-context' {
@@ -21,8 +19,8 @@ export default fp(async (app: FastifyInstance) => {
         direction: TRACING_DIRECTION.INCOMING,
         method: request.method,
         url: request.url,
-        headers: request.headers, // Redaction should happen at the Pino level
-        queryParams: serializeQueryParams(request.query),
+        headers: request.headers,
+        queryParams: request.query,
       },
       TRACING_MESSAGES.INCOMING_REQUEST
     );
@@ -40,7 +38,7 @@ export default fp(async (app: FastifyInstance) => {
       headers: reply.getHeaders(),
       userAgent: request.headers['user-agent'],
       ip: request.ip,
-      queryParams: serializeQueryParams(request.query),
+      queryParams: request.query,
       params: request.params,
     };
 
