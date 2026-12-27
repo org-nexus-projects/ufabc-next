@@ -61,17 +61,18 @@
                   <v-icon color="ufabcnext-green">mdi-check</v-icon>
                   Conta do Google associada
                 </div>
-                <a
+                <button
                   v-else-if="user"
-                  :href="addGoogleAccount"
-                  target="_blank"
+                  type="button"
+                  :disabled="isLinkingGoogle"
                   class="links-settings add-account"
+                  @click="linkGoogleAccount()"
                 >
                   <v-icon color="ufabcnext-blue" class="mr-2"
                     >mdi-plus-circle-outline</v-icon
                   >
                   Associar à uma conta do Google
-                </a>
+                </button>
               </div>
             </section>
           </v-col>
@@ -157,11 +158,20 @@ const userLogin = computed(() => {
   return user.value?.email?.replace(/@(aluno\.)?ufabc\.edu\.br$/, '');
 });
 
-const addGoogleAccount = computed(() => {
-  return buildGoogleAuthUrl({
-    requesterKey: 'ufabc-next',
-    userId: user.value?._id,
-  });
+const { mutate: linkGoogleAccount, isPending: isLinkingGoogle } = useMutation({
+  mutationFn: Users.createGoogleLink,
+  onSuccess: ({ linkToken }) => {
+    window.location.href = buildGoogleAuthUrl({
+      requesterKey: 'ufabc-next',
+      linkToken,
+    });
+  },
+  onError: () => {
+    ElMessage({
+      message: 'Ocorreu um erro ao associar sua conta do Google',
+      type: 'error',
+    });
+  },
 });
 
 const createdAt = computed(() => {

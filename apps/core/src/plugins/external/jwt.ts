@@ -3,6 +3,8 @@ import type { FastifyInstance } from 'fastify';
 import { fastifyJwt } from '@fastify/jwt';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 
+import { SESSION_TOKEN_TTL } from '@/constants.js';
+
 declare module '@fastify/jwt' {
   interface FastifyJWT {
     user: {
@@ -19,6 +21,7 @@ export async function jwtAuth(app: FastifyInstance) {
   try {
     await app.register(fastifyJwt, {
       secret: app.config.JWT_SECRET,
+      sign: { expiresIn: SESSION_TOKEN_TTL },
     });
     app.log.info('[PLUGIN] JsonWebToken');
   } catch (error) {

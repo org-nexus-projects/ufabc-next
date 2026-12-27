@@ -1,14 +1,15 @@
 import type { Token } from '@fastify/oauth2';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { Types, type QueryFilter as FilterQuery } from 'mongoose';
 import { ofetch } from 'ofetch';
 
-import { type UserDocument, UserModel, type User } from '@/models/User.js';
+import { UserModel, type User } from '@/models/User.js';
 import { statePayloadType } from '@/plugins/external/oauth2.js';
 import {
   googleCallbackSchema,
   type LegacyGoogleUser,
 } from '@/schemas/login.js';
+import { escapeRegex } from '@/utils/escape-regex.js';
+import { readGoogleLinkToken } from '@/utils/google-link-token.js';
 
 type RequesterUrls = {
   next: string;
@@ -42,9 +43,20 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
     { schema: googleCallbackSchema },
     async function (request, reply) {
       try {
-        const { requesterKey, userId, redirectTarget } = JSON.parse(
+        const { requesterKey, linkToken, redirectTarget } = JSON.parse(
           Buffer.from(request.query.state, 'base64url').toString()
         ) as statePayloadType;
+
+        let linkedUserId: string | null = null;
+        if (linkToken) {
+          linkedUserId = readGoogleLinkToken(linkToken);
+          if (!linkedUserId) {
+            return reply.badRequest(
+              'Link inválido ou expirado. Solicite um novo link e tente novamente.'
+            );
+          }
+        }
+
         const { token } =
           await this.google.getAccessTokenFromAuthorizationCodeFlow(
             request,
@@ -62,7 +74,7 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
           );
         }
 
-        const user = await createOrLogin(oauthUser, userId, request.log);
+        const user = await createOrLogin(oauthUser, linkedUserId, request.log);
         request.log.info(
           {
             _id: user._id,
@@ -147,40 +159,43 @@ async function getUserDetails(token: Token, logger: any) {
   };
 }
 
+async function findLoginUser(
+  oauthUser: User['oauth'],
+  linkedUserId: string | null
+) {
+  if (linkedUserId) {
+    const linkedUser = await UserModel.findById(linkedUserId);
+    if (linkedUser) {
+      return linkedUser;
+    }
+  }
+
+  if (!oauthUser?.email) {
+    return null;
+  }
+
+  const user = await UserModel.findOne({
+    email: oauthUser.email,
+    confirmed: true,
+  });
+  if (user) {
+    return user;
+  }
+
+  const login = escapeRegex(oauthUser.email.split('@')[0]);
+  return await UserModel.findOne({
+    email: new RegExp(`^${login}@aluno\\.ufabc\\.edu\\.br$`, 'i'),
+    confirmed: true,
+  });
+}
+
 async function createOrLogin(
   oauthUser: User['oauth'],
-  userId: string,
+  linkedUserId: string | null,
   logger: any
 ) {
   try {
-    const findUserQuery: FilterQuery<UserDocument>[] = [];
-
-    if (oauthUser?.email) {
-      findUserQuery.push({ email: oauthUser.email, confirmed: true });
-    }
-
-    // Add user ID if provided and valid
-    if (userId && userId !== 'undefined') {
-      try {
-        findUserQuery.push({ _id: new Types.ObjectId(userId) });
-      } catch (error) {
-        logger.warn('Invalid user ID provided', { userId });
-      }
-    }
-
-    // Find existing user or create a new one
-    let user =
-      findUserQuery.length > 0
-        ? await UserModel.findOne({ $or: findUserQuery })
-        : null;
-
-    if (!user && oauthUser?.email) {
-      const login = oauthUser.email.split('@')[0];
-      user = await UserModel.findOne({
-        email: new RegExp(`^${login}@aluno\\.ufabc\\.edu\\.br$`, 'i'),
-        confirmed: true,
-      });
-    }
+    let user = await findLoginUser(oauthUser, linkedUserId);
 
     // If no user found, create a new one
     if (!user) {

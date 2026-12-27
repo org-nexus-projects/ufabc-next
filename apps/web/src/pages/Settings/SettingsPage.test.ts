@@ -85,4 +85,29 @@ describe('<SettingsPage />', () => {
     expect(authStore.token).not.toBeNull();
     expect(authStore.user).not.toBeNull();
   });
+  test('show toast if error when linking a google account', async () => {
+    server.use(
+      http.get(/.*\/users\/info/, () =>
+        HttpResponse.json({
+          ...mockedUser,
+          oauth: { email: mockedUser.email },
+        })
+      ),
+      http.post(/.*\/users\/google-link/, () => HttpResponse.error())
+    );
+
+    const user = userEvent.setup();
+
+    render(SettingsPage);
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Associar à uma conta do Google',
+      })
+    );
+
+    await expectToasterToHaveText(
+      'Ocorreu um erro ao associar sua conta do Google'
+    );
+  });
 });

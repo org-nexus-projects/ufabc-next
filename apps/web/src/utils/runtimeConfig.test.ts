@@ -50,9 +50,9 @@ describe('runtimeConfig', () => {
 
   test('builds google account association url', () => {
     expect(
-      buildGoogleAuthUrl({ requesterKey: 'ufabc-next', userId: 'user-123' })
+      buildGoogleAuthUrl({ requesterKey: 'ufabc-next', linkToken: 'link-123' })
     ).toBe(
-      `${runtimeConfig.apiBaseUrl}/login/google?requesterKey=ufabc-next&userId=user-123`
+      `${runtimeConfig.apiBaseUrl}/login/google?requesterKey=ufabc-next&linkToken=link-123`
     );
   });
 });

@@ -27,6 +27,22 @@ export const resendEmailSchema = {
   },
 } satisfies FastifySchema;
 
+export const createGoogleLinkSchema = {
+  tags,
+  response: {
+    200: z.object({
+      linkToken: z.string().meta({
+        description:
+          'Token temporário usado em /login/google para associar uma conta do Google',
+      }),
+    }),
+  },
+} satisfies FastifySchema;
+
+export const confirmationTokenSchema = z.object({
+  email: z.string().email(),
+});
+
 export const confirmUserSchema = {
   body: z.object({
     token: z.string(),
