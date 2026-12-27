@@ -9,7 +9,7 @@ const SESSION_PATHS = ['data.session.sessKey', 'data.session.sessionId']
 const DEFAULT_LEVEL: Record<Env, string> = { dev: 'debug', production: 'info' }
 
 export function createServerLogger(env: Env, level?: string) {
-  const devTarget = env === 'dev'
+  const consoleTarget = env === 'dev'
     ? {
         target: 'pino-pretty',
         options: {
@@ -21,7 +21,7 @@ export function createServerLogger(env: Env, level?: string) {
         },
         level: 'info' as const,
       }
-    : null
+    : { target: 'pino/file', options: { destination: 1 } }
 
   const axiomTarget = process.env.AXIOM_TOKEN && process.env.AXIOM_DATASET
     ? {
@@ -34,7 +34,7 @@ export function createServerLogger(env: Env, level?: string) {
     : null
 
   const levelOption = level ?? DEFAULT_LEVEL[env]
-  const targets = [devTarget, axiomTarget].filter(
+  const targets = [consoleTarget, axiomTarget].filter(
     (t): t is NonNullable<typeof t> => t != null
   )
 
