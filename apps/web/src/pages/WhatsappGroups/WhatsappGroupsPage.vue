@@ -128,7 +128,7 @@
               @click="selectSearchType('ra')"
             >
               <v-icon start> mdi-account </v-icon>
-              Buscar por RA
+              Meus grupos
             </v-chip>
 
             <v-chip
