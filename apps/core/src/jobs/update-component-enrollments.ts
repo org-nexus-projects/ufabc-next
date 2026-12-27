@@ -2,7 +2,7 @@ import { defineJob } from '@next/queues/client';
 
 import { JOB_NAMES } from '@/constants.js';
 import { ComponentEnrollmentsUpdatedEventSchema } from '@/schemas/v2/webhook/ufabc-parser.js';
-import { ComponentEnrollmentsService } from '@/services/component-enrollments-service.js';
+import { ComponentsService } from '@/services/components-service.js';
 import { AppContext } from '@/utils/context.js';
 
 export const updateComponentEnrollmentsJob = defineJob(
@@ -13,7 +13,7 @@ export const updateComponentEnrollmentsJob = defineJob(
   .retry(5, 60_000, { delay: 60_000, type: 'exponential' })
   .handler(async ({ globalTraceId, job }) => {
     const context = new AppContext(globalTraceId);
-    const service = new ComponentEnrollmentsService(context);
+    const service = new ComponentsService(context);
 
-    return await service.updateFromParser(job.data);
+    await service.updateEnrolledStudents(job.data);
   });

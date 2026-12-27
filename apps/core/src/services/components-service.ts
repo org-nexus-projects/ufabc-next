@@ -4,7 +4,9 @@ import {
   EmailVerificationFailed,
   UserWithoutRA,
 } from '@/errors/custom-errors.js';
+import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
+import type { ComponentEnrollments } from '@/schemas/v2/webhook/ufabc-parser.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { ArchiveEngine } from './archive-engine.js';
@@ -12,12 +14,14 @@ import type { MoodleSession } from './archive-engine.js';
 import { BaseService } from './base-service.js';
 
 export class ComponentsService extends BaseService {
+  private readonly componentsRepository: ComponentsRepository;
   private readonly engine: ArchiveEngine;
   private readonly queueConnector: QueueConnector;
   private readonly usersRepository: UsersRepository;
 
   constructor(context: AppContext) {
     super(context);
+    this.componentsRepository = new ComponentsRepository(context);
     this.engine = new ArchiveEngine(context);
     this.queueConnector = new QueueConnector(context);
     this.usersRepository = new UsersRepository(context);
@@ -57,5 +61,21 @@ export class ComponentsService extends BaseService {
         session,
       }
     );
+  }
+
+  async updateEnrolledStudents({
+    componentKey,
+    season,
+    studentIds,
+  }: ComponentEnrollments) {
+    const updated = await this.componentsRepository.updateEnrolledStudents(
+      componentKey,
+      season,
+      studentIds
+    );
+
+    if (!updated) {
+      throw new Error(`Component ${componentKey} not found in ${season}`);
+    }
   }
 }

@@ -130,11 +130,7 @@ export const ComponentEnrollmentsUpdatedEventSchema = z.object({
     season: z.string().describe('Season (e.g., 2024:2)'),
     studentIds: z
       .array(z.number().int())
-      .describe('Every student enrolled in the component at capturedAt'),
-    capturedAt: z
-      .string()
-      .datetime()
-      .describe('When the parser read the enrollments from UFABC'),
+      .describe('Every student enrolled in the component'),
   }),
 });
 

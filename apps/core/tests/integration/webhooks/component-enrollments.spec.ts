@@ -17,7 +17,6 @@ const SEASON = '2027:1';
 const EVENT = 'component.enrollments_updated';
 
 type Enrollments = {
-  capturedAt: string;
   componentKey: string;
   studentIds: number[];
 };
@@ -67,22 +66,36 @@ async function deliverEnrollments(enrollments: Enrollments) {
   });
 }
 
-async function waitForJob({ capturedAt, componentKey }: Enrollments) {
+async function waitForEnrolledStudents(
+  componentKey: string,
+  studentIds: number[]
+) {
+  await vi.waitFor(
+    async () => {
+      const component = await ComponentModel.findOne({
+        origin_key: componentKey,
+      }).lean();
+      expect(component?.alunos_matriculados).toEqual(studentIds);
+    },
+    { interval: 100, timeout: 15_000 }
+  );
+}
+
+async function waitForDelayedJob(componentKey: string) {
   return await vi.waitFor(
     async () => {
       const queue = jobManager
         .get()
         .getQueue(JOB_NAMES.UPDATE_COMPONENT_ENROLLMENTS);
-      const jobs = (await queue?.getJobs(['completed', 'delayed'])) ?? [];
+      const jobs = (await queue?.getJobs(['delayed'])) ?? [];
 
       for (const job of jobs) {
-        const isSameComponent = job.data.componentKey === componentKey;
-        if (isSameComponent && job.data.capturedAt === capturedAt) {
+        if (job.data.componentKey === componentKey) {
           return job;
         }
       }
 
-      throw new Error('Job has not run yet');
+      throw new Error('Job has not failed yet');
     },
     { interval: 100, timeout: 15_000 }
   );
@@ -106,65 +119,24 @@ describe('component.enrollments_updated webhook', () => {
 
   it('replaces the enrolled students of the component', async () => {
     const componentKey = await createComponent();
-    const first = {
-      capturedAt: '2026-12-27T02:00:00.000Z',
+
+    const response = await deliverEnrollments({
       componentKey,
       studentIds: [1001, 1002],
-    };
-    const second = {
-      capturedAt: '2026-12-27T02:01:00.000Z',
-      componentKey,
-      studentIds: [1002, 1003, 1004],
-    };
-
-    const response = await deliverEnrollments(first);
+    });
     expect(response.statusCode).toBe(200);
-    await waitForJob(first);
-    await deliverEnrollments(second);
-    await waitForJob(second);
+    await waitForEnrolledStudents(componentKey, [1001, 1002]);
 
-    const component = await ComponentModel.findOne({
-      origin_key: componentKey,
-    }).lean();
-    expect(component?.alunos_matriculados).toEqual([1002, 1003, 1004]);
-  });
-
-  it('ignores a delivery older than the saved list', async () => {
-    const componentKey = await createComponent();
-    const newer = {
-      capturedAt: '2026-12-27T02:01:00.000Z',
-      componentKey,
-      studentIds: [1001],
-    };
-    const older = {
-      capturedAt: '2026-12-27T02:00:00.000Z',
-      componentKey,
-      studentIds: [1001, 1002],
-    };
-
-    await deliverEnrollments(newer);
-    await waitForJob(newer);
-    await deliverEnrollments(older);
-    const job = await waitForJob(older);
-
-    expect(job.returnvalue).toEqual({ componentKey, updated: false });
-    const component = await ComponentModel.findOne({
-      origin_key: componentKey,
-    }).lean();
-    expect(component?.alunos_matriculados).toEqual([1001]);
+    await deliverEnrollments({ componentKey, studentIds: [1002, 1003] });
+    await waitForEnrolledStudents(componentKey, [1002, 1003]);
   });
 
   it('retries later when the component does not exist yet', async () => {
-    const enrollments = {
-      capturedAt: '2026-12-27T02:00:00.000Z',
-      componentKey: randomUUID(),
-      studentIds: [1001],
-    };
+    const componentKey = randomUUID();
 
-    await deliverEnrollments(enrollments);
-    const job = await waitForJob(enrollments);
+    await deliverEnrollments({ componentKey, studentIds: [1001] });
+    const job = await waitForDelayedJob(componentKey);
 
-    expect(await job.getState()).toBe('delayed');
     expect(job.failedReason).toContain('not found');
   });
 });
