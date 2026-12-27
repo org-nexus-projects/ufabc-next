@@ -28,4 +28,31 @@ describe('QueueConnector', () => {
     );
     expect(data).toEqual({ teacherId: 'teacher-id' });
   });
+
+  it('stamps the trace id on every job of a flow', async () => {
+    const dispatchFlow = vi.fn();
+    jobManager.register({ dispatchFlow } as never);
+
+    const queueConnector = new QueueConnector(new AppContext('trace-id'));
+    await queueConnector.dispatchFlow({
+      children: [
+        { data: { file: 'a.pdf' }, name: 'child', queueName: 'children' },
+      ],
+      name: 'parent',
+      queueName: 'parents',
+    });
+
+    expect(dispatchFlow).toHaveBeenCalledWith({
+      children: [
+        {
+          data: { file: 'a.pdf', globalTraceId: 'trace-id' },
+          name: 'child',
+          queueName: 'children',
+        },
+      ],
+      data: { globalTraceId: 'trace-id' },
+      name: 'parent',
+      queueName: 'parents',
+    });
+  });
 });

@@ -38,7 +38,7 @@ de ambiente para compartilhar.
 
 ## Consequências
 
-- Os dispatches feitos dentro dos jobs ainda migram para o `QueueConnector`. Até
-  lá, os argumentos `app` e `manager` dos handlers continuam funcionando, mas
-  não devem ser usados em código novo.
+- Handlers de job não recebem `app` nem `manager`. Um job enfileira outro com o
+  `QueueConnector`; em um flow, `dispatchFlow` grava o `globalTraceId` no pai e
+  em todos os filhos.
 - Jobs enfileirados sem `globalTraceId` continuam válidos e recebem um novo.

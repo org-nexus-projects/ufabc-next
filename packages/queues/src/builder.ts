@@ -1,10 +1,8 @@
 import type { BackoffOptions, Job, JobsOptions, WorkerOptions } from 'bullmq';
-import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger } from 'fastify';
 
 import ms from 'ms';
 import { z } from 'zod';
-
-import type { JobManager } from './manager.js';
 
 export type JobData<TData = unknown> = TData & {
   globalTraceId?: string;
@@ -34,8 +32,6 @@ export interface JobContext<
   job: Job<JobData<TData>, TResult, TName>;
   logger: FastifyBaseLogger;
   globalTraceId: string;
-  app: FastifyInstance;
-  manager: JobManager<any>; // prevent circular dependency
 }
 
 export type JobHandler<

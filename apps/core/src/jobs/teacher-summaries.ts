@@ -1,6 +1,7 @@
 import { defineJob } from '@next/queues/client';
 import z from 'zod';
 
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
 import { SummaryGenerationService } from '@/services/summary-generation-service.js';
 import { AppContext } from '@/utils/context.js';
@@ -10,8 +11,9 @@ export const teacherCommentCreatedJob = defineJob(
 )
   .input(z.object({ teacherId: z.string() }))
   .concurrency(5)
-  .handler(async ({ app, globalTraceId, job }) => {
+  .handler(async ({ globalTraceId, job }) => {
     const context = new AppContext(globalTraceId);
+    const queueConnector = new QueueConnector(context);
     const { teacherId } = job.data;
     const service = new SummaryGenerationService(context);
 
@@ -20,7 +22,7 @@ export const teacherCommentCreatedJob = defineJob(
       return { dispatched: false, teacherId };
     }
 
-    await app.manager.dispatch(JOB_NAMES.TEACHER_SUMMARY, { teacherId });
+    await queueConnector.dispatch(JOB_NAMES.TEACHER_SUMMARY, { teacherId });
     return { dispatched: true, teacherId };
   });
 

@@ -9,7 +9,6 @@ export const archiveExtractionJob = defineJob(JOB_NAMES.ARCHIVE_EXTRACTION)
   .input(
     z.object({
       archiveId: z.string(),
-      globalTraceId: z.string().optional(),
     })
   )
   .concurrency(2)

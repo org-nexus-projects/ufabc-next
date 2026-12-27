@@ -55,12 +55,12 @@ const emailJob = defineJob<'send_email', EmailData, EmailResult>('send_email')
   });
 
 // Scheduled job (runs daily at 2 AM UTC)
-const cleanupJob = defineJob<'cleanup', { app: FastifyInstance }, void>(
+const cleanupJob = defineJob<'cleanup', Record<string, never>, void>(
   'cleanup'
 )
   .every('0 2 * * *', 'UTC')
-  .handler(async ({ app }) => {
-    app.log.info('Running cleanup');
+  .handler(async ({ logger }) => {
+    logger.info('Running cleanup');
     // Cleanup logic here
   });
 
@@ -138,7 +138,7 @@ const advancedJob = defineJob<'advanced', MyData, MyResult>('advanced')
       count: 1000,
     },
   })
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     // Handler logic
   });
 ```
@@ -156,7 +156,7 @@ const rateLimitedJob = defineJob<'rate_limited', MyData, MyResult>(
       duration: 60000, // 100 jobs per minute
     },
   })
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     // Handler logic
   });
 ```
@@ -167,14 +167,14 @@ const rateLimitedJob = defineJob<'rate_limited', MyData, MyResult>(
 // Run every 5 minutes
 const frequentJob = defineJob<'frequent', MyData, MyResult>('frequent')
   .every('5 minutes')
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     // Handler logic
   });
 
 // Run every day at midnight (local time)
 const dailyJob = defineJob<'daily', MyData, MyResult>('daily')
   .every('0 0 * * *', 'America/Sao_Paulo')
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     // Handler logic
   });
 ```
@@ -191,7 +191,6 @@ The handler receives a context object with:
   - Other BullMQ job properties
 - `globalTraceId`: The trace id of the payload, or a new one when it has none
 - `logger`: A logger already bound to `globalTraceId`, `jobId` and `jobName`
-- `app` and `manager`: Kept for existing handlers. Do not use them in new code
 
 ```typescript
 const jobWithContext = defineJob<'context_example', MyData, MyResult>(
@@ -233,7 +232,7 @@ Jobs automatically retry on failure based on your configuration:
 ```typescript
 const retryJob = defineJob<'retry_example', MyData, MyResult>('retry_example')
   .retry(3, 1000, { type: 'exponential', delay: 1000 })
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     // If this throws an error, it will retry up to 3 times
     // with exponential backoff
     if (Math.random() > 0.5) {
@@ -280,15 +279,15 @@ const emailJob = defineJob<'send_email', EmailData, EmailResult>('send_email')
   .retry(3, 1000, { type: 'exponential', delay: 1000 })
   .concurrency(10)
   .removeOnComplete(30 * 24 * 60 * 60, 1000)
-  .handler(async ({ job, app }) => {
-    app.log.info({ data: job.data }, 'Sending email');
+  .handler(async ({ job, logger }) => {
+    logger.info({ data: job.data }, 'Sending email');
     return { messageId: '123', sent: true };
   });
 
 const cleanupJob = defineJob<'cleanup', Record<string, never>, void>('cleanup')
   .every('0 2 * * *', 'UTC')
-  .handler(async ({ app }) => {
-    app.log.info('Running cleanup');
+  .handler(async ({ logger }) => {
+    logger.info('Running cleanup');
   });
 
 // 2. Setup function
