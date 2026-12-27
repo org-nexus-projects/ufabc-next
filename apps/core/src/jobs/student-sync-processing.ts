@@ -1,11 +1,15 @@
+import { db } from '@next/db/models';
 import { defineJob } from '@next/queues/client';
 import { currentQuad, findQuarter } from '@next/utils';
+import type { FastifyBaseLogger } from 'fastify';
 import { z } from 'zod';
 
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
 import { GraduationHistoryModel } from '@/models/GraduationHistory.js';
 import { HistoryModel } from '@/models/History.js';
 import { StudentModel, type StudentCourse } from '@/models/Student.js';
+import { AppContext } from '@/utils/context.js';
 
 import {
   StudentFailedEventSchema,
@@ -29,9 +33,9 @@ export const studentSyncProcessingJob = defineJob(
       data: z.union([studentSyncedDataSchema, studentFailedDataSchema]),
     })
   )
-  .handler(async ({ job, app }) => {
+  .handler(async ({ globalTraceId, job, logger }) => {
+    const context = new AppContext(globalTraceId);
     const { deliveryId, event, data } = job.data;
-    const db = app.db;
 
     const idempotencyKey = `${data.ra}-${deliveryId}`;
     let processingJob = await db.HistoryProcessingJob.findOne({
@@ -46,7 +50,7 @@ export const studentSyncProcessingJob = defineJob(
         source: 'webhook',
       });
 
-      app.log.info(
+      logger.info(
         { deliveryId, jobId: processingJob._id.toString() },
         'Created history processing job'
       );
@@ -54,7 +58,8 @@ export const studentSyncProcessingJob = defineJob(
 
     if (event === 'student.synced') {
       return handleStudentSynced(
-        app,
+        context,
+        logger,
         processingJob,
         deliveryId,
         data as z.infer<typeof StudentSyncedEventSchema>['data']
@@ -63,7 +68,7 @@ export const studentSyncProcessingJob = defineJob(
 
     if (event === 'student.failed') {
       return handleStudentFailed(
-        app,
+        logger,
         processingJob,
         deliveryId,
         data as z.infer<typeof StudentFailedEventSchema>['data']
@@ -78,14 +83,13 @@ export const studentSyncProcessingJob = defineJob(
   });
 
 async function handleStudentSynced(
-  app: any,
+  context: AppContext,
+  logger: FastifyBaseLogger,
   processingJob: any,
   deliveryId: string,
   data: z.infer<typeof StudentSyncedEventSchema>['data']
 ) {
-  const db = app.db;
-
-  app.log.info(
+  logger.info(
     {
       deliveryId,
       ra: data.ra,
@@ -116,7 +120,7 @@ async function handleStudentSynced(
     studentSync?.timeline?.[0]?.metadata?.login || data.login || null;
 
   if (!login) {
-    app.log.warn(
+    logger.warn(
       { deliveryId, ra: data.ra },
       'No login found in StudentSync timeline, skipping student record upsert'
     );
@@ -151,14 +155,15 @@ async function handleStudentSynced(
     });
   }
 
-  await app.manager.dispatch(JOB_NAMES.PROCESS_COMPONENTS_ENROLLMENTS, {
+  const queueConnector = new QueueConnector(context);
+  await queueConnector.dispatch(JOB_NAMES.PROCESS_COMPONENTS_ENROLLMENTS, {
     ra: Number(data.ra),
     historyJobId: processingJob._id.toString(),
     component: data.components,
     coefficients: data.coefficients,
   });
 
-  app.log.info(
+  logger.info(
     {
       deliveryId,
       ra: data.ra,
@@ -177,14 +182,12 @@ async function handleStudentSynced(
 }
 
 async function handleStudentFailed(
-  app: any,
+  logger: FastifyBaseLogger,
   processingJob: any,
   deliveryId: string,
   data: z.infer<typeof StudentFailedEventSchema>['data']
 ) {
-  const db = app.db;
-
-  app.log.error(
+  logger.error(
     {
       deliveryId,
       ra: data.ra,

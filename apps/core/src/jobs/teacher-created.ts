@@ -89,7 +89,7 @@ export const teacherCreatedJob = defineJob(JOB_NAMES.TEACHER_CREATED)
       timestamp: z.string().describe('Event timestamp'),
     })
   )
-  .handler(async ({ job, app }) => {
+  .handler(async ({ job, logger }) => {
     const { data } = job.data;
     const { teacherKey, name, siape } = data;
 
@@ -97,7 +97,7 @@ export const teacherCreatedJob = defineJob(JOB_NAMES.TEACHER_CREATED)
       externalKey: teacherKey,
     });
     if (teacherByExternalKey) {
-      app.log.info({ teacherKey }, 'Updating teacher by externalKey');
+      logger.info({ teacherKey }, 'Updating teacher by externalKey');
       await teacherByExternalKey.updateOne({
         $addToSet: {
           alias: { $each: getAliasValues(name) },
@@ -110,7 +110,7 @@ export const teacherCreatedJob = defineJob(JOB_NAMES.TEACHER_CREATED)
     if (siape != null) {
       const teacherBySiape = await TeacherModel.findOne({ siape });
       if (teacherBySiape) {
-        app.log.info({ teacherKey }, 'Linking teacher by siape');
+        logger.info({ teacherKey }, 'Linking teacher by siape');
         await linkTeacher(teacherBySiape, { name, siape, teacherKey });
         return { teacher: teacherBySiape };
       }
@@ -130,12 +130,12 @@ export const teacherCreatedJob = defineJob(JOB_NAMES.TEACHER_CREATED)
         throwLinkConflict('siape', teacherKey);
       }
 
-      app.log.info({ teacherKey }, 'Linking teacher by normalized name');
+      logger.info({ teacherKey }, 'Linking teacher by normalized name');
       await linkTeacher(matchedTeacher, { name, siape, teacherKey });
       return { teacher: matchedTeacher };
     }
 
-    app.log.info({ teacherKey }, 'Creating new teacher');
+    logger.info({ teacherKey }, 'Creating new teacher');
     const newTeacher = await TeacherModel.create({
       externalKey: teacherKey,
       name,

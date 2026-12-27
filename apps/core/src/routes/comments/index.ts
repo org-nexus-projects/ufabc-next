@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { Types } from 'mongoose';
 
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
 import {
   createCommentSchema,
@@ -65,7 +66,8 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     // @ts-ignore teacher is the dynamic enrollment[type] field
     const teacherId = createdComment.teacher?.toString();
     if (teacherId) {
-      await app.manager.dispatch(JOB_NAMES.TEACHER_COMMENT_CREATED, {
+      const queueConnector = new QueueConnector(request.context);
+      await queueConnector.dispatch(JOB_NAMES.TEACHER_COMMENT_CREATED, {
         teacherId,
       });
     }

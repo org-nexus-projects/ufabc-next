@@ -1,14 +1,16 @@
 import { defineJob } from '@next/queues/client';
 import { currentQuad } from '@next/utils';
 
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { JOB_NAMES } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import { AppContext } from '@/utils/context.js';
 
 export const enrolledStudentsJob = defineJob(JOB_NAMES.ENROLLED_STUDENTS)
-  .handler(async ({ app, globalTraceId, manager }) => {
+  .handler(async ({ globalTraceId, logger }) => {
     const context = new AppContext(globalTraceId);
+    const queueConnector = new QueueConnector(context);
     const tenant = currentQuad();
     const connector = new UfabcParserConnector(context);
     const enrollments = await connector.getEnrolled();
@@ -20,11 +22,11 @@ export const enrolledStudentsJob = defineJob(JOB_NAMES.ENROLLED_STUDENTS)
       })
     );
 
-    app.log.info(
+    logger.info(
       { tenant, count: enrollmentTasks.length },
       'dispatching enrolled students'
     );
-    await manager.dispatchFlow({
+    await queueConnector.dispatchFlow({
       name: 'enrolled-students',
       queueName: JOB_NAMES.ENROLLED_STUDENTS,
       children: enrollmentTasks.map((enrollment) => ({
@@ -51,7 +53,7 @@ export const enrolledStudentsJob = defineJob(JOB_NAMES.ENROLLED_STUDENTS)
 
 export const processEnrollmentJob = defineJob(
   JOB_NAMES.PROCESS_ENROLLED_STUDENTS
-).handler(async ({ job, app }) => {
+).handler(async ({ job, logger }) => {
   const { tenant, componentId, students } = job.data;
   const component = await ComponentModel.findOneAndUpdate(
     {
@@ -66,7 +68,7 @@ export const processEnrollmentJob = defineJob(
   );
 
   if (!component) {
-    app.log.warn({ componentId, tenant }, 'component not found');
+    logger.warn({ componentId, tenant }, 'component not found');
     return;
   }
 
