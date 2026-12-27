@@ -1,15 +1,24 @@
-import { sanitizeHeaders } from '@next/logger/sanitize';
+import { Readable } from 'node:stream';
+
+import { redactHeaders, redactUrl } from '@next/logger/redaction';
 import { ofetch } from 'ofetch';
 import type { FetchOptions, ResponseType } from 'ofetch';
 import type { Logger } from 'pino';
 
 import {
+  DOWNLOAD_TIMEOUT_MS,
   MAX_LOG_SIZE,
   TRACING_DIRECTION,
   TRACING_MESSAGES,
 } from '@/constants.js';
+import { ArchiveDownloadFailed } from '@/errors/custom-errors.js';
 import type { AppContext } from '@/utils/context.js';
 import { logger } from '@/utils/logger.js';
+
+export type FileDownload = {
+  contentLength?: number;
+  stream: Readable;
+};
 
 type RequesterOptions = {
   context: AppContext;
@@ -38,9 +47,9 @@ export abstract class BaseRequester {
             baseURL,
             body: this.redactRequestBody ? '[redacted]' : options.body,
             direction: TRACING_DIRECTION.OUTGOING,
-            headers: sanitizeHeaders(options.headers),
+            headers: redactHeaders(options.headers),
             method: options.method ?? 'GET',
-            path: String(request),
+            path: redactUrl(String(request)),
             responseType: options.responseType,
           },
           TRACING_MESSAGES.OUTGOING_REQUEST
@@ -56,11 +65,11 @@ export abstract class BaseRequester {
         const logData = {
           body: this.summarizeBody(response._data),
           direction: TRACING_DIRECTION.INCOMING,
-          headers: sanitizeHeaders(response.headers),
+          headers: redactHeaders(response.headers),
           method: options.method ?? 'GET',
           responseType: options.responseType ?? 'json',
           status: response.status,
-          url: response.url,
+          url: redactUrl(response.url),
         };
 
         if (response.status >= 500) {
@@ -93,6 +102,49 @@ export abstract class BaseRequester {
     options?: FetchOptions<R>
   ) {
     return await this.requester.raw<unknown, R>(url, options);
+  }
+
+  protected async download(
+    url: string,
+    options: { headers?: Headers } = {}
+  ): Promise<FileDownload> {
+    const response = await this.requestRaw(url, {
+      headers: options.headers,
+      redirect: 'error',
+      responseType: 'stream',
+      timeout: DOWNLOAD_TIMEOUT_MS,
+    }).catch(() => {
+      throw new ArchiveDownloadFailed();
+    });
+
+    if (!response._data) {
+      throw new ArchiveDownloadFailed();
+    }
+
+    return {
+      contentLength: this.readContentLength(response.headers),
+      stream: Readable.fromWeb(response._data),
+    };
+  }
+
+  private readContentLength(headers: Headers): number | undefined {
+    const contentEncoding = headers.get('content-encoding');
+    const isIdentityEncoding =
+      contentEncoding === null ||
+      contentEncoding === '' ||
+      contentEncoding.toLowerCase() === 'identity';
+
+    if (!isIdentityEncoding) {
+      return undefined;
+    }
+
+    const contentLength = Number(headers.get('content-length'));
+
+    if (!Number.isFinite(contentLength) || contentLength <= 0) {
+      return undefined;
+    }
+
+    return contentLength;
   }
 
   private summarizeBody(data: unknown) {

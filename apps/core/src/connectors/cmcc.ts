@@ -1,13 +1,6 @@
-import { Readable } from 'node:stream';
-
 import { load } from 'cheerio';
 
 import { Config } from '@/config.js';
-import { MAX_CMCC_PLAN_BYTES } from '@/constants.js';
-import {
-  ArchiveDownloadFailed,
-  ArchiveFileTooLarge,
-} from '@/errors/custom-errors.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
@@ -55,28 +48,6 @@ export class CmccConnector extends BaseRequester {
   }
 
   async downloadPlan(url: string) {
-    const response = await this.requestRaw(url, {
-      redirect: 'error',
-      responseType: 'stream',
-    });
-
-    if (!response._data) {
-      throw new ArchiveDownloadFailed();
-    }
-
-    const chunks: Uint8Array[] = [];
-    let totalBytes = 0;
-
-    for await (const chunk of Readable.fromWeb(response._data)) {
-      totalBytes += chunk.byteLength;
-
-      if (totalBytes > MAX_CMCC_PLAN_BYTES) {
-        throw new ArchiveFileTooLarge(MAX_CMCC_PLAN_BYTES);
-      }
-
-      chunks.push(chunk);
-    }
-
-    return Buffer.concat(chunks);
+    return await this.download(url);
   }
 }

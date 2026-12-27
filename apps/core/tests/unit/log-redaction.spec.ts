@@ -1,33 +1,48 @@
 import { randomUUID } from 'node:crypto';
 
-import { redactSecrets } from '@next/logger/sanitize';
+import {
+  redactError,
+  redactHeaders,
+  redactQuery,
+  redactUrl,
+} from '@next/logger/redaction';
 import { describe, expect, it } from 'vitest';
 
-describe('redactSecrets', () => {
+describe('log redaction', () => {
   const secret = randomUUID();
-  const jwt = `eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MX0.${secret}`;
 
-  it.each([
-    ['redirect with a session', { location: `https://app.test/login?token=${jwt}` }],
-    ['login callback', { url: `/login/google/callback?state=abc&code=${secret}` }],
-    ['session key', { url: `https://moodle.test/service.php?sesskey=${secret}&info=1` }],
-    ['nested header', { config: { headers: { Authorization: `Bearer ${secret}` } } }],
-    ['serialized query', { queryParams: JSON.stringify({ token: secret }) }],
-    ['error message', { error: { message: `[GET] "https://app.test?token=${secret}": 500` } }],
-  ])('removes the secret from a %s', (_name, entry) => {
-    const redacted = redactSecrets(JSON.stringify(entry));
-
-    expect(redacted).not.toContain(secret);
-    expect(() => JSON.parse(redacted)).not.toThrow();
-  });
-
-  it('keeps ordinary fields', () => {
-    const line = JSON.stringify({
-      code: 'UF404',
-      status: 200,
-      url: '/v2/components?season=2026:3',
+  it('hides sensitive headers and keeps the others', () => {
+    const headers = redactHeaders({
+      'X-Internal-Token': secret,
+      cookie: `session=${secret}`,
+      location: `https://app.test/login?token=${secret}`,
+      'user-agent': 'test',
     });
 
-    expect(redactSecrets(line)).toBe(line);
+    expect(headers).toEqual({
+      'X-Internal-Token': '***',
+      cookie: '***',
+      location: 'https://app.test/login?token=***',
+      'user-agent': 'test',
+    });
+  });
+
+  it('hides sensitive url params and keeps the others', () => {
+    expect(
+      redactUrl(`/login/google/callback?state=abc&code=${secret}`)
+    ).toBe('/login/google/callback?state=abc&code=***');
+    expect(redactQuery({ season: '2026:3', token: secret })).toBe(
+      '{"season":"2026:3","token":"***"}'
+    );
+    expect(redactQuery({})).toBeUndefined();
+  });
+
+  it('hides urls inside error messages', () => {
+    const error = redactError(new Error(`[GET] "/file?sesskey=${secret}": 500`));
+
+    expect(error.message).toBe('[GET] "/file?sesskey=***": 500');
+    expect(error.stack).not.toContain(secret);
+    expect(redactError('plain text')).toBe('plain text');
+    expect(redactError(null)).toBeNull();
   });
 });
