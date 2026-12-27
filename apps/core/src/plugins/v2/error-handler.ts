@@ -6,8 +6,13 @@ import type {
   FastifyRequest,
 } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
+import { FetchError } from 'ofetch';
 
 import { NextError } from '@/errors/base-error.js';
+import {
+  ExternalServiceFailed,
+  UnexpectedError,
+} from '@/errors/custom-errors.js';
 
 export default fp(
   (app: FastifyInstance) => {
@@ -56,36 +61,42 @@ export default fp(
           return;
         }
 
-        if (error instanceof Error) {
-          const statusCode =
-            'statusCode' in error &&
-            typeof error.statusCode === 'number' &&
-            error.statusCode >= 400 &&
-            error.statusCode < 600
-              ? error.statusCode
-              : 500;
+        const hasHttpStatus =
+          typeof error.statusCode === 'number' &&
+          error.statusCode >= 400 &&
+          error.statusCode < 600;
 
-          if (statusCode >= 500) {
-            request.log.error(
-              { error, request: requestContext },
-              error.message
-            );
-          } else {
-            request.log.warn({ error, request: requestContext }, error.message);
-          }
+        if (error instanceof FetchError || !hasHttpStatus) {
+          request.log.error({ error, request: requestContext }, error.message);
 
-          reply.status(statusCode);
+          const publicError =
+            error instanceof FetchError
+              ? new ExternalServiceFailed()
+              : new UnexpectedError();
+          const httpBody = publicError.toHttp();
+          reply.status(httpBody.statusCode);
           reply.send({
-            error: error.name,
-            message: error.message,
-            statusCode,
+            ...httpBody,
+            error: httpBody.title,
+            message: httpBody.description,
           });
           return;
         }
 
-        if (!error) {
-          return;
+        const { statusCode = 500 } = error;
+
+        if (statusCode >= 500) {
+          request.log.error({ error, request: requestContext }, error.message);
+        } else {
+          request.log.warn({ error, request: requestContext }, error.message);
         }
+
+        reply.status(statusCode);
+        reply.send({
+          error: error.name,
+          message: error.message,
+          statusCode,
+        });
       }
     );
   },
