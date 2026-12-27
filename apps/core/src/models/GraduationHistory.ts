@@ -25,6 +25,8 @@ type GraduationHistory = {
   disciplinas: InferSchemaType<typeof GraduationHistoryDisciplinasSchema>[];
   curso: string;
   grade: string;
+  shift?: string;
+  entryPeriod?: string;
   graduation: Types.ObjectId;
   coefficients: Record<number, CoefficientsMap>;
 };
@@ -73,6 +75,8 @@ const graduationHistorySchema = new Schema<
 
     curso: { type: String, required: true },
     grade: { type: String, required: true },
+    shift: { type: String, required: false },
+    entryPeriod: { type: String, required: false },
     graduation: {
       type: Schema.Types.ObjectId,
       ref: 'graduation',
