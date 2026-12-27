@@ -4,14 +4,6 @@ FROM node:${NODE_VERSION}-alpine AS runtime
 
 ENV NODE_OPTIONS="--enable-source-maps --max-old-space-size=2048"
 
-#Env git secret private key
-ARG GIT_SECRET_PRIVATE_KEY
-ENV GIT_SECRET_PRIVATE_KEY=$GIT_SECRET_PRIVATE_KEY
-
-#Env git secret password
-ARG GIT_SECRET_PASSWORD
-ENV GIT_SECRET_PASSWORD=$GIT_SECRET_PASSWORD
-
 # Necessary for turborepo
 RUN apk update && apk add --no-cache libc6-compat
 WORKDIR /workspace
@@ -98,11 +90,12 @@ COPY --chown=core:backend --from=deployer /workspace/.env.secret .
 COPY --chown=core:backend --from=deployer /workspace/.gitsecret  ./.gitsecret
 
 # Decrypt the global .env file
-RUN echo "$GIT_SECRET_PRIVATE_KEY" >> ./private-container-file-key
 # In a single layer: gpg's key daemon can leave a lock behind that blocks the next one
-RUN gpg --batch --yes --pinentry-mode loopback --import ./private-container-file-key \
-  && git secret reveal -p ${GIT_SECRET_PASSWORD} \
-  && rm -rf ./private-container-file-key /root/.gnupg
+RUN --mount=type=secret,id=git_secret_private_key \
+  --mount=type=secret,id=git_secret_password \
+  gpg --batch --yes --pinentry-mode loopback --import /run/secrets/git_secret_private_key \
+  && git secret reveal -p "$(cat /run/secrets/git_secret_password)" \
+  && rm -rf /root/.gnupg
 
 EXPOSE 5000
 
