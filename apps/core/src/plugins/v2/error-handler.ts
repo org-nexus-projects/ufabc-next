@@ -1,4 +1,3 @@
-import { redactQuery, redactUrl } from '@next/logger/redaction';
 import type {
   FastifyError,
   FastifyInstance,
@@ -23,8 +22,8 @@ export default fp(
         const requestContext = {
           method: request.method,
           params: request.params,
-          query: redactQuery(request.query),
-          url: redactUrl(request.url),
+          query: request.query,
+          url: request.url,
         };
 
         if (error.validation) {

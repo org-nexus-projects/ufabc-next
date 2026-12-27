@@ -34,10 +34,36 @@ const SENSITIVE_PARAM_PATTERN = new RegExp(
 
 export const REDACTED_VALUE = '***';
 
-export const REDACTED_PATHS = SENSITIVE_HEADER_NAMES.flatMap((headerName) => [
+const HEADER_PATHS = SENSITIVE_HEADER_NAMES.flatMap((headerName) => [
   `headers["${headerName}"]`,
   `*.headers["${headerName}"]`,
 ]);
+
+const QUERY_FIELDS = new Set(['query', 'queryParams']);
+
+const TEXT_FIELDS = new Set([
+  'location',
+  'message',
+  'msg',
+  'path',
+  'stack',
+  'url',
+]);
+
+const TEXT_PATHS = [
+  'message',
+  'path',
+  'url',
+  '*.url',
+  'headers.location',
+  '*.headers.location',
+  'err.message',
+  'err.stack',
+  'error.message',
+  'error.stack',
+];
+
+const QUERY_PATHS = ['queryParams', 'request.query'];
 
 type HeadersInput = Headers | Record<string, unknown>;
 
@@ -75,7 +101,7 @@ export function redactHeaders(headers: HeadersInput = {}) {
   return redacted;
 }
 
-export function redactQuery(query: unknown): string | undefined {
+function redactQuery(query: unknown): string | undefined {
   if (!query || typeof query !== 'object' || Object.keys(query).length === 0) {
     return undefined;
   }
@@ -116,3 +142,22 @@ function isSerializedError(error: unknown): error is SerializedError {
     typeof error.message === 'string'
   );
 }
+
+function censorValue(value: unknown, path: string[]): unknown {
+  const field = path.at(-1) ?? '';
+
+  if (QUERY_FIELDS.has(field)) {
+    return redactQuery(value);
+  }
+
+  if (TEXT_FIELDS.has(field)) {
+    return typeof value === 'string' ? redactUrl(value) : value;
+  }
+
+  return REDACTED_VALUE;
+}
+
+export const REDACT_OPTIONS = {
+  paths: [...HEADER_PATHS, ...TEXT_PATHS, ...QUERY_PATHS],
+  censor: censorValue,
+};
