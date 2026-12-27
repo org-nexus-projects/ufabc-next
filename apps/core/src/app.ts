@@ -120,9 +120,6 @@ export async function buildApp(
     await manager.board({ authenticate: authenticateBoard });
   }
 
-  app.worker.setup();
-  await app.job.setup();
-
   app.get('/health', (request, reply) =>
     reply.status(200).send({ message: 'OK' })
   );
