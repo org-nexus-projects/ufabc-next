@@ -19,6 +19,7 @@ const configSchema = z.object({
     .transform((emails) => emails.split(',')),
   CMCC_URL: z.string(),
   CRONOS_URL: z.string().default('http://localhost:5173'),
+  ASSISTANT_INTERNAL_TOKEN: z.string().min(1),
   EXTRACTOR_INTERNAL_TOKEN: z.string().min(1),
   EXTRACTOR_URL: z.string(),
   HOST: z.string().min(4).default('0.0.0.0'),
