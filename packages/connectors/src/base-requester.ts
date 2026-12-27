@@ -89,7 +89,9 @@ export class BaseRequester {
             url: redactUrl(fullUrl),
             baseURL,
             path: redactUrl(requestPath),
-            headers: redactHeaders(requestOptions.headers as unknown as Record<string, string>),
+            headers: redactHeaders(
+              requestOptions.headers as unknown as Record<string, string>
+            ),
             responseType: requestOptions.responseType,
             body: requestOptions.body,
           },
