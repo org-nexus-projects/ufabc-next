@@ -43,6 +43,12 @@ const componentSchema = new Schema(
       default: [],
       required: true,
     },
+    // quando o parser leu a lista de alunos_matriculados na UFABC
+    enrollments_captured_at: {
+      type: Date,
+      required: false,
+      default: null,
+    },
     // como estava o estado da matrícula antes do chute
     before_kick: {
       type: [Number],

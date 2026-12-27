@@ -121,6 +121,23 @@ export const ComponentSateSchema = z.object({
   }),
 });
 
+export const ComponentEnrollmentsUpdatedEventSchema = z.object({
+  event: z.literal('component.enrollments_updated'),
+  timestamp: z.string().datetime(),
+  deliveryId: z.string().uuid(),
+  data: z.object({
+    componentKey: z.string().uuid(),
+    season: z.string().describe('Season (e.g., 2024:2)'),
+    studentIds: z
+      .array(z.number().int())
+      .describe('Every student enrolled in the component at capturedAt'),
+    capturedAt: z
+      .string()
+      .datetime()
+      .describe('When the parser read the enrollments from UFABC'),
+  }),
+});
+
 export const TeacherCreatedEventSchema = z.object({
   event: z.literal('teacher.created'),
   timestamp: z.string().datetime(),
@@ -151,6 +168,7 @@ export const UfabcParserWebhookSchema = z.union([
   StudentSyncedEventSchema,
   StudentFailedEventSchema,
   ComponentSateSchema,
+  ComponentEnrollmentsUpdatedEventSchema,
   TeacherCreatedEventSchema,
   ClassSettledEventSchema,
 ]);
@@ -158,6 +176,9 @@ export const UfabcParserWebhookSchema = z.union([
 export type StudentSyncedEvent = z.infer<typeof StudentSyncedEventSchema>;
 export type StudentFailedEvent = z.infer<typeof StudentFailedEventSchema>;
 export type ComponentStateEvent = z.infer<typeof ComponentSateSchema>;
+export type ComponentEnrollments = z.infer<
+  typeof ComponentEnrollmentsUpdatedEventSchema
+>['data'];
 export type TeacherCreatedEvent = z.infer<typeof TeacherCreatedEventSchema>;
 
 export type UfabcParserWebhook = z.infer<typeof UfabcParserWebhookSchema>;

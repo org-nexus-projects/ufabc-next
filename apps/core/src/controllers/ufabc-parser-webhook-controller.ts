@@ -1,8 +1,8 @@
 import { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import { QueueConnector } from '@/connectors/queue-connector.js';
-import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
+import { PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
+import { WebhookService } from '@/services/webhook-service.js';
 
 import { createUfabcParserWebhookAuthHook } from '../hooks/ufabc-parser-webhook-auth.js';
 import { UfabcParserWebhookSchema } from '../schemas/v2/webhook/ufabc-parser.js';
@@ -67,32 +67,21 @@ export const UfabcParserIncomingWebhookController: FastifyPluginAsyncZod =
           });
         }
 
+        const webhookService = new WebhookService(request.context);
+        const result = await webhookService.acceptDelivery({
+          ...request.body,
+          deliveryId,
+          timestamp,
+        });
+
+        // only after queueing: a delivery that failed must be accepted again
         await request.redisService.setJSON(
           `webhook:${deliveryId}`,
           'processed',
           '24h'
         );
 
-        const queueConnector = new QueueConnector(request.context);
-        await queueConnector.dispatch(
-          JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING,
-          {
-            deliveryId,
-            event: eventType,
-            timestamp,
-            data: request.body.data,
-          }
-        );
-
-        request.log.info(
-          { deliveryId, jobName: JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING },
-          'Webhook accepted and queued for processing'
-        );
-
-        return reply.send({
-          received: true,
-          deliveryId,
-        });
+        return reply.send(result);
       },
     });
   };

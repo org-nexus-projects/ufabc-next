@@ -4,10 +4,6 @@ import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
 
-type ComponentId = number;
-type StudentIds = number;
-export type UFProcessorEnrolled = Record<ComponentId, StudentIds[]>;
-
 type StudentRA = string;
 type StudentComponent = {
   code: string;
@@ -83,18 +79,6 @@ export class UfabcParserConnector extends BaseRequester {
       }
     );
     return enrollments;
-  }
-
-  async getEnrolled(componentId?: number) {
-    const response = await this.request<UFProcessorEnrolled>(
-      '/v2/components/enrolled',
-      {
-        query: {
-          componentId,
-        },
-      }
-    );
-    return response;
   }
 
   async getComponentByKey(componentKey: string) {

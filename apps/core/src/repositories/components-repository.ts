@@ -104,4 +104,38 @@ export class ComponentsRepository extends BaseRepository {
       .populate<{ teoria: { name: string } | null }>('teoria', 'name')
       .lean();
   }
+
+  async updateEnrolledStudents({
+    capturedAt,
+    componentId,
+    studentIds,
+  }: {
+    capturedAt: Date;
+    componentId: Types.ObjectId;
+    studentIds: number[];
+  }) {
+    this.logger.debug(
+      { capturedAt, componentId, count: studentIds.length },
+      'Updating enrolled students'
+    );
+
+    // a delivery older than the saved list matches nothing
+    const result = await ComponentModel.updateOne(
+      {
+        _id: componentId,
+        $or: [
+          { enrollments_captured_at: null },
+          { enrollments_captured_at: { $lt: capturedAt } },
+        ],
+      },
+      {
+        $set: {
+          alunos_matriculados: studentIds,
+          enrollments_captured_at: capturedAt,
+        },
+      }
+    );
+
+    return result.matchedCount > 0;
+  }
 }
