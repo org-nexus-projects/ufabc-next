@@ -82,7 +82,7 @@ async function waitForEnrolledStudents(
 }
 
 async function waitForDelayedJob(componentKey: string) {
-  return await vi.waitFor(
+  return await vi.waitUntil(
     async () => {
       const queue = jobManager
         .get()
@@ -95,7 +95,7 @@ async function waitForDelayedJob(componentKey: string) {
         }
       }
 
-      throw new Error('Job has not failed yet');
+      return null;
     },
     { interval: 100, timeout: 15_000 }
   );
@@ -137,6 +137,6 @@ describe('component.enrollments_updated webhook', () => {
     await deliverEnrollments({ componentKey, studentIds: [1001] });
     const job = await waitForDelayedJob(componentKey);
 
-    expect(job.failedReason).toContain('not found');
+    expect(job.failedReason).toBe('Component Not Found');
   });
 });

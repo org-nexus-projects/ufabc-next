@@ -1,6 +1,7 @@
 import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
 import {
+  ComponentNotFound,
   EmailVerificationFailed,
   UserWithoutRA,
 } from '@/errors/custom-errors.js';
@@ -75,7 +76,7 @@ export class ComponentsService extends BaseService {
     );
 
     if (!updated) {
-      throw new Error(`Component ${componentKey} not found in ${season}`);
+      throw new ComponentNotFound(componentKey);
     }
   }
 }
