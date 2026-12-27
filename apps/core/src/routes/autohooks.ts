@@ -10,15 +10,11 @@ const PUBLIC_ROUTES = [
   '/public/stats/components',
   '/help/form',
   '/users/validate/',
-  '/v2/accounts/recover',
+  '/v2/users/recover',
   '/v2/auth/whatsapp-token',
 ];
 
-const EXTENSION_ROUTES = [
-  '/histories',
-  '/entities/students',
-  '/components',
-];
+const EXTENSION_ROUTES = ['/histories', '/entities/students', '/components'];
 
 const isPublicRoute = (url: string): boolean => {
   return PUBLIC_ROUTES.some((route) => url.startsWith(route));

@@ -56,7 +56,7 @@ async function signUp(userId: string, ra: number) {
     headers: { authorization: `Bearer ${token}` },
     method: 'POST',
     payload: { ra: String(ra) },
-    url: '/v2/accounts/sign-up',
+    url: '/v2/users/sign-up',
   });
 }
 
@@ -162,7 +162,7 @@ describe('Accounts', () => {
     const response = await app.inject({
       method: 'POST',
       payload: { ra: String(createRa()) },
-      url: '/v2/accounts/recover',
+      url: '/v2/users/recover',
     });
 
     expect(response.statusCode).toBe(202);

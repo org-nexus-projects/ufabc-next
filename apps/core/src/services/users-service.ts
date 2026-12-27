@@ -6,8 +6,8 @@ import {
   UFABC_EMAIL_DOMAINS,
 } from '@/constants.js';
 import {
-  AccountAlreadyConfirmed,
-  AccountNotFound,
+  UserAlreadyConfirmed,
+  UserNotFound,
   StudentAlreadyRegistered,
   StudentHasUfabcContract,
   StudentNotFound,
@@ -17,7 +17,7 @@ import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
 
-export class AccountsService extends BaseService {
+export class UsersService extends BaseService {
   private readonly parserConnector: UfabcParserConnector;
   private readonly queueConnector: QueueConnector;
   private readonly usersRepository: UsersRepository;
@@ -33,11 +33,11 @@ export class AccountsService extends BaseService {
     const user = await this.usersRepository.findById(userId);
 
     if (user === null) {
-      throw new AccountNotFound();
+      throw new UserNotFound();
     }
 
     if (user.confirmed && user.ra) {
-      throw new AccountAlreadyConfirmed();
+      throw new UserAlreadyConfirmed();
     }
 
     const email = await this.findInstitutionalEmail(ra);

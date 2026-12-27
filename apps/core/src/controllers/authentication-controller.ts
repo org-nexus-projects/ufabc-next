@@ -4,9 +4,9 @@ import { currentQuad } from '@next/utils';
 import { createDecipheriv, createHash } from 'node:crypto';
 import { z } from 'zod';
 
+import { SessionDomain } from '@/domain/session-domain.js';
 import { ComponentModel } from '@/models/Component.js';
 import { UserModel } from '@/models/User.js';
-import { buildSessionPayload } from '@/utils/session-payload.js';
 
 export const authenticationController: FastifyPluginAsyncZod = async (app) => {
   app.route({
@@ -26,7 +26,10 @@ export const authenticationController: FastifyPluginAsyncZod = async (app) => {
     handler: async (request, reply) => {
       const { component, token } = request.body;
 
-      request.log.debug({ component, path: request.url, globalTraceId: request.id }, 'Received WhatsApp auth token validation request');
+      request.log.debug(
+        { component, path: request.url, globalTraceId: request.id },
+        'Received WhatsApp auth token validation request'
+      );
 
       if (!token) {
         return reply.badRequest('Token is required');
@@ -75,7 +78,10 @@ export const authenticationController: FastifyPluginAsyncZod = async (app) => {
 
         decryptedPayload = payload.data;
       } catch (error) {
-        request.log.warn({ error, globalTraceId: request.id }, 'Failed to decrypt WhatsApp auth token');
+        request.log.warn(
+          { error, globalTraceId: request.id },
+          'Failed to decrypt WhatsApp auth token'
+        );
         return reply.unauthorized('Invalid or expired token');
       }
 
@@ -87,7 +93,10 @@ export const authenticationController: FastifyPluginAsyncZod = async (app) => {
       const ra = decryptedPayload.slice(0, separatorIndex);
       const email = decryptedPayload.slice(separatorIndex + 1);
 
-      request.log.debug({ ra, email, path: request.url, globalTraceId: request.id }, 'Decrypted WhatsApp auth token payload');
+      request.log.debug(
+        { ra, email, path: request.url, globalTraceId: request.id },
+        'Decrypted WhatsApp auth token payload'
+      );
 
       if (!ra || !email) {
         return reply.badRequest('Invalid token payload');
@@ -112,10 +121,15 @@ export const authenticationController: FastifyPluginAsyncZod = async (app) => {
         return reply.badRequest('Component not found');
       }
 
-      const jwtToken = app.jwt.sign(buildSessionPayload(user));
+      const jwtToken = new SessionDomain(app.jwt).createToken(user);
 
       request.log.info(
-        { userId: user._id, ra: user.ra, path: request.url, globalTraceId: request.id },
+        {
+          userId: user._id,
+          ra: user.ra,
+          path: request.url,
+          globalTraceId: request.id,
+        },
         'WhatsApp auth token validated successfully'
       );
 

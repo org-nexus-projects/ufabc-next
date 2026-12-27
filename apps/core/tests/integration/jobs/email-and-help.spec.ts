@@ -100,7 +100,7 @@ describe('Email and help jobs', () => {
     const response = await app.inject({
       method: 'POST',
       payload: { ra: '11201999999' },
-      url: '/v2/accounts/recover',
+      url: '/v2/users/recover',
     });
 
     expect(response.statusCode).toBe(202);

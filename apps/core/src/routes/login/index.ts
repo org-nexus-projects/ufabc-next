@@ -11,7 +11,7 @@ import {
 } from '@/schemas/login.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 import { readGoogleLinkToken } from '@/utils/google-link-token.js';
-import { buildSessionPayload } from '@/utils/session-payload.js';
+import { SessionDomain } from '@/domain/session-domain.js';
 
 type RequesterUrls = {
   next: string;
@@ -86,7 +86,7 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
           },
           'user logged successfully'
         );
-        const jwtToken = this.jwt.sign(buildSessionPayload(user));
+        const jwtToken = new SessionDomain(this.jwt).createToken(user);
 
         const requesterUrls: RequesterUrls = {
           next: app.config.WEB_URL,

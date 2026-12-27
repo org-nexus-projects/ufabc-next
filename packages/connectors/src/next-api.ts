@@ -42,7 +42,7 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async signUp(ra: string) {
-    return await this.request<SignUpResponse>('/v2/accounts/sign-up', {
+    return await this.request<SignUpResponse>('/v2/users/sign-up', {
       body: { ra },
       method: 'POST',
     });
@@ -60,7 +60,7 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async recovery(ra: string) {
-    return await this.request('/v2/accounts/recover', {
+    return await this.request('/v2/users/recover', {
       body: { ra },
       method: 'POST',
     });

@@ -16,7 +16,7 @@ import {
 } from '@/schemas/user.js';
 import { createGoogleLinkToken } from '@/utils/google-link-token.js';
 import { maskEmail } from '@/utils/mask-email.js';
-import { buildSessionPayload } from '@/utils/session-payload.js';
+import { SessionDomain } from '@/domain/session-domain.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
   const usersCache = app.cache<Auth>();
@@ -137,7 +137,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
       const confirmedUser = await user.save();
 
-      const jwtToken = app.jwt.sign(buildSessionPayload(confirmedUser));
+      const jwtToken = new SessionDomain(app.jwt).createToken(confirmedUser);
 
       return {
         token: jwtToken,

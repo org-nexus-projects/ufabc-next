@@ -17,7 +17,7 @@ export type GoogleLinkResponse = {
 
 export const Users = {
   signUp: async (ra: string) => {
-    const { data } = await api.post('/v2/accounts/sign-up', { ra });
+    const { data } = await api.post('/v2/users/sign-up', { ra });
     return data as SignUpResponse;
   },
   confirmSignup: async (token: string) => {
@@ -25,7 +25,7 @@ export const Users = {
     return data as UserConfirmResponse;
   },
   resendEmail: () => api.post('/users/resend'),
-  recovery: (ra: string) => api.post('/v2/accounts/recover', { ra }),
+  recovery: (ra: string) => api.post('/v2/users/recover', { ra }),
   createGoogleLink: async () => {
     const { data } = await api.post('/users/google-link');
     return data as GoogleLinkResponse;
