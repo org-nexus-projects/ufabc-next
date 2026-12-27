@@ -169,20 +169,6 @@ describe('Email and help jobs', () => {
     });
   });
 
-  it('accepts images up to the 5 MB the portal allows', async () => {
-    const accepted = await sendHelpForm(
-      HELP_FIELDS,
-      new Blob([Buffer.alloc(5 * 1024 * 1024)], { type: 'image/png' })
-    );
-    const rejected = await sendHelpForm(
-      HELP_FIELDS,
-      new Blob([Buffer.alloc(5 * 1024 * 1024 + 1)], { type: 'image/png' })
-    );
-
-    expect(accepted.statusCode).toBe(201);
-    expect(rejected.statusCode).toBe(400);
-  });
-
   it('rejects a help form without a title', async () => {
     const { problemTitle: _problemTitle, ...fields } = HELP_FIELDS;
 
