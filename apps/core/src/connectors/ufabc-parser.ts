@@ -1,13 +1,5 @@
-import { FetchError } from 'ofetch';
-import type { FetchOptions } from 'ofetch';
-import { z } from 'zod';
-
 import { Config } from '@/config.js';
 import { StudentNotFound } from '@/errors/custom-errors.js';
-import {
-  UFABC_PARSER_ERROR_CODES,
-  UfabcParserError,
-} from '@/errors/ufabc-parser.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
@@ -95,36 +87,9 @@ export type StudentOverview = {
   courses: StudentCourseEntry[];
 };
 
-const parserErrorBodySchema = z.object({
-  code: z.string(),
-  title: z.string().optional(),
-});
-
 export class UfabcParserConnector extends BaseRequester {
   constructor(context: AppContext) {
     super({ context, baseURL: Config.UFABC_PARSER_URL });
-  }
-
-  protected override async request<T = unknown>(
-    url: string,
-    options?: FetchOptions
-  ) {
-    try {
-      return await super.request<T>(url, options);
-    } catch (error) {
-      if (!(error instanceof FetchError)) {
-        throw error;
-      }
-
-      const body = parserErrorBodySchema.safeParse(error.data);
-
-      throw new UfabcParserError({
-        cause: error,
-        parserCode: body.data?.code ?? null,
-        parserStatus: error.status ?? null,
-        parserTitle: body.data?.title ?? null,
-      });
-    }
   }
 
   async getEnrollments(kind: string, season: string) {
@@ -200,11 +165,8 @@ export class UfabcParserConnector extends BaseRequester {
         { headers }
       );
       return response;
-    } catch (error) {
-      if (
-        error instanceof UfabcParserError &&
-        error.parserCode === UFABC_PARSER_ERROR_CODES.STUDENT_NOT_FOUND
-      ) {
+    } catch (error: any) {
+      if (error.data?.code === 'UFP0015') {
         throw new StudentNotFound();
       }
       throw error;
@@ -227,11 +189,8 @@ export class UfabcParserConnector extends BaseRequester {
         headers,
       });
       return response;
-    } catch (error) {
-      if (
-        error instanceof UfabcParserError &&
-        error.parserCode === UFABC_PARSER_ERROR_CODES.TEACHER_NOT_FOUND
-      ) {
+    } catch (error: any) {
+      if (error.data?.code === 'UFP0031') {
         return null;
       }
       throw error;

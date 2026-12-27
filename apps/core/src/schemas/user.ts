@@ -27,6 +27,22 @@ export const resendEmailSchema = {
   },
 } satisfies FastifySchema;
 
+export const createGoogleLinkSchema = {
+  tags,
+  response: {
+    200: z.object({
+      linkToken: z.string().meta({
+        description:
+          'Token temporário usado em /login/google para associar uma conta do Google',
+      }),
+    }),
+  },
+} satisfies FastifySchema;
+
+export const confirmationTokenSchema = z.object({
+  email: z.string().email(),
+});
+
 export const confirmUserSchema = {
   body: z.object({
     token: z.string(),
@@ -53,10 +69,6 @@ export const validateUserEmailSchema = {
         .describe(
           'Error message when the user does not exist or is an UFABC employee'
         ),
-      translatedDescription: z
-        .string()
-        .optional()
-        .describe('User-facing translation of the error message'),
     }),
     200: z.object({
       email: z.string().describe('Valid email address of the user'),

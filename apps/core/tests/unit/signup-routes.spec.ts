@@ -25,7 +25,7 @@ const STUDENT = {
 };
 
 const UNAVAILABLE_MESSAGE =
-  'Não foi possível consultar os dados acadêmicos. Tente novamente mais tarde.';
+  'Um serviço externo falhou. Tente novamente mais tarde.';
 
 let app: FastifyInstance;
 let parser: FakeParser;
@@ -77,9 +77,7 @@ describe.each(signupRoutes)('$name', ({ send }) => {
     const response = await send();
 
     expect(response.statusCode).toBe(400);
-    expect(response.json().translatedDescription).toBe(
-      'O RA digitado não existe.'
-    );
+    expect(response.json().message).toBe('O RA digitado não existe.');
   });
 
   it('answers 502 when the student lookup fails with another code', async () => {
@@ -91,8 +89,18 @@ describe.each(signupRoutes)('$name', ({ send }) => {
     const response = await send();
 
     expect(response.statusCode).toBe(502);
-    expect(response.json().translatedDescription).toBe(UNAVAILABLE_MESSAGE);
+    expect(response.json().message).toBe(UNAVAILABLE_MESSAGE);
     expect(response.body).not.toContain('UFP0032');
+    expect(response.body).not.toContain('/v2/students');
+    expect(response.body).not.toContain('127.0.0.1');
+  });
+
+  it('answers 502 without the parser URL when the parser is down', async () => {
+    const response = await send();
+
+    expect(response.statusCode).toBe(502);
+    expect(response.json().message).toBe(UNAVAILABLE_MESSAGE);
+    expect(response.body).not.toContain('127.0.0.1');
   });
 
   it('answers 502 when the teacher lookup fails with another 404', async () => {
@@ -114,7 +122,7 @@ describe('PUT /complete', () => {
     const response = await signupRoutes[0].send();
 
     expect(response.statusCode).toBe(403);
-    expect(response.json().translatedDescription).toBe(
+    expect(response.json().message).toBe(
       'O aluno não pode ter contrato com a UFABC.'
     );
     expect(updateUser).not.toHaveBeenCalled();

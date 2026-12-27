@@ -228,13 +228,25 @@ export class ProcessSingletonNotRegistered extends NextError {
   }
 }
 
+export class ExternalServiceFailed extends NextError {
+  constructor() {
+    super(
+      'External Service Failed',
+      'NEX0018',
+      502,
+      'Um serviço externo falhou. Tente novamente mais tarde.',
+      'Um serviço externo falhou. Tente novamente mais tarde.'
+    );
+  }
+}
+
 export class StudentNotFound extends NextError {
   constructor() {
     super(
       'Student Not Found',
       'NEX0022',
       400,
-      'No student found for this RA',
+      'O RA digitado não existe.',
       'O RA digitado não existe.'
     );
   }
@@ -246,7 +258,7 @@ export class StudentHasUfabcContract extends NextError {
       'Student Has UFABC Contract',
       'NEX0023',
       403,
-      'Student has an employment contract with UFABC',
+      'O aluno não pode ter contrato com a UFABC.',
       'O aluno não pode ter contrato com a UFABC.'
     );
   }
