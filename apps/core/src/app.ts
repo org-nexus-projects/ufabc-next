@@ -104,7 +104,7 @@ export async function buildApp(
 
   await app.register(testUtilsPlugin);
 
-  if (process.env.NEXT_JOBS_ENABLED !== 'false') {
+  if (app.config.NEXT_JOBS_ENABLED) {
     const manager = new JobManager(
       app,
       jobRegistry,

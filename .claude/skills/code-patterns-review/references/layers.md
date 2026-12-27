@@ -4,7 +4,7 @@
 apps/core/src/
 ├── app.ts                      # builds the app, registers plugins and v2 controllers
 ├── server.ts                   # listens only
-├── plugins/external/config.ts  # the only place env is read and validated (zod)
+├── config.ts                   # the only place env is read and validated (zod)
 ├── hooks/                      # jwt-verify, permission-verify, sessions: throw, never reply
 ├── errors/custom-errors.ts     # NextError subclasses, codes NEXxxxx
 ├── models/                     # Mongoose models
