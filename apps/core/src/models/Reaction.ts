@@ -110,8 +110,7 @@ reactionSchema.post('save', { query: false }, async function () {
 
 reactionSchema.post<ReactionDocument>(
   'deleteOne',
-  // @ts-ignore
-  { query: false },
+  { document: true, query: false },
   async function () {
     await computeReactions(this);
   }
