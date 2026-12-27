@@ -11,7 +11,7 @@ import {
 } from '@/schemas/login.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 import { readGoogleLinkToken } from '@/utils/google-link-token.js';
-import { SessionDomain } from '@/domain/session-domain.js';
+import { SessionDomain } from '@/domains/session-domain.js';
 
 type RequesterUrls = {
   next: string;

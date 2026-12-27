@@ -4,7 +4,7 @@ import { currentQuad } from '@next/utils';
 import { createDecipheriv, createHash } from 'node:crypto';
 import { z } from 'zod';
 
-import { SessionDomain } from '@/domain/session-domain.js';
+import { SessionDomain } from '@/domains/session-domain.js';
 import { ComponentModel } from '@/models/Component.js';
 import { UserModel } from '@/models/User.js';
 

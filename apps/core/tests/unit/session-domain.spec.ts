@@ -4,7 +4,7 @@ import { Types } from 'mongoose';
 import { describe, expect, it } from 'vitest';
 
 import { SESSION_TOKEN_TTL } from '@/constants.js';
-import { SessionDomain } from '@/domain/session-domain.js';
+import { SessionDomain } from '@/domains/session-domain.js';
 
 async function createSession(confirmed: boolean) {
   const app = fastify();

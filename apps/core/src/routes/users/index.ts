@@ -16,7 +16,7 @@ import {
 } from '@/schemas/user.js';
 import { createGoogleLinkToken } from '@/utils/google-link-token.js';
 import { maskEmail } from '@/utils/mask-email.js';
-import { SessionDomain } from '@/domain/session-domain.js';
+import { SessionDomain } from '@/domains/session-domain.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
   const usersCache = app.cache<Auth>();

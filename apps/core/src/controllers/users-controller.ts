@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { SessionDomain } from '@/domain/session-domain.js';
+import { SessionDomain } from '@/domains/session-domain.js';
 import { jwtVerifyHook } from '@/hooks/jwt-verify.js';
 import {
   recoverUserResponseSchema,
