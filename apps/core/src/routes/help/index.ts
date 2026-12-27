@@ -2,13 +2,15 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { QueueConnector } from '@/connectors/queue-connector.js';
-import { JOB_NAMES } from '@/constants.js';
+import { JOB_NAMES, MAX_HELP_IMAGE_BYTES } from '@/constants.js';
 import { helpFormSchema, type HelpForm } from '@/schemas/help.js';
 
 async function readHelpForm(request: FastifyRequest) {
   const fields: Record<string, unknown> = {};
 
-  for await (const part of request.parts()) {
+  const parts = request.parts({ limits: { fileSize: MAX_HELP_IMAGE_BYTES } });
+
+  for await (const part of parts) {
     if (part.type === 'field') {
       fields[part.fieldname] = part.value;
     } else if (part.fieldname === 'image') {
