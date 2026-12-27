@@ -57,27 +57,39 @@ jobs:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           REPOSITORY: unext-backend-ecr
           IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $REGISTRY/$REPOSITORY:$IMAGE_TAG \
+          --no-cache --progress=plain .
+          docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
+
+      - name: Decrypt settings
+        env:
           GIT_SECRET_PRIVATE_KEY: ${{ secrets.GIT_SECRET_PRIVATE_KEY }}
           GIT_SECRET_PASSWORD: ${{ secrets.GIT_SECRET_PASSWORD }}
         run: |
-          docker build -t $REGISTRY/$REPOSITORY:$IMAGE_TAG \
-          --secret id=git_secret_private_key,env=GIT_SECRET_PRIVATE_KEY \
-          --secret id=git_secret_password,env=GIT_SECRET_PASSWORD \
-          --no-cache --progress=plain .
-          docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
+          set -o pipefail
+          printf '%s\n' "$GIT_SECRET_PRIVATE_KEY" | gpg --batch --quiet --pinentry-mode loopback --import
+          CORE_ENV=$(gpg --batch --quiet --pinentry-mode loopback --passphrase-file <(printf '%s' "$GIT_SECRET_PASSWORD") --decrypt .env.secret | base64 -w0)
+          test -n "$CORE_ENV"
+          echo "::add-mask::$CORE_ENV"
+          echo "CORE_ENV=$CORE_ENV" >> "$GITHUB_ENV"
 
       - name: Deploy and start container
         uses: appleboy/ssh-action@v1.2.5
         with:
+          envs: CORE_ENV
           host: ${{ secrets.HOSTNAME }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SECRET_SSH_KEY }}
           script: |
+            set -e
+            (umask 077 && printf '%s' "$CORE_ENV" | base64 -d > ~/core.env)
+            test -s ~/core.env
             aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | docker login --username AWS --password-stdin ${{ secrets.ECR_REGISTRY }}
             docker pull ${{ secrets.ECR_REGISTRY }}/unext-backend-ecr:${{ github.sha }}
-            docker stop unext-backend
-            docker rm unext-backend
-            docker run --restart unless-stopped -d --name unext-backend -p ${{ secrets.PORT }}:${{ secrets.PORT }} ${{ secrets.ECR_REGISTRY }}/unext-backend-ecr:${{ github.sha }}
+            docker stop unext-backend || true
+            docker rm unext-backend || true
+            docker run --restart unless-stopped -d --name unext-backend -p ${{ secrets.PORT }}:${{ secrets.PORT }} -v ~/core.env:/workspace/.env:ro ${{ secrets.ECR_REGISTRY }}/unext-backend-ecr:${{ github.sha }}
             docker container prune -f
             docker image prune -af
             docker builder prune -af

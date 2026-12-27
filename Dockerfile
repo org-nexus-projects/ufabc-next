@@ -64,17 +64,8 @@ CMD ["pnpm", "--filter", "@next/core", "run", "dev:local"]
 
 FROM runtime as runner
 WORKDIR /workspace
-ENV ENV_FILE=/workspace/.env
 
 RUN apk update && apk upgrade
-RUN apk add --no-cache git
-RUN  sh -c "echo 'https://gitsecret.jfrog.io/artifactory/git-secret-apk/latest-stable/main'" >> /etc/apk/repositories
-RUN  wget -O /etc/apk/keys/git-secret-apk.rsa.pub 'https://gitsecret.jfrog.io/artifactory/api/security/keypair/public/repositories/git-secret-apk'
-RUN  apk add --update --no-cache git-secret
-RUN  git init
-RUN git config --global --add safe.directory /workspace
-
-
 
 # Don't run production as root
 RUN addgroup --system --gid 1001 backend
@@ -86,18 +77,8 @@ USER root
 COPY --chown=core:backend --from=deployer /workspace/out/package.json .
 COPY --chown=core:backend --from=deployer /workspace/out/node_modules/ ./node_modules
 COPY --chown=core:backend --from=deployer /workspace/out/dist/ ./dist
-COPY --chown=core:backend --from=deployer /workspace/.env.secret .
-COPY --chown=core:backend --from=deployer /workspace/.gitsecret  ./.gitsecret
-
-# Decrypt the global .env file
-# In a single layer: gpg's key daemon can leave a lock behind that blocks the next one
-RUN --mount=type=secret,id=git_secret_private_key \
-  --mount=type=secret,id=git_secret_password \
-  gpg --batch --yes --pinentry-mode loopback --import /run/secrets/git_secret_private_key \
-  && git secret reveal -p "$(cat /run/secrets/git_secret_password)" \
-  && rm -rf /root/.gnupg
 
 EXPOSE 5000
 
-# start the app
+# start the app; the deploy mounts .env
 CMD ["tsx", "--env-file=/workspace/.env", "dist/server.js"]
