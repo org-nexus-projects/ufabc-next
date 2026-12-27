@@ -13,7 +13,6 @@ const RA = '11202012345';
 const LOGIN = 'aluno.teste';
 const EMAIL = 'aluno.teste@aluno.ufabc.edu.br';
 const COURSES_URL = `/v2/students/${RA}/courses`;
-const IDENTITY_URL = `/v2/students/${RA}?simplified=true`;
 const TEACHER_URL = `/v2/teachers/login/${LOGIN}`;
 
 const STUDENT = {
@@ -32,7 +31,6 @@ let app: FastifyInstance;
 let parser: FakeParser;
 
 function respondStudent(status: number, body: unknown) {
-  parser.respond(IDENTITY_URL, status, body);
   parser.respond(COURSES_URL, status, body);
 }
 

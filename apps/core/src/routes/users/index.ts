@@ -102,7 +102,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       const { email, ra } = request.body;
       const ufabcParserConnector = new UfabcParserConnector(request.context);
 
-      const student = await ufabcParserConnector.getSignupStudent(ra);
+      const student = await ufabcParserConnector.getStudentCourses(ra);
       const teacher = await ufabcParserConnector.getTeacher(student.login);
 
       if (teacher) {
@@ -253,7 +253,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       const ufabcParserConnector = new UfabcParserConnector(request.context);
       const { ra } = request.query;
 
-      const student = await ufabcParserConnector.getSignupStudent(ra);
+      const student = await ufabcParserConnector.getStudentCourses(ra);
       await ufabcParserConnector.getTeacher(student.login);
 
       if (!Array.isArray(student.email)) {

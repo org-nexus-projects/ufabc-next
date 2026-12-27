@@ -74,13 +74,6 @@ type SyncStudentParams = {
   requesterKey: string;
 };
 
-export type StudentIdentity = {
-  studentKey: string;
-  login: string;
-  email: string[];
-  metadata: Record<string, unknown> | null;
-};
-
 export type StudentCourseEntry = {
   studentCourseKey: string;
   studentHistoryKey: string | null;
@@ -96,17 +89,9 @@ export type StudentCourseEntry = {
 export type StudentOverview = {
   studentKey: string;
   login: string;
-  ras: string[];
-  metadata: Record<string, unknown> | null;
-  courses: StudentCourseEntry[];
-};
-
-export type SignupStudent = {
-  studentKey: string;
-  login: string;
   email: string[];
-  metadata: Record<string, unknown> | null;
   ras: string[];
+  metadata: Record<string, unknown> | null;
   courses: StudentCourseEntry[];
 };
 
@@ -205,26 +190,6 @@ export class UfabcParserConnector extends BaseRequester {
     return response;
   }
 
-  async getStudentIdentity(ra: string) {
-    const headers = new Headers();
-    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
-
-    try {
-      const response = await this.request<StudentIdentity>(
-        `/v2/students/${ra}`,
-        {
-          headers,
-          query: {
-            simplified: true,
-          },
-        }
-      );
-      return response;
-    } catch (error) {
-      throw this.translateStudentLookupError(error);
-    }
-  }
-
   async getStudentCourses(identifier: string) {
     const headers = new Headers();
     headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
@@ -236,40 +201,14 @@ export class UfabcParserConnector extends BaseRequester {
       );
       return response;
     } catch (error) {
-      throw this.translateStudentLookupError(error);
-    }
-  }
-
-  async getSignupStudent(ra: string): Promise<SignupStudent> {
-    const identity = await this.getStudentIdentity(ra);
-
-    const overview = await this.getStudentCourses(ra).catch(
-      (error: unknown) => {
-        if (error instanceof StudentNotFound) {
-          return null;
-        }
-        throw error;
+      if (
+        error instanceof UfabcParserError &&
+        error.parserCode === UFABC_PARSER_ERROR_CODES.STUDENT_NOT_FOUND
+      ) {
+        throw new StudentNotFound();
       }
-    );
-
-    return {
-      courses: overview?.courses ?? [],
-      email: identity.email,
-      login: overview?.login ?? identity.login,
-      metadata: overview?.metadata ?? identity.metadata,
-      ras: overview?.ras ?? [ra],
-      studentKey: overview?.studentKey ?? identity.studentKey,
-    };
-  }
-
-  private translateStudentLookupError(error: unknown) {
-    if (
-      error instanceof UfabcParserError &&
-      error.parserCode === UFABC_PARSER_ERROR_CODES.STUDENT_NOT_FOUND
-    ) {
-      return new StudentNotFound();
+      throw error;
     }
-    return error;
   }
 
   async getTeacher(login: string) {

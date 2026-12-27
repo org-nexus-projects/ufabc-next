@@ -10,15 +10,7 @@ import { startFakeParser, type FakeParser } from './helpers/fake-parser.js';
 const RA = '11202012345';
 const LOGIN = 'aluno.teste';
 const COURSES_URL = `/v2/students/${RA}/courses`;
-const IDENTITY_URL = `/v2/students/${RA}?simplified=true`;
 const TEACHER_URL = `/v2/teachers/login/${LOGIN}`;
-
-const IDENTITY = {
-  email: ['aluno.teste@aluno.ufabc.edu.br'],
-  login: LOGIN,
-  metadata: null,
-  studentKey: '11111111-1111-4111-8111-111111111111',
-};
 
 const OVERVIEW = {
   courses: [
@@ -34,6 +26,7 @@ const OVERVIEW = {
       studentHistoryKey: '44444444-4444-4444-8444-444444444444',
     },
   ],
+  email: ['aluno.teste@aluno.ufabc.edu.br'],
   login: LOGIN,
   metadata: null,
   ras: [RA],
@@ -131,14 +124,11 @@ describe('UfabcParserConnector student lookup', () => {
     });
   });
 
-  it('merges the identity e-mails with the vínculos from /courses', async () => {
-    parser.respond(IDENTITY_URL, 200, IDENTITY);
+  it('returns the e-mails and the vínculos from /courses only', async () => {
     parser.respond(COURSES_URL, 200, OVERVIEW);
 
-    const student = await connector.getSignupStudent(RA);
-
-    expect(student.email).toEqual(IDENTITY.email);
-    expect(student.courses).toEqual(OVERVIEW.courses);
+    await expect(connector.getStudentCourses(RA)).resolves.toEqual(OVERVIEW);
+    expect(parser.requests).toEqual([COURSES_URL]);
   });
 });
 
