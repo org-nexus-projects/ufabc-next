@@ -227,3 +227,51 @@ export class ProcessSingletonNotRegistered extends NextError {
     );
   }
 }
+
+export class AccountNotFound extends NextError {
+  constructor() {
+    super(
+      'Account Not Found',
+      'NEX0020',
+      404,
+      'The signed-in account no longer exists',
+      'Sua sessão expirou. Entre novamente com o Google'
+    );
+  }
+}
+
+export class AccountAlreadyConfirmed extends NextError {
+  constructor() {
+    super(
+      'Account Already Confirmed',
+      'NEX0021',
+      409,
+      'A confirmed account cannot change its RA',
+      'Sua conta já está confirmada'
+    );
+  }
+}
+
+export class StudentNotEligible extends NextError {
+  constructor() {
+    super(
+      'Student Not Eligible',
+      'NEX0022',
+      400,
+      'No eligible student was found for this RA',
+      'Não foi possível validar este RA. Confira o número e tente novamente'
+    );
+  }
+}
+
+export class StudentAlreadyRegistered extends NextError {
+  constructor() {
+    super(
+      'Student Already Registered',
+      'NEX0023',
+      409,
+      'This RA already belongs to another account',
+      'Este RA já possui uma conta. Use a opção de recuperar conta'
+    );
+  }
+}

@@ -1,5 +1,4 @@
 <template>
-  <FeedbackAlert v-if="fetchEmailError" :text="handleEmailError" />
   <v-form @submit.prevent="onSubmit">
     <v-container class="container pt-md-10">
       <v-row class="d-flex mb-5 flex-grow-0">
@@ -114,38 +113,21 @@
             <v-text-field
               v-model.trim="ra.value.value"
               label="Insira seu RA"
-              :disabled="isFetchEmailLoading"
               variant="solo"
               class="mb-4 w-100"
               placeholder="11201911111"
               prepend-inner-icon="mdi-school"
               :error-messages="ra.errorMessage.value"
-              @update:focused="getUserEmail"
             />
 
             <v-text-field
               v-model.trim="raConfirm.value.value"
-              :disabled="isFetchEmailLoading"
               label="Confirme seu RA"
               variant="solo"
               class="mb-4 w-100"
               placeholder="11201911111"
               prepend-inner-icon="mdi-school-outline"
               :error-messages="raConfirm.errorMessage.value"
-              @update:focused="getUserEmail"
-            />
-
-            <v-text-field
-              v-model.trim="email.value.value"
-              :loading="isFetchEmailLoading"
-              :disabled="true"
-              label="Email institucional"
-              variant="solo"
-              class="mb-4 w-100"
-              placeholder="joao.silva"
-              prepend-inner-icon="mdi-email"
-              :error-messages="email.errorMessage.value"
-              readonly
             />
 
             <v-checkbox
@@ -192,7 +174,7 @@
             <span
               class="text-h6 text-md-h5 text-center text-md-start font-weight-bold text-primary text-break pb-4"
             >
-              {{ email.value.value }}
+              {{ maskedEmail }}
             </span>
 
             <v-row class="w-100 flex-grow-0 mb-7 mb-md-0">
@@ -209,7 +191,7 @@
                   @click="step = 2"
                 >
                   <v-icon class="mr-2"> mdi-pencil </v-icon>
-                  Alterar email
+                  Alterar RA
                 </v-btn>
               </v-col>
               <v-col
@@ -314,7 +296,6 @@ import { useRouter } from 'vue-router';
 import { useDisplay, useTheme } from 'vuetify';
 import { useRoute } from 'vuetify/lib/composables/router.mjs';
 
-import { FeedbackAlert } from '@/components/ui/FeedbackAlert';
 import { SignUpSchema } from '@/features/auth/validation/signUpValidationSchema';
 import { useAuthStore } from '@/stores/auth';
 
@@ -361,24 +342,27 @@ const { handleSubmit, meta, setValues } = useForm({
   validationSchema,
 });
 
-const email = useField('email');
+const maskedEmail = ref('');
 const ra = useField<string>('ra.ra');
 const raConfirm = useField('ra.confirm');
 const check = useField('check');
 
 const { mutate: mutateSignUp, isPending: isPendingSubmit } = useMutation({
-  mutationFn: Users.completeSignup,
-  onSuccess: (data: any) => {
-    if (data?.token) {
+  mutationFn: Users.signUp,
+  onSuccess: (data) => {
+    if (data.token) {
       authStore.authenticate(data.token);
       router.push('/');
-    } else step.value = 3;
+      return;
+    }
+
+    maskedEmail.value = data.maskedEmail ?? '';
+    step.value = 3;
   },
   onError: (error: AxiosError<RequestError>) => {
     const message =
-      error.status === 500
-        ? 'Seu login falhou, tente novamente com o email institucional (@aluno.ufabc.edu.br ou @ufabc.edu.br)'
-        : error.response?.data.message;
+      error.response?.data.translatedDescription ??
+      'Um erro inesperado ocorreu, tente novamente';
     ElMessage({
       message,
       type: 'error',
@@ -387,60 +371,7 @@ const { mutate: mutateSignUp, isPending: isPendingSubmit } = useMutation({
   },
 });
 
-const onSubmit = handleSubmit(({ email, ra }) =>
-  mutateSignUp({
-    email: email.toLowerCase(),
-    ra: Number(ra.ra),
-  })
-);
-
-const isFetchEmailEnabled = computed(
-  () => raConfirm.value.value === ra.value.value
-);
-const {
-  refetch: fetchEmail,
-  isLoading: isFetchEmailLoading,
-  data: verifiedEmail,
-  error: fetchEmailError,
-} = useQuery({
-  queryKey: ['email'],
-  queryFn: () => Users.getEmail(ra.value.value),
-  enabled: false,
-});
-
-const handleEmailError = computed(() => {
-  const error = fetchEmailError.value as AxiosError<RequestError>;
-  if (!error?.response) {
-    return 'Um Erro inesperado ocorreu, tente novamente';
-  }
-
-  if (error?.response.status === 400) {
-    return error.response.data.message;
-  }
-
-  if (error?.status === 403) {
-    return error.response.data.message;
-  }
-
-  return 'Um Erro inesperado ocorreu, tente novamente';
-});
-
-const getUserEmail = (fieldState: boolean) => {
-  if (fieldState || !ra.value.value || !isFetchEmailEnabled.value) {
-    return;
-  }
-
-  fetchEmail();
-};
-
-watch(
-  () => verifiedEmail.value,
-  (newEmail) => {
-    if (newEmail) {
-      email.value.value = newEmail.email;
-    }
-  }
-);
+const onSubmit = handleSubmit(({ ra }) => mutateSignUp(ra.ra));
 
 const { mutate: mutateResendEmail, isPending: isPendingResendEmail } =
   useMutation({
@@ -472,8 +403,8 @@ watch(
   () => {
     if (user.value?.ra && user.value?.email) {
       step.value = 3;
+      maskedEmail.value = user.value.email;
       setValues({
-        email: user.value.email.replace(/@(aluno\.)?ufabc\.edu\.br$/, ''),
         ra: {
           ra: user.value.ra.toString(),
           confirm: user.value.ra.toString(),

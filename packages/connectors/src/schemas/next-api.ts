@@ -42,10 +42,11 @@ export const userConfirmResponseSchema = z.object({
 });
 export type UserConfirmResponse = z.infer<typeof userConfirmResponseSchema>;
 
-export const emailResponseSchema = z.object({
-  email: z.string(),
+export const signUpResponseSchema = z.object({
+  maskedEmail: z.string().optional(),
+  token: z.string().optional(),
 });
-export type EmailResponse = z.infer<typeof emailResponseSchema>;
+export type SignUpResponse = z.infer<typeof signUpResponseSchema>;
 
 export const whatsappTokenResponseSchema = z.object({
   token: z.string(),

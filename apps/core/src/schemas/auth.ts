@@ -55,23 +55,4 @@ export const userAuthSchema = {
   },
 } satisfies FastifySchema;
 
-export const completeUserSchema = {
-  body: z.object({
-    ra: z.any(),
-    email: z.string().email(),
-  }),
-  response: {
-    200: z
-      .object({
-        ra: z.number(),
-        email: z.string().email(),
-      })
-      .or(
-        z.object({
-          token: z.string(),
-        })
-      ),
-  },
-} satisfies FastifySchema;
-
 export type Auth = z.infer<typeof SessionUserSchema>;

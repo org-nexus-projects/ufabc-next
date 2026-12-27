@@ -2,6 +2,7 @@ import type { Token } from '@fastify/oauth2';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { ofetch } from 'ofetch';
 
+import { UFABC_EMAIL_DOMAINS } from '@/constants.js';
 import { UserModel, type User } from '@/models/User.js';
 import { statePayloadType } from '@/plugins/external/oauth2.js';
 import {
@@ -10,6 +11,7 @@ import {
 } from '@/schemas/login.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 import { readGoogleLinkToken } from '@/utils/google-link-token.js';
+import { buildSessionPayload } from '@/utils/session-payload.js';
 
 type RequesterUrls = {
   next: string;
@@ -66,7 +68,7 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
 
         const BYPASS_EMAILS = ['nexusterceiros@gmail.com'];
         if (
-          !oauthUser.email.endsWith('ufabc.edu.br') &&
+          !UFABC_EMAIL_DOMAINS.includes(oauthUser.email.split('@')[1]) &&
           !BYPASS_EMAILS.includes(oauthUser.email)
         ) {
           return reply.forbidden(
@@ -84,13 +86,7 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
           },
           'user logged successfully'
         );
-        const jwtToken = this.jwt.sign({
-          _id: user._id,
-          ra: user.ra,
-          confirmed: user.confirmed,
-          email: user.email,
-          permissions: user.permissions,
-        });
+        const jwtToken = this.jwt.sign(buildSessionPayload(user));
 
         const requesterUrls: RequesterUrls = {
           next: app.config.WEB_URL,

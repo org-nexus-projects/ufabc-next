@@ -1,14 +1,5 @@
 import { z } from 'zod';
 
-const emailSchema = z
-  .string({
-    error: (issue) =>
-      issue.input === undefined
-        ? 'Este campo é obrigatório'
-        : 'Digite um email UFABC válido',
-  })
-  .refine((email) => /^\S+$/.test(email), 'Não digite espaços em branco');
-
 const raFieldSchema = z
   .string({
     error: (issue) =>
@@ -25,7 +16,7 @@ const raFieldSchema = z
   );
 
 // Combined RA and confirmation schema
-const raSchema = z
+export const raSchema = z
   .object({
     ra: raFieldSchema,
     confirm: z.string({
@@ -45,7 +36,6 @@ const termsSchema = z.boolean().refine((accepted) => accepted === true, {
 });
 
 export const SignUpSchema = z.object({
-  email: emailSchema,
   ra: raSchema,
   check: termsSchema,
 });

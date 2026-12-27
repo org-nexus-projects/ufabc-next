@@ -1,25 +1,16 @@
 <script setup lang="ts">
 import { Users } from '@next/services';
-import { useMutation, useQuery } from '@tanstack/vue-query';
+import { useMutation } from '@tanstack/vue-query';
 import { toTypedSchema } from '@vee-validate/zod';
 import { useField, useForm } from 'vee-validate';
-import { computed, ref, watch } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { FeedbackAlert } from '@/components/ui/FeedbackAlert';
 import { recoverySchema } from '@/features/auth/validation/recoveryValidationSchema';
 
 const router = useRouter();
 
 const redirectToHome = () => (window.location.pathname = '/');
-
-const outlookDomain = computed(() => {
-  const userEmail = email.value.value;
-  if (userEmail?.includes('@aluno.ufabc.edu.br')) {
-    return 'aluno.ufabc.edu.br';
-  }
-  return 'ufabc.edu.br';
-});
 
 const validationSchema = toTypedSchema(recoverySchema as any);
 
@@ -27,59 +18,8 @@ const { handleSubmit, meta } = useForm({
   validationSchema,
 });
 
-const email = useField<string>('email');
 const ra = useField<string>('ra.ra');
 const raConfirm = useField('ra.confirm');
-
-const isFetchEmailEnabled = computed(
-  () => raConfirm.value.value === ra.value.value
-);
-const {
-  refetch: fetchEmail,
-  isLoading: isFetchEmailLoading,
-  data: verifiedEmail,
-  error: fetchEmailError,
-} = useQuery({
-  queryKey: ['email'],
-  queryFn: () => Users.getEmail(ra.value.value),
-  enabled: false,
-});
-
-const handleEmailError = computed(() => {
-  if (!fetchEmailError.value) {
-    return 'Um Erro inesperado ocorreu, tente novamente';
-  }
-
-  // crime here
-  const error = fetchEmailError.value as any;
-
-  if (error.response?.status === 400) {
-    return error.response.data.message;
-  }
-
-  if (error.response?.status === 403) {
-    return error.response.data.message;
-  }
-
-  return 'Um Erro inesperado ocorreu, tente novamente';
-});
-
-const getUserEmail = (fieldState: boolean) => {
-  if (fieldState || !ra.value.value || !isFetchEmailEnabled.value) {
-    return;
-  }
-
-  fetchEmail();
-};
-
-watch(
-  () => verifiedEmail.value,
-  (newEmail) => {
-    if (newEmail) {
-      email.value.value = newEmail.email;
-    }
-  }
-);
 
 const recoveryStep = ref(0);
 
@@ -93,15 +33,11 @@ const { mutate: mutateRecover, isPending: isPendingSubmit } = useMutation({
   },
 });
 
-const onSubmit = handleSubmit(({ email }) =>
-  mutateRecover(email.toLowerCase())
-);
+const onSubmit = handleSubmit(({ ra }) => mutateRecover(ra.ra));
 </script>
 
 <template>
   <v-container>
-    <FeedbackAlert v-if="fetchEmailError" :text="handleEmailError" />
-
     <v-row>
       <img
         style="max-width: 200px; height: auto"
@@ -129,43 +65,26 @@ const onSubmit = handleSubmit(({ email }) =>
             <v-text-field
               v-model.trim="ra.value.value"
               label="Insira seu RA"
-              :disabled="isFetchEmailLoading"
               variant="solo"
               class="mb-4 w-100"
               placeholder="11201911111"
               prepend-inner-icon="mdi-school"
               :error-messages="ra.errorMessage.value"
-              @update:focused="getUserEmail"
             />
 
             <v-text-field
               v-model.trim="raConfirm.value.value"
-              :disabled="isFetchEmailLoading"
               label="Confirme seu RA"
               variant="solo"
               class="mb-4 w-100"
               placeholder="11201911111"
               prepend-inner-icon="mdi-school-outline"
               :error-messages="raConfirm.errorMessage.value"
-              @update:focused="getUserEmail"
-            />
-
-            <v-text-field
-              v-model.trim="email.value.value"
-              :loading="isFetchEmailLoading"
-              :disabled="true"
-              label="Email institucional"
-              variant="solo"
-              class="mb-4 w-100"
-              placeholder="seu.email@aluno.ufabc.edu.br"
-              prepend-inner-icon="mdi-email"
-              :error-messages="email.errorMessage.value"
-              readonly
             />
 
             <div class="d-flex">
               <v-btn
-                :disabled="isFetchEmailLoading || isPendingSubmit"
+                :disabled="isPendingSubmit"
                 class="mr-2"
                 rounded
                 size="large"
@@ -222,16 +141,14 @@ const onSubmit = handleSubmit(({ email }) =>
 
         <section v-else-if="recoveryStep === 2">
           <h1 style="font-size: 26px; font-weight: 700" class="mb-4">
-            Sua conta será recuperada! 🎉
+            Confira seu email institucional
           </h1>
           <p class="mb-4">
-            Você recebeu um email para recuperar sua conta,
-            <a
-              :href="`https://www.outlook.com/${outlookDomain}`"
-              target="_blank"
-              >clique aqui</a
+            Se houver uma conta para este RA, você vai receber um link para
+            recuperá-la.
+            <a href="https://www.outlook.com/aluno.ufabc.edu.br" target="_blank"
+              >Abrir email institucional</a
             >
-            para acessar seu email institucional.
           </p>
 
           <div class="alert-wrapper">

@@ -4,7 +4,6 @@ import type {
   Component,
   CourseName,
   CrDistributionData,
-  EmailResponse,
   Enrollment,
   GetCommentResponse,
   HelpFormResult,
@@ -24,6 +23,7 @@ import type {
   SubjectInfo,
   TeacherReview,
   UpdatedStudent,
+  SignUpResponse,
   User,
   UserConfirmResponse,
   WhatsappTokenResponse,
@@ -41,10 +41,10 @@ export class NextApiConnector extends BaseRequester {
     super({ ...options, component: 'next-api' });
   }
 
-  async completeSignup(data: { email: string; ra: number }) {
-    return await this.request<UserConfirmResponse>('/users/complete', {
-      body: data,
-      method: 'PUT',
+  async signUp(ra: string) {
+    return await this.request<SignUpResponse>('/v2/accounts/sign-up', {
+      body: { ra },
+      method: 'POST',
     });
   }
 
@@ -59,9 +59,9 @@ export class NextApiConnector extends BaseRequester {
     return await this.request('/users/resend', { method: 'POST' });
   }
 
-  async recovery(email: string) {
-    return await this.request('/users/recover', {
-      body: { email },
+  async recovery(ra: string) {
+    return await this.request('/v2/accounts/recover', {
+      body: { ra },
       method: 'POST',
     });
   }
@@ -72,12 +72,6 @@ export class NextApiConnector extends BaseRequester {
 
   async getUserInfo() {
     return await this.request<User>('/users/info');
-  }
-
-  async getEmail(ra: string) {
-    return await this.request<EmailResponse>('/users/check-email', {
-      query: { ra },
-    });
   }
 
   async getWhatsappToken(token: string, component?: string | string[]) {

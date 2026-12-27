@@ -17,23 +17,17 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.get('/wpp', async ({ user, query }, reply) => {
-    const { season, ra } = query as {
+    const { season } = query as {
       season?: ReturnType<typeof currentQuad>;
-      ra?: string;
     };
 
     const actualSeason = season ?? currentQuad();
 
-    let targetRa = user.ra;
-    if (ra !== undefined) {
-      targetRa = Number(ra);
-    }
-
-    if (Number.isNaN(targetRa)) {
+    if (!user.ra) {
       return reply.badRequest('Invalid ra');
     }
 
-    const wppEnrollments = await listWithComponents(targetRa, actualSeason);
+    const wppEnrollments = await listWithComponents(user.ra, actualSeason);
     return wppEnrollments;
   });
 

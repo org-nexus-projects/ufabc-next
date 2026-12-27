@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { ComponentModel } from '@/models/Component.js';
 import { UserModel } from '@/models/User.js';
+import { buildSessionPayload } from '@/utils/session-payload.js';
 
 export const authenticationController: FastifyPluginAsyncZod = async (app) => {
   app.route({
@@ -111,13 +112,7 @@ export const authenticationController: FastifyPluginAsyncZod = async (app) => {
         return reply.badRequest('Component not found');
       }
 
-      const jwtToken = app.jwt.sign({
-        _id: user._id,
-        ra: user.ra,
-        confirmed: user.confirmed,
-        email: user.email,
-        permissions: user.permissions,
-      });
+      const jwtToken = app.jwt.sign(buildSessionPayload(user));
 
       request.log.info(
         { userId: user._id, ra: user.ra, path: request.url, globalTraceId: request.id },

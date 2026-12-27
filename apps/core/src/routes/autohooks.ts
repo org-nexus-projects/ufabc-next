@@ -8,10 +8,9 @@ const PUBLIC_ROUTES = [
   '/entities/subjects/reviews/',
   '/entities/teachers/reviews/',
   '/public/stats/components',
-  '/users/check-email',
   '/help/form',
-  '/users/recover',
   '/users/validate/',
+  '/v2/accounts/recover',
   '/v2/auth/whatsapp-token',
 ];
 
