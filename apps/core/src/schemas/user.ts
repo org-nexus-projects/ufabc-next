@@ -53,6 +53,10 @@ export const validateUserEmailSchema = {
         .describe(
           'Error message when the user does not exist or is an UFABC employee'
         ),
+      translatedDescription: z
+        .string()
+        .optional()
+        .describe('User-facing translation of the error message'),
     }),
     200: z.object({
       email: z.string().describe('Valid email address of the user'),

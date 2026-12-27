@@ -1,23 +1,36 @@
-export class UfabcParserError extends Error {
-  public readonly status: number;
-  public readonly code: string;
-  public readonly title: string;
-  public readonly description: string;
-  public readonly additionalData?: Record<string, any>;
+import { NextError } from './base-error.js';
 
-  constructor(payload: {
-    title: string;
-    code: string;
-    status: number;
-    description: string;
-    additionalData?: Record<string, any>;
-  }) {
-    super(payload.description);
+export const UFABC_PARSER_ERROR_CODES = {
+  STUDENT_NOT_FOUND: 'UFP0015',
+  TEACHER_NOT_FOUND: 'UFP0031',
+} as const;
+
+type UfabcParserErrorOptions = {
+  cause: unknown;
+  parserCode: string | null;
+  parserStatus: number | null;
+  parserTitle: string | null;
+};
+
+export class UfabcParserError extends NextError {
+  readonly parserCode: string | null;
+  readonly parserStatus: number | null;
+  readonly parserTitle: string | null;
+
+  constructor(options: UfabcParserErrorOptions) {
+    super(
+      'UFABC Parser Request Failed',
+      'NEX0018',
+      502,
+      'The academic data service could not complete the request',
+      'Não foi possível consultar os dados acadêmicos. Tente novamente mais tarde.',
+      null,
+      { cause: options.cause }
+    );
     this.name = 'UfabcParserError';
-    this.status = payload.status;
-    this.code = payload.code;
-    this.title = payload.title;
-    this.description = payload.description;
-    this.additionalData = payload.additionalData;
+    this.message = `UFABC Parser request failed (status: ${options.parserStatus}, code: ${options.parserCode})`;
+    this.parserCode = options.parserCode;
+    this.parserStatus = options.parserStatus;
+    this.parserTitle = options.parserTitle;
   }
 }

@@ -44,9 +44,10 @@ export class NextError extends Error {
     httpStatus: number,
     description: string,
     translatedDescription: string,
-    additionalData?: Record<string, unknown> | null
+    additionalData?: Record<string, unknown> | null,
+    options?: ErrorOptions
   ) {
-    super(title);
+    super(title, options);
     this.name = 'NextError';
     this.title = title;
     this.description = description;
