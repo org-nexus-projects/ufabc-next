@@ -228,6 +228,54 @@ export class ProcessSingletonNotRegistered extends NextError {
   }
 }
 
+export class ExternalServiceFailed extends NextError {
+  constructor() {
+    super(
+      'External Service Failed',
+      'NEX0018',
+      502,
+      'Um serviço externo falhou. Tente novamente mais tarde.',
+      'Um serviço externo falhou. Tente novamente mais tarde.'
+    );
+  }
+}
+
+export class UnexpectedError extends NextError {
+  constructor() {
+    super(
+      'Internal Server Error',
+      'NEX0024',
+      500,
+      'Algo de errado aconteceu. Tente novamente mais tarde.',
+      'Algo de errado aconteceu. Tente novamente mais tarde.'
+    );
+  }
+}
+
+export class StudentNotFound extends NextError {
+  constructor() {
+    super(
+      'Student Not Found',
+      'NEX0022',
+      400,
+      'O RA digitado não existe.',
+      'O RA digitado não existe.'
+    );
+  }
+}
+
+export class StudentHasUfabcContract extends NextError {
+  constructor() {
+    super(
+      'Student Has UFABC Contract',
+      'NEX0023',
+      403,
+      'O aluno não pode ter contrato com a UFABC.',
+      'O aluno não pode ter contrato com a UFABC.'
+    );
+  }
+}
+
 export class AccountNotFound extends NextError {
   constructor() {
     super(
@@ -252,23 +300,11 @@ export class AccountAlreadyConfirmed extends NextError {
   }
 }
 
-export class StudentNotEligible extends NextError {
-  constructor() {
-    super(
-      'Student Not Eligible',
-      'NEX0022',
-      400,
-      'No eligible student was found for this RA',
-      'Não foi possível validar este RA. Confira o número e tente novamente'
-    );
-  }
-}
-
 export class StudentAlreadyRegistered extends NextError {
   constructor() {
     super(
       'Student Already Registered',
-      'NEX0023',
+      'NEX0025',
       409,
       'This RA already belongs to another account',
       'Este RA já possui uma conta. Use a opção de recuperar conta'

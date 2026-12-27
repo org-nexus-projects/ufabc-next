@@ -9,9 +9,9 @@ import {
   AccountAlreadyConfirmed,
   AccountNotFound,
   StudentAlreadyRegistered,
-  StudentNotEligible,
+  StudentHasUfabcContract,
+  StudentNotFound,
 } from '@/errors/custom-errors.js';
-import { UfabcParserError } from '@/errors/ufabc-parser.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
 import type { AppContext } from '@/utils/context.js';
 
@@ -87,11 +87,11 @@ export class AccountsService extends BaseService {
   }
 
   private async findInstitutionalEmail(ra: string) {
-    const student = await this.findStudent(ra);
+    const student = await this.parserConnector.getStudentCourses(ra);
     const teacher = await this.parserConnector.getTeacher(student.login);
 
     if (teacher !== null) {
-      throw new StudentNotEligible();
+      throw new StudentHasUfabcContract();
     }
 
     for (const domain of UFABC_EMAIL_DOMAINS) {
@@ -104,18 +104,6 @@ export class AccountsService extends BaseService {
       }
     }
 
-    throw new StudentNotEligible();
-  }
-
-  private async findStudent(ra: string) {
-    try {
-      return await this.parserConnector.getStudent(ra);
-    } catch (error) {
-      if (error instanceof UfabcParserError) {
-        throw new StudentNotEligible();
-      }
-
-      throw error;
-    }
+    throw new StudentNotFound();
   }
 }

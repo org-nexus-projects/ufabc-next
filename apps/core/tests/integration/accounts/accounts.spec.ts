@@ -14,7 +14,10 @@ import {
 } from 'vitest';
 
 import { buildApp } from '@/app.js';
-import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
+import {
+  UfabcParserConnector,
+  type StudentOverview,
+} from '@/connectors/ufabc-parser.js';
 import { UserModel } from '@/models/User.js';
 
 const mocks = vi.hoisted(() => ({ sendTemplate: vi.fn() }));
@@ -33,13 +36,14 @@ function createRa() {
 }
 
 function mockStudent(login: string) {
-  vi.spyOn(UfabcParserConnector.prototype, 'getStudent').mockResolvedValue({
+  const student = {
     email: [`${login}@ufabc.edu.br`, `${login}@aluno.ufabc.edu.br`],
     login,
-    metadata: {},
-    ra: '',
-    studentKey: randomUUID(),
-  });
+  } as StudentOverview;
+  vi.spyOn(
+    UfabcParserConnector.prototype,
+    'getStudentCourses'
+  ).mockResolvedValue(student);
   vi.spyOn(UfabcParserConnector.prototype, 'getTeacher').mockResolvedValue(
     null
   );
