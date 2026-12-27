@@ -2,8 +2,12 @@ import { createServer, type Server } from 'node:http';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { Config } from '../../src/config.js';
 import { UfabcParserConnector } from '../../src/connectors/ufabc-parser.js';
 import { UfabcParserError } from '../../src/errors/ufabc-parser.js';
+import { AppContext } from '../../src/utils/context.js';
+
+const ORIGINAL_PARSER_URL = Config.UFABC_PARSER_URL;
 
 const IDENTITY = {
   email: ['aluno.teste@aluno.ufabc.edu.br'],
@@ -28,7 +32,7 @@ const OVERVIEW = {
   ],
   login: 'aluno.teste',
   metadata: { firstname: 'Aluno', fullname: 'Aluno Teste', lastname: 'Teste' },
-  ras: ['11202421828'],
+  ras: ['11202012345'],
   studentKey: '11111111-1111-4111-8111-111111111111',
 };
 
@@ -37,18 +41,16 @@ let connector: UfabcParserConnector;
 let coursesStatus = 200;
 
 beforeEach(async () => {
-  process.env.UFABC_PARSER_REQUESTER_KEY = 'requester-key';
-
   server = createServer((request, response) => {
     response.setHeader('content-type', 'application/json');
 
-    if (request.url === '/v2/students/11202421828?simplified=true') {
+    if (request.url === '/v2/students/11202012345?simplified=true') {
       response.writeHead(200);
       response.end(JSON.stringify(IDENTITY));
       return;
     }
 
-    if (request.url === '/v2/students/11202421828/courses') {
+    if (request.url === '/v2/students/11202012345/courses') {
       response.writeHead(coursesStatus);
       response.end(
         JSON.stringify(coursesStatus === 200 ? OVERVIEW : { code: 'UFP0015' })
@@ -68,13 +70,13 @@ beforeEach(async () => {
   if (!address || typeof address === 'string') {
     throw new Error('test server did not bind to a port');
   }
-  connector = new UfabcParserConnector({
-    UFABC_PARSER_URL: `http://127.0.0.1:${address.port}`,
-  });
+  Config.UFABC_PARSER_URL = `http://127.0.0.1:${address.port}`;
+  connector = new UfabcParserConnector(new AppContext());
 });
 
 afterEach(async () => {
   coursesStatus = 200;
+  Config.UFABC_PARSER_URL = ORIGINAL_PARSER_URL;
   await new Promise<void>((resolve, reject) => {
     server.close((error) => {
       if (error) {
@@ -88,11 +90,11 @@ afterEach(async () => {
 
 describe('UfabcParserConnector signup lookups', () => {
   it('merges the identity e-mails with the vínculos from /courses', async () => {
-    const student = await connector.getSignupStudent('11202421828');
+    const student = await connector.getSignupStudent('11202012345');
 
     expect(student.email).toEqual(IDENTITY.email);
     expect(student.login).toBe('aluno.teste');
-    expect(student.ras).toEqual(['11202421828']);
+    expect(student.ras).toEqual(['11202012345']);
     expect(student.courses).toHaveLength(1);
     expect(student.courses[0].entryPeriod).toBe('2024.2');
     expect(student.courses[0].campus).toBe('sbc');
@@ -101,11 +103,11 @@ describe('UfabcParserConnector signup lookups', () => {
   it('keeps the identity payload when the student has no vínculo yet', async () => {
     coursesStatus = 404;
 
-    const student = await connector.getSignupStudent('11202421828');
+    const student = await connector.getSignupStudent('11202012345');
 
     expect(student.email).toEqual(IDENTITY.email);
     expect(student.login).toBe('aluno.teste');
-    expect(student.ras).toEqual(['11202421828']);
+    expect(student.ras).toEqual(['11202012345']);
     expect(student.courses).toEqual([]);
   });
 
@@ -113,7 +115,7 @@ describe('UfabcParserConnector signup lookups', () => {
     coursesStatus = 404;
 
     await expect(
-      connector.getStudentCourses('11202421828')
+      connector.getStudentCourses('11202012345')
     ).rejects.toBeInstanceOf(UfabcParserError);
   });
 });

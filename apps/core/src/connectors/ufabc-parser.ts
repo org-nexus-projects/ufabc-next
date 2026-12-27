@@ -192,7 +192,7 @@ export class UfabcParserConnector extends BaseRequester {
 
   async getStudentCourses(identifier: string) {
     const headers = new Headers();
-    headers.set('requester-key', process.env.UFABC_PARSER_REQUESTER_KEY!);
+    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
 
     try {
       const response = await this.request<StudentOverview>(
@@ -208,14 +208,16 @@ export class UfabcParserConnector extends BaseRequester {
   async getSignupStudent(ra: string): Promise<SignupStudent> {
     const identity = await this.getStudentIdentity(ra);
 
-    const overview = await this.getStudentCourses(ra).catch((error: unknown) => {
-      const isMissingStudent =
-        error instanceof UfabcParserError && error.code === 'UFP0015';
-      if (isMissingStudent) {
-        return null;
+    const overview = await this.getStudentCourses(ra).catch(
+      (error: unknown) => {
+        const isMissingStudent =
+          error instanceof UfabcParserError && error.code === 'UFP0015';
+        if (isMissingStudent) {
+          return null;
+        }
+        throw error;
       }
-      throw error;
-    });
+    );
 
     return {
       courses: overview?.courses ?? [],
