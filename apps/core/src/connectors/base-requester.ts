@@ -1,6 +1,5 @@
 import { Readable } from 'node:stream';
 
-import { redactHeaders, redactUrl } from '@next/logger/redaction';
 import { ofetch } from 'ofetch';
 import type { FetchOptions, ResponseType } from 'ofetch';
 import type { Logger } from 'pino';
@@ -47,9 +46,9 @@ export abstract class BaseRequester {
             baseURL,
             body: this.redactRequestBody ? '[redacted]' : options.body,
             direction: TRACING_DIRECTION.OUTGOING,
-            headers: redactHeaders(options.headers),
+            headers: Object.fromEntries(options.headers),
             method: options.method ?? 'GET',
-            path: redactUrl(String(request)),
+            path: String(request),
             responseType: options.responseType,
           },
           TRACING_MESSAGES.OUTGOING_REQUEST
@@ -65,11 +64,11 @@ export abstract class BaseRequester {
         const logData = {
           body: this.summarizeBody(response._data),
           direction: TRACING_DIRECTION.INCOMING,
-          headers: redactHeaders(response.headers),
+          headers: Object.fromEntries(response.headers),
           method: options.method ?? 'GET',
           responseType: options.responseType ?? 'json',
           status: response.status,
-          url: redactUrl(response.url),
+          url: response.url,
         };
 
         if (response.status >= 500) {
