@@ -1,6 +1,8 @@
 import { pino, type Logger } from 'pino'
 import { Axiom } from '@axiomhq/js'
 
+import { redactSecrets } from './sanitize'
+
 export type Env = 'dev' | 'production'
 
 const DEFAULT_LEVEL: Record<Env, string> = { dev: 'debug', production: 'info' }
@@ -73,7 +75,8 @@ export function createBrowserLogger(env: Env, opts?: BrowserLoggerOptions): Logg
           }
 
           if (axiom && dataset) {
-            axiom.ingest(dataset, [event])
+            const redactedEvent = JSON.parse(redactSecrets(JSON.stringify(event)))
+            axiom.ingest(dataset, [redactedEvent])
             axiom.flush()
           }
         },

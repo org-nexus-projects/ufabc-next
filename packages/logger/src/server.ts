@@ -1,5 +1,7 @@
 import { pino, stdSerializers, type Logger } from 'pino'
 
+import { redactSecrets } from './sanitize'
+
 export type Env = 'dev' | 'production'
 
 const REDACTED_PATHS = [
@@ -55,6 +57,7 @@ export function createServerLogger(env: Env, level?: string) {
     timestamp: pino.stdTimeFunctions.isoTime,
     redact: { paths: REDACTED_PATHS, censor: '[REDACTED]' },
     messageKey: 'message',
+    hooks: { streamWrite: redactSecrets },
     serializers: {
       error: stdSerializers.err,
       err: stdSerializers.err,
