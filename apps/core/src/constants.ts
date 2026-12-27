@@ -24,10 +24,8 @@ export const JOB_NAMES = {
   CMCC_PLAN: 'cmcc_plan',
   CMCC_PLANS_SCHEDULE: 'cmcc_plans_schedule',
   COMPONENTS_PROCESSING: 'components_processing',
-  ENROLLED_STUDENTS: 'enrolled_students',
   HELP_REQUEST: 'notion_insert',
   PROCESS_COMPONENTS_ENROLLMENTS: 'process_components_enrollments',
-  PROCESS_ENROLLED_STUDENTS: 'process_enrolled_students',
   PROCESS_SETTLED_ENROLLMENTS: 'process_settled_enrollments',
   SEND_EMAIL: 'send_email',
   STUDENT_SYNC_PROCESSING: 'student_sync_processing',
@@ -35,6 +33,7 @@ export const JOB_NAMES = {
   TEACHER_CREATED: 'teacher_created',
   TEACHER_SUMMARY: 'teacher_summary',
   UFABC_PARSER_WEBHOOK_PROCESSING: 'ufabc_parser_webhook_processing',
+  UPDATE_COMPONENT_ENROLLMENTS: 'update_component_enrollments',
 } as const;
 
 export const REQUESTERS = ['ufabc-next', 'ufabc-cronos'] as const;
@@ -80,6 +79,7 @@ export const NO_TEACHER_SENTINELS = ['0', 'a definir docente'];
 export const PARSER_WEBHOOK_EVENTS = {
   CLASS_SETTLED: 'class.settled',
   COMPONENT_CREATED: 'component.created',
+  COMPONENT_ENROLLMENTS_UPDATED: 'component.enrollments_updated',
   COMPONENT_UPDATED: 'component.updated',
   STUDENT_FAILED: 'student.failed',
   STUDENT_SYNCED: 'student.synced',
@@ -91,6 +91,7 @@ export const PARSER_WEBHOOK_SUPPORTED_EVENTS = [
   PARSER_WEBHOOK_EVENTS.STUDENT_FAILED,
   PARSER_WEBHOOK_EVENTS.COMPONENT_CREATED,
   PARSER_WEBHOOK_EVENTS.COMPONENT_UPDATED,
+  PARSER_WEBHOOK_EVENTS.COMPONENT_ENROLLMENTS_UPDATED,
   PARSER_WEBHOOK_EVENTS.TEACHER_CREATED,
   PARSER_WEBHOOK_EVENTS.CLASS_SETTLED,
 ] as const;

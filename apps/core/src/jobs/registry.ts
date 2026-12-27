@@ -7,10 +7,6 @@ import {
 } from './components-archive-processing-flow.js';
 import { cmccPlanJob, cmccPlansScheduleJob } from './cmcc-plans.js';
 import { createComponentJob } from './components-processing.js';
-import {
-  enrolledStudentsJob,
-  processEnrollmentJob,
-} from './enrolled-students.js';
 import { enrollmentsProcessingJob } from './enrollments-processing.js';
 import { helpRequestJob } from './help-request.js';
 import { sendEmailJob } from './send-email.js';
@@ -22,6 +18,7 @@ import {
   teacherSummaryJob,
 } from './teacher-summaries.js';
 import { ufabcParserWebhookProcessingJob } from './ufabc-parser-webhook-processing.js';
+import { updateComponentEnrollmentsJob } from './update-component-enrollments.js';
 
 export const jobRegistry = {
   [JOB_NAMES.ARCHIVE_EXTRACTION]: archiveExtractionJob,
@@ -32,11 +29,10 @@ export const jobRegistry = {
   [JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING]: componentsArchivesProcessingJob,
   [JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_PDF]: pdfDownloadJob,
   [JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY]: archivesSummaryJob,
-  [JOB_NAMES.ENROLLED_STUDENTS]: enrolledStudentsJob,
-  [JOB_NAMES.PROCESS_ENROLLED_STUDENTS]: processEnrollmentJob,
   [JOB_NAMES.COMPONENTS_PROCESSING]: createComponentJob,
   [JOB_NAMES.PROCESS_COMPONENTS_ENROLLMENTS]: enrollmentsProcessingJob,
   [JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING]: ufabcParserWebhookProcessingJob,
+  [JOB_NAMES.UPDATE_COMPONENT_ENROLLMENTS]: updateComponentEnrollmentsJob,
   [JOB_NAMES.HELP_REQUEST]: helpRequestJob,
   [JOB_NAMES.SEND_EMAIL]: sendEmailJob,
   [JOB_NAMES.STUDENT_SYNC_PROCESSING]: studentSyncProcessingJob,
