@@ -41,6 +41,8 @@ export type CourseInformation = {
   _id: string;
   curso: string;
   grade: string;
+  shift?: string;
+  entryPeriod?: string;
   ra: number;
   __v: number;
   coefficients: CoefficientsByYear;
