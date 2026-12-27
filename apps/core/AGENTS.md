@@ -19,7 +19,7 @@ New code follows `docs/adr/0002-app-context.md`:
 - Construct services, repositories and connectors with `(context: AppContext)`; other options go in a second argument.
 - Repositories take only `context` and call their Mongoose model directly. Services instantiate them; services do not query models.
 - Controllers pass `request.context`. A job handler receives `{ job, logger, globalTraceId }` and starts with `const context = new AppContext(globalTraceId)`.
-- Dispatch jobs with `new QueueConnector(context)`, which stamps `globalTraceId`. Do not use `app.manager.dispatch`.
+- Dispatch jobs with `new QueueConnector(context)`, which stamps `globalTraceId`. Only startup code and tests call `jobManager.get()` directly.
 - Dispatch flows with `queueConnector.dispatchFlow(flow)`, which stamps every child. Never forward `globalTraceId` in job data by hand.
 - Connectors and services read configuration from `Config` (`@/config.js`). They do not receive it from the caller.
 - HTTP connectors extend `BaseRequester` and call `super({ context, baseURL })`. Files go through `StorageConnector`, which owns the bucket and the S3 client.

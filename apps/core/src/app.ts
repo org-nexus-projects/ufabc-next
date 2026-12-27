@@ -21,6 +21,7 @@ import queueV2Plugin from './plugins/v2/queue.js';
 import redisV2Plugin from './plugins/v2/redis.js';
 import { setupV2Routes } from './plugins/v2/setup.js';
 import testUtilsPlugin from './plugins/v2/test-utils.js';
+import { jobManager } from './utils/job-manager.js';
 
 declare module 'fastify' {
   // oxlint-disable-next-line typescript/consistent-type-definitions
@@ -107,8 +108,9 @@ export async function buildApp(
   await app.register(testUtilsPlugin);
 
   if (process.env.NEXT_JOBS_ENABLED !== 'false') {
-    await app.manager.start();
-    await app.manager.board({ authenticate: authenticateBoard });
+    const manager = jobManager.get();
+    await manager.start();
+    await manager.board({ authenticate: authenticateBoard });
   }
 
   app.worker.setup();
