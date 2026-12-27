@@ -2,6 +2,7 @@ import type { preHandlerAsyncHookHandler } from 'fastify';
 import LRUWeakCache from 'lru-weak-cache';
 
 import { MoodleConnector } from '@/connectors/moodle.js';
+import type { AppContext } from '@/utils/context.js';
 
 declare module '@fastify/request-context' {
   // oxlint-disable-next-line typescript/consistent-type-definitions
@@ -32,8 +33,12 @@ const sessionCache = new LRUWeakCache<{ sessionId: string }>({
   maxAge: 1000 * 60 * 5,
 });
 
-async function validateToken(sessionId: string, sessKey: string) {
-  const connector = new MoodleConnector();
+async function validateToken(
+  context: AppContext,
+  sessionId: string,
+  sessKey: string
+) {
+  const connector = new MoodleConnector(context);
   const response = await connector.validateToken(sessionId, sessKey);
   const hasError = response.some((item) => item.error);
   const hasException = response.some((item) => item.exception);
@@ -65,7 +70,7 @@ export const moodleSession: preHandlerAsyncHookHandler = async (
     return;
   }
 
-  const isTokenValid = await validateToken(sessionId, sessKey);
+  const isTokenValid = await validateToken(request.context, sessionId, sessKey);
   request.log.debug({ isTokenValid }, 'Token validated');
   if (!isTokenValid) {
     return await reply.forbidden('Invalid Session');

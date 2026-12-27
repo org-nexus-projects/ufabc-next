@@ -176,13 +176,7 @@ export class JobManager<
       jobName: job.name,
     });
 
-    const ctx: JobContext = {
-      app: this.app,
-      globalTraceId,
-      job,
-      logger,
-      manager: this,
-    };
+    const ctx: JobContext = { globalTraceId, job, logger };
 
     if (!jobBuilder.config.handler) {
       throw new Error(`No handler defined for job: ${job.name}`);

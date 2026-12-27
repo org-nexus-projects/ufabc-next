@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SummaryGenerationService } from '../../src/services/summary-generation-service.js';
+import { AppContext } from '@/utils/context.js';
 
 const mocks = vi.hoisted(() => ({
   countComments: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock('../../src/repositories/summaries-repository.js', () => ({
 const teacherId = '507f1f77bcf86cd799439011';
 
 function buildService() {
-  return new SummaryGenerationService({ config: {} as never });
+  return new SummaryGenerationService(new AppContext());
 }
 
 describe('SummaryGenerationService.hasEnoughNewComments', () => {

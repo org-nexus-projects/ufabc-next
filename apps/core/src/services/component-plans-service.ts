@@ -1,19 +1,17 @@
 import { ComponentPlanNotFound } from '@/errors/custom-errors.js';
 import { ComponentPlanMapper } from '@/mappers/component-plan-mapper.js';
 import { ComponentPlansRepository } from '@/repositories/component-plans-repository.js';
+import type { AppContext } from '@/utils/context.js';
 
-import type { BaseServiceOptions } from './base-service.js';
 import { BaseService } from './base-service.js';
 
 export class ComponentPlansService extends BaseService {
   private readonly planMapper = new ComponentPlanMapper();
   private readonly plansRepository: ComponentPlansRepository;
 
-  constructor(options: BaseServiceOptions = {}) {
-    super({ globalTraceId: options.globalTraceId });
-    this.plansRepository = new ComponentPlansRepository({
-      globalTraceId: this.globalTraceId,
-    });
+  constructor(context: AppContext) {
+    super(context);
+    this.plansRepository = new ComponentPlansRepository(context);
   }
 
   async findLatestPlan(componentId: string) {

@@ -9,14 +9,12 @@ import { TRACING_DIRECTION, TRACING_MESSAGES } from '@/constants.js';
 declare module '@fastify/request-context' {
   interface RequestContextData {
     log: FastifyBaseLogger;
-    traceId: string;
   }
 }
 
 export default fp(async (app: FastifyInstance) => {
   app.addHook('onRequest', async (request: FastifyRequest) => {
     request.requestContext.set('log', request.log);
-    request.requestContext.set('traceId', request.id);
 
     request.log.info(
       {

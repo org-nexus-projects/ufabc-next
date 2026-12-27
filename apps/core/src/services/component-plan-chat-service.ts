@@ -5,13 +5,9 @@ import {
 } from '@/errors/custom-errors.js';
 import { ComponentPlansRepository } from '@/repositories/component-plans-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
+import type { AppContext } from '@/utils/context.js';
 
-import type { BaseServiceOptions } from './base-service.js';
 import { BaseService } from './base-service.js';
-
-type ComponentPlanChatOptions = BaseServiceOptions & {
-  agentUrl: string;
-};
 
 type AnswerInput = {
   externalKey: string;
@@ -24,15 +20,11 @@ export class ComponentPlanChatService extends BaseService {
   private readonly componentsRepository: ComponentsRepository;
   private readonly plansRepository: ComponentPlansRepository;
 
-  constructor(options: ComponentPlanChatOptions) {
-    super({ globalTraceId: options.globalTraceId });
-    this.aiConnector = new AIProxyConnector(options.agentUrl, 'whatsapp');
-    this.componentsRepository = new ComponentsRepository({
-      globalTraceId: this.globalTraceId,
-    });
-    this.plansRepository = new ComponentPlansRepository({
-      globalTraceId: this.globalTraceId,
-    });
+  constructor(context: AppContext) {
+    super(context);
+    this.aiConnector = new AIProxyConnector(context);
+    this.componentsRepository = new ComponentsRepository(context);
+    this.plansRepository = new ComponentPlansRepository(context);
   }
 
   async answer(input: AnswerInput) {

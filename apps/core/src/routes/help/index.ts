@@ -1,6 +1,31 @@
+import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { type HelpForm } from '@/schemas/help.js';
+import { QueueConnector } from '@/connectors/queue-connector.js';
+import { JOB_NAMES, MAX_HELP_IMAGE_BYTES } from '@/constants.js';
+import { helpFormSchema, type HelpForm } from '@/schemas/help.js';
+
+async function readHelpForm(request: FastifyRequest) {
+  const fields: Record<string, unknown> = {};
+
+  const parts = request.parts({ limits: { fileSize: MAX_HELP_IMAGE_BYTES } });
+
+  for await (const part of parts) {
+    if (part.type === 'field') {
+      fields[part.fieldname] = part.value;
+    } else if (part.fieldname === 'image') {
+      const buffer = await part.toBuffer();
+      fields.imageBuffer = buffer.toString('base64');
+      fields.imageFilename = part.filename || 'image.png';
+      fields.imageMimeType = part.mimetype;
+    } else {
+      // An unread file would keep the request open
+      part.file.resume();
+    }
+  }
+
+  return helpFormSchema.parse(fields);
+}
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
   app.post(
@@ -12,37 +37,22 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
+      let form: HelpForm;
+
       try {
-        // Get all parts from the request
-        const parts = request.parts();
-        const formData = {} as HelpForm;
-
-        for await (const part of parts) {
-          // Handle fields
-          if (part.type === 'field') {
-            const fieldName = part.fieldname as keyof HelpForm;
-            formData[fieldName] = part.value as string;
-          } else if (part.type === 'file' && part.fieldname === 'image') {
-            // Handle image file
-            const buffer = await part.toBuffer();
-            formData.imageBuffer = buffer.toString('base64');
-            formData.imageFilename = part.filename || 'image.png';
-            formData.imageMimeType = part.mimetype;
-          }
-        }
-
-        await app.job.dispatch('InsertNotionPage', formData);
-        return reply.code(201).send({ success: true });
+        form = await readHelpForm(request);
       } catch (error) {
-        request.log.error({
-          msg: 'Failed to create Notion page from help form',
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return reply.code(502).send({
+        request.log.warn({ error }, 'Invalid help form');
+        return reply.code(400).send({
           success: false,
-          error: 'Failed to process help form. Please try again later.',
+          error: 'Formulário inválido. Confira os campos e a imagem.',
         });
       }
+
+      const queueConnector = new QueueConnector(request.context);
+      await queueConnector.dispatch(JOB_NAMES.HELP_REQUEST, form);
+
+      return reply.code(201).send({ success: true });
     }
   );
 };

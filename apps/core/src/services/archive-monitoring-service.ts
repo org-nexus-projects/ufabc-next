@@ -1,31 +1,22 @@
-import type { S3Connector } from '@/connectors/s3-connector.js';
+import { StorageConnector } from '@/connectors/storage-connector.js';
 import { ARCHIVE_DOWNLOAD_TTL_SECONDS } from '@/constants.js';
 import { ArchiveNotFound } from '@/errors/custom-errors.js';
 import { ComponentArchiveMapper } from '@/mappers/component-archive-mapper.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import type { ArchiveListQuery } from '@/schemas/v2/archives.js';
+import type { AppContext } from '@/utils/context.js';
 
-import type { BaseServiceOptions } from './base-service.js';
 import { BaseService } from './base-service.js';
-
-export type ArchiveMonitoringServiceOptions = BaseServiceOptions & {
-  bucket: string;
-  storageConnector: S3Connector;
-};
 
 export class ArchiveMonitoringService extends BaseService {
   private readonly archiveMapper = new ComponentArchiveMapper();
   private readonly archivesRepository: ComponentArchivesRepository;
-  private readonly bucket: string;
-  private readonly storageConnector: S3Connector;
+  private readonly storageConnector: StorageConnector;
 
-  constructor(options: ArchiveMonitoringServiceOptions) {
-    super({ globalTraceId: options.globalTraceId });
-    this.bucket = options.bucket;
-    this.storageConnector = options.storageConnector;
-    this.archivesRepository = new ComponentArchivesRepository({
-      globalTraceId: this.globalTraceId,
-    });
+  constructor(context: AppContext) {
+    super(context);
+    this.storageConnector = new StorageConnector(context);
+    this.archivesRepository = new ComponentArchivesRepository(context);
   }
 
   async listArchives(filter: ArchiveListQuery) {
@@ -46,7 +37,6 @@ export class ArchiveMonitoringService extends BaseService {
     }
 
     const url = await this.storageConnector.getPresignedUrl(
-      this.bucket,
       archive.s3_key,
       ARCHIVE_DOWNLOAD_TTL_SECONDS
     );

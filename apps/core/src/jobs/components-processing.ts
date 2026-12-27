@@ -1,10 +1,12 @@
 import { defineJob } from '@next/queues/client';
 import z from 'zod';
 
+import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import { findTeacher } from '@/models/Teacher.js';
 import { ComponentSateSchema } from '@/schemas/v2/webhook/ufabc-parser.js';
+import { AppContext } from '@/utils/context.js';
 
 import { findOrCreateSubject } from './utils/subject-resolution.js';
 
@@ -17,10 +19,11 @@ export const createComponentJob = defineJob(JOB_NAMES.COMPONENTS_PROCESSING)
       timestamp: z.string().describe('Event timestamp'),
     })
   )
-  .handler(async ({ job, app }) => {
-    const { globalTraceId, data } = job.data;
+  .handler(async ({ globalTraceId, job }) => {
+    const { data } = job.data;
     const { componentKey } = data;
-    const ufabcParserConnector = app.createUfabcParserConnector(globalTraceId);
+    const context = new AppContext(globalTraceId);
+    const ufabcParserConnector = new UfabcParserConnector(context);
     const [component] =
       await ufabcParserConnector.getComponentByKey(componentKey);
 

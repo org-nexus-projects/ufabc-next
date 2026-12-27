@@ -5,7 +5,6 @@ export const TRACING_DIRECTION = {
 
 export const TRACING_MESSAGES = {
   INCOMING_REQUEST: 'INCOMING REQUEST',
-  INCOMING_REQUEST_FAILED: 'INCOMING REQUEST FAILED',
   INCOMING_RESPONSE: 'INCOMING RESPONSE',
   INCOMING_RESPONSE_WITH_4XX_STATUS: 'INCOMING RESPONSE WITH 4XX STATUS',
   INCOMING_RESPONSE_WITH_5XX_STATUS: 'INCOMING RESPONSE WITH 5XX STATUS',
@@ -26,9 +25,11 @@ export const JOB_NAMES = {
   CMCC_PLANS_SCHEDULE: 'cmcc_plans_schedule',
   COMPONENTS_PROCESSING: 'components_processing',
   ENROLLED_STUDENTS: 'enrolled_students',
+  HELP_REQUEST: 'notion_insert',
   PROCESS_COMPONENTS_ENROLLMENTS: 'process_components_enrollments',
   PROCESS_ENROLLED_STUDENTS: 'process_enrolled_students',
   PROCESS_SETTLED_ENROLLMENTS: 'process_settled_enrollments',
+  SEND_EMAIL: 'send_email',
   STUDENT_SYNC_PROCESSING: 'student_sync_processing',
   TEACHER_COMMENT_CREATED: 'teacher_comment_created',
   TEACHER_CREATED: 'teacher_created',
@@ -45,6 +46,7 @@ export const ARCHIVE_RECHECK_TTL_MS = 6 * 60 * 60 * 1000;
 export const PDF_VALIDATION_CONCURRENCY = 2;
 
 export const BYTES_PER_MB = 1024 * 1024;
+export const MAX_HELP_IMAGE_BYTES = 5 * BYTES_PER_MB;
 export const MAX_ARCHIVE_BYTES = 200 * BYTES_PER_MB;
 export const NANOSECONDS_PER_MS = 1_000_000;
 
