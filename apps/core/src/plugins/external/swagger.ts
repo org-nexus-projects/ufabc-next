@@ -7,7 +7,13 @@ import {
   jsonSchemaTransformObject,
 } from 'fastify-type-provider-zod';
 
+import { Config } from '@/config.js';
+
 export async function swagger(app: FastifyInstance) {
+  if (Config.NODE_ENV === 'prod') {
+    return;
+  }
+
   await app.register(fastifySwagger, {
     openapi: {
       info: {
