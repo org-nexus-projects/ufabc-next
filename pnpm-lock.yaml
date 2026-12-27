@@ -831,9 +831,6 @@ importers:
 
   packages/connectors:
     dependencies:
-      '@aws-sdk/client-s3':
-        specifier: 'catalog:'
-        version: 3.1063.0
       '@next/logger':
         specifier: workspace:*
         version: link:../logger
@@ -844,9 +841,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.6
     devDependencies:
-      '@aws-sdk/types':
-        specifier: 'catalog:'
-        version: 3.973.11
       '@next/config':
         specifier: workspace:*
         version: link:../../tools/tsconfig
