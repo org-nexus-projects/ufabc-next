@@ -32,6 +32,7 @@ describe('log redaction', () => {
 
   it('hides sensitive headers and keeps the originals untouched', () => {
     const headers = {
+      'requester-key': secret,
       'x-internal-token': secret,
       cookie: `session=${secret}`,
       location: `https://app.test/login?token=${secret}`,
@@ -40,6 +41,7 @@ describe('log redaction', () => {
     const originalHeaders = structuredClone(headers);
 
     expect(writeLog({ headers }).headers).toEqual({
+      'requester-key': '***',
       'x-internal-token': '***',
       cookie: '***',
       location: 'https://app.test/login?token=***',

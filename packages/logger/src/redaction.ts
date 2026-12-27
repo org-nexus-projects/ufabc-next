@@ -3,6 +3,7 @@ const SENSITIVE_HEADER_NAMES = [
   'authorization',
   'cookie',
   'proxy-authorization',
+  'requester-key',
   'sess-key',
   'sesskey',
   'session-id',
