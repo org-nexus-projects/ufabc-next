@@ -62,6 +62,28 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 CMD ["pnpm", "--filter", "@next/core", "run", "dev:local"]
 
+# Only the deploy builds this stage, so the settings never reach the app image
+FROM runtime as settings-reader
+WORKDIR /workspace
+
+RUN apk add --no-cache git
+RUN sh -c "echo 'https://gitsecret.jfrog.io/artifactory/git-secret-apk/latest-stable/main'" >> /etc/apk/repositories
+RUN wget -O /etc/apk/keys/git-secret-apk.rsa.pub 'https://gitsecret.jfrog.io/artifactory/api/security/keypair/public/repositories/git-secret-apk'
+RUN apk add --update --no-cache git-secret
+RUN git init
+RUN git config --global --add safe.directory /workspace
+
+COPY .env.secret .
+COPY .gitsecret ./.gitsecret
+
+RUN --mount=type=secret,id=git_secret_private_key \
+  --mount=type=secret,id=git_secret_password \
+  gpg --batch --yes --pinentry-mode loopback --import /run/secrets/git_secret_private_key \
+  && git secret reveal -p "$(cat /run/secrets/git_secret_password)"
+
+FROM scratch as settings
+COPY --from=settings-reader /workspace/.env /
+
 FROM runtime as runner
 WORKDIR /workspace
 
