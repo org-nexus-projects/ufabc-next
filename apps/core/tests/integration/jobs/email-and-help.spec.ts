@@ -91,15 +91,19 @@ describe('Email and help jobs', () => {
 
   it('sends the recovery email', async () => {
     const email = `${randomUUID()}@aluno.ufabc.edu.br`;
-    const user = await UserModel.create({ email, ra: 11_201_999_999 });
+    const user = await UserModel.create({
+      confirmed: true,
+      email,
+      ra: 11_201_999_999,
+    });
 
     const response = await app.inject({
       method: 'POST',
-      payload: { email },
-      url: '/users/recover',
+      payload: { ra: '11201999999' },
+      url: '/v2/users/recover',
     });
 
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(202);
     await vi.waitFor(() => {
       expect(mocks.sendTemplate).toHaveBeenCalled();
     });

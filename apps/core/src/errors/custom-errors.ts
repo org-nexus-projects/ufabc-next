@@ -275,3 +275,39 @@ export class StudentHasUfabcContract extends NextError {
     );
   }
 }
+
+export class UserNotFound extends NextError {
+  constructor() {
+    super(
+      'User Not Found',
+      'NEX0020',
+      404,
+      'The signed-in user no longer exists',
+      'Sua sessão expirou. Entre novamente com o Google'
+    );
+  }
+}
+
+export class UserAlreadyConfirmed extends NextError {
+  constructor() {
+    super(
+      'User Already Confirmed',
+      'NEX0021',
+      409,
+      'A confirmed user cannot change their RA',
+      'Sua conta já está confirmada'
+    );
+  }
+}
+
+export class StudentAlreadyRegistered extends NextError {
+  constructor() {
+    super(
+      'Student Already Registered',
+      'NEX0025',
+      409,
+      'This RA already belongs to another user',
+      'Este RA já possui uma conta. Use a opção de recuperar conta'
+    );
+  }
+}

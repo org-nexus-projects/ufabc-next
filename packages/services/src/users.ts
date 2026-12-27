@@ -2,9 +2,9 @@ import type { User } from './types';
 
 import { api } from './api';
 
-export type UserSignup = {
-  email: string;
-  ra: number;
+export type SignUpResponse = {
+  maskedEmail?: string;
+  token?: string;
 };
 
 export type UserConfirmResponse = {
@@ -15,21 +15,17 @@ export type GoogleLinkResponse = {
   linkToken: string;
 };
 
-export type EmailResponse = {
-  email: string;
-};
-
 export const Users = {
-  completeSignup: async (params: UserSignup) => {
-    const { data } = await api.put('/users/complete', params);
-    return data as UserConfirmResponse;
+  signUp: async (ra: string) => {
+    const { data } = await api.post('/v2/users/sign-up', { ra });
+    return data as SignUpResponse;
   },
   confirmSignup: async (token: string) => {
     const { data } = await api.post('/users/confirm', { token });
     return data as UserConfirmResponse;
   },
   resendEmail: () => api.post('/users/resend'),
-  recovery: (email: string) => api.post('/users/recover', { email }),
+  recovery: (ra: string) => api.post('/v2/users/recover', { ra }),
   createGoogleLink: async () => {
     const { data } = await api.post('/users/google-link');
     return data as GoogleLinkResponse;
@@ -38,9 +34,5 @@ export const Users = {
   info: async () => {
     const { data } = await api.get('/users/info');
     return data as User;
-  },
-  getEmail: async (ra: string) => {
-    const { data } = await api.get('/users/check-email', { params: { ra } });
-    return data as EmailResponse;
   },
 };

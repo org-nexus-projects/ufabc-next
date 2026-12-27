@@ -114,6 +114,8 @@ export const SHIFT_BY_TURNO: Record<string, 'morning' | 'night'> = {
   noturno: 'night',
 };
 
+export const PENDING_ACCOUNT_TTL_MS = 60 * 60 * 1000;
+
 export const UFABC_EMAIL_DOMAINS = ['aluno.ufabc.edu.br', 'ufabc.edu.br'];
 
 // accent-insensitive character classes used to build disciplina-name regexes

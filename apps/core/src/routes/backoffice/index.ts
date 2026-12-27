@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { SessionDomain } from '@/domains/session-domain.js';
 import { UserModel } from '@/models/User.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
@@ -30,16 +31,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
           return reply.badRequest('User not found');
         }
 
-        const token = app.jwt.sign(
-          {
-            _id: user._id,
-            ra: user.ra,
-            confirmed: user.confirmed,
-            email: user.email,
-            permissions: user.permissions ?? [],
-          },
-          { expiresIn: '2h' }
-        );
+        const token = new SessionDomain(app.jwt).createToken(user, '2h');
 
         return {
           token,

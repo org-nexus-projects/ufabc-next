@@ -7,6 +7,7 @@ import { JobManager } from '@next/queues/manager';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import type { Mongoose } from 'mongoose';
 
+import { usersController } from './controllers/users-controller.js';
 import { archivesController } from './controllers/archives-controller.js';
 import { authenticationController } from './controllers/authentication-controller.js';
 import { componentPlansController } from './controllers/component-plans-controller.js';
@@ -32,6 +33,7 @@ declare module 'fastify' {
 }
 
 const routesV2 = [
+  usersController,
   componentsController,
   archivesController,
   componentPlansController,

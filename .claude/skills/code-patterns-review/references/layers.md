@@ -11,6 +11,7 @@ apps/core/src/
 ├── controllers/<entity>-controller.ts   # v2 endpoints
 ├── routes/                     # legacy filesystem routes: extend, do not add new ones
 ├── services/<entity>-service.ts
+├── domains/<rule>-domain.ts     # rules shared by several entities, e.g. session-domain.ts
 ├── repositories/<entity>-repository.ts
 ├── mappers/<entity>-mapper.ts
 ├── schemas/v2/<entity>.ts

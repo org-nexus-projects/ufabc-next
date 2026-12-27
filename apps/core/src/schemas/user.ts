@@ -53,32 +53,3 @@ export const confirmUserSchema = {
     }),
   },
 } satisfies FastifySchema;
-
-export const validateUserEmailSchema = {
-  tags,
-  querystring: z.object({
-    ra: z
-      .string()
-      .regex(/^\d{1,15}$/)
-      .describe('Student ID (RA) of the user to validate'),
-  }),
-  response: {
-    400: z.object({
-      message: z
-        .string()
-        .describe(
-          'Error message when the user does not exist or is an UFABC employee'
-        ),
-    }),
-    200: z.object({
-      email: z.string().describe('Valid email address of the user'),
-    }),
-  },
-} satisfies FastifySchema;
-
-export const sendRecoveryEmailSchema = {
-  tags,
-  body: z.object({
-    email: z.string().email(),
-  }),
-} satisfies FastifySchema;

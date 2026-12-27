@@ -2,23 +2,21 @@ import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { QueueConnector } from '@/connectors/queue-connector.js';
-import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { JOB_NAMES } from '@/constants.js';
-import { StudentHasUfabcContract } from '@/errors/custom-errors.js';
 import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
 import { StudentModel } from '@/models/Student.js';
-import { UserModel, type User } from '@/models/User.js';
-import { completeUserSchema, type Auth } from '@/schemas/auth.js';
+import { UserModel } from '@/models/User.js';
+import type { Auth } from '@/schemas/auth.js';
 import {
   confirmationTokenSchema,
   confirmUserSchema,
   createGoogleLinkSchema,
   deactivateUserSchema,
   resendEmailSchema,
-  sendRecoveryEmailSchema,
-  validateUserEmailSchema,
 } from '@/schemas/user.js';
 import { createGoogleLinkToken } from '@/utils/google-link-token.js';
+import { maskEmail } from '@/utils/mask-email.js';
+import { SessionDomain } from '@/domains/session-domain.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
   const usersCache = app.cache<Auth>();
@@ -39,6 +37,11 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       season,
     });
 
+    let email = user.email;
+    if (email && !user.confirmed) {
+      email = maskEmail(email);
+    }
+
     const userInfo = {
       _id: user._id.toString(),
       ra: user.ra,
@@ -46,7 +49,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       confirmed: user.confirmed,
       createdAt: user._id.getTimestamp(),
       oauth: user.oauth,
-      email: user.email,
+      email,
       permissions: user.permissions,
       isSynced: !!isUserSynced,
     };
@@ -105,90 +108,6 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     return { message: 'E-mail enviado com sucesso' };
   });
 
-  app.put(
-    '/complete',
-    { schema: completeUserSchema },
-    // @ts-ignore
-    async (request, reply) => {
-      const { email, ra } = request.body;
-      const ufabcParserConnector = new UfabcParserConnector(request.context);
-
-      const student = await ufabcParserConnector.getStudentCourses(ra);
-      const teacher = await ufabcParserConnector.getTeacher(student.login);
-
-      if (teacher) {
-        throw new StudentHasUfabcContract();
-      }
-
-      const normalizedEmail = email.toLowerCase();
-      const emailMatch = student.email.find(
-        (e) => e.toLowerCase() === normalizedEmail
-      );
-      if (!emailMatch) {
-        return reply.badRequest(
-          'O email informado não corresponde ao email institucional vinculado ao RA.'
-        );
-      }
-
-      if (student.email.length > 1) {
-        request.log.warn({
-          msg: 'User has multiple emails due to employment contract with UFABC or post graduation',
-          ra,
-          emails: student.email,
-        });
-      }
-
-      try {
-        const ttlHours = 1;
-        const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
-
-        const user = await UserModel.findByIdAndUpdate(
-          request.user._id,
-          { email: email.toLowerCase(), ra, expiresAt },
-          { runValidators: true, new: true }
-        );
-
-        if (!user) {
-          return reply.badRequest('Malformed token');
-        }
-
-        if (user.oauth?.email === user.email) {
-          user.confirmed = true;
-          user.expiresAt = null;
-
-          const confirmedUser = await user.save();
-
-          const jwtToken = app.jwt.sign({
-            _id: confirmedUser._id,
-            ra: confirmedUser.ra,
-            confirmed: confirmedUser.confirmed,
-            email: confirmedUser.email,
-            permissions: confirmedUser.permissions,
-          });
-
-          return {
-            token: jwtToken,
-          };
-        }
-
-        const queueConnector = new QueueConnector(request.context);
-        await queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
-          email: email.toLowerCase(),
-          kind: 'Confirmation',
-          userId: user._id.toString(),
-        });
-
-        return {
-          ra: user.ra,
-          email: user.email,
-        };
-      } catch (error) {
-        request.log.error({ msg: 'error completing user', error });
-        return reply.internalServerError('Could not complete user');
-      }
-    }
-  );
-
   app.post(
     '/confirm',
     { schema: confirmUserSchema },
@@ -218,13 +137,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
       const confirmedUser = await user.save();
 
-      const jwtToken = app.jwt.sign({
-        _id: confirmedUser._id,
-        ra: confirmedUser.ra,
-        confirmed: confirmedUser.confirmed,
-        email: confirmedUser.email,
-        permissions: confirmedUser.permissions,
-      });
+      const jwtToken = new SessionDomain(app.jwt).createToken(confirmedUser);
 
       return {
         token: jwtToken,
@@ -248,50 +161,6 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       return {
         message: 'Foi bom te ter aqui =)',
       };
-    }
-  );
-
-  app.get(
-    '/check-email',
-    { schema: validateUserEmailSchema },
-    // @ts-ignore
-    async (request, reply) => {
-      const ufabcParserConnector = new UfabcParserConnector(request.context);
-      const { ra } = request.query;
-
-      const student = await ufabcParserConnector.getStudentCourses(ra);
-      await ufabcParserConnector.getTeacher(student.login);
-
-      const email =
-        student.email.find((e) => e.endsWith('@aluno.ufabc.edu.br')) ??
-        student.email.find((e) => e.endsWith('@ufabc.edu.br'));
-      return reply.send({ email: email! });
-    }
-  );
-
-  app.post(
-    '/recover',
-    { schema: sendRecoveryEmailSchema },
-    async (request, reply) => {
-      const { email } = request.body;
-      const user = await UserModel.findOne({ email }).lean<
-        User & { _id: string }
-      >();
-
-      if (!user) {
-        return reply.badRequest(`E-mail inválido: ${email}`);
-      }
-
-      const queueConnector = new QueueConnector(request.context);
-      await queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
-        email,
-        kind: 'Recover',
-        userId: user._id.toString(),
-      });
-
-      return reply.send({
-        msg: 'success',
-      });
     }
   );
 };
