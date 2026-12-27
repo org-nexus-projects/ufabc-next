@@ -1,7 +1,11 @@
 import { calculateCoefficients } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import type { StudentCourseEntry } from '@/connectors/ufabc-parser.js';
+import {
+  UfabcParserConnector,
+  type StudentCourseEntry,
+} from '@/connectors/ufabc-parser.js';
+import { UfabcParserError } from '@/errors/ufabc-parser.js';
 import type { GraduationHistory } from '@/models/GraduationHistory.js';
 import {
   gradesStatsSchema,
@@ -77,14 +81,18 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
     let courses: StudentCourseEntry[] = [];
     try {
-      const connector = app.createUfabcParserConnector(request.id);
+      const connector = new UfabcParserConnector(request.context);
       const overview = await connector.getStudentCourses(String(user.ra));
-      courses = overview?.courses ?? [];
+      courses = overview.courses;
     } catch (error) {
-      request.log.warn(
-        { error, ra: user.ra },
-        'Could not read the student vínculos from the parser, using the stored histories'
-      );
+      const isMissingStudent =
+        error instanceof UfabcParserError && error.code === 'UFP0015';
+      if (!isMissingStudent) {
+        request.log.warn(
+          { error, ra: user.ra },
+          'Could not read the student vínculos from the parser, using the stored histories'
+        );
+      }
     }
 
     return {
