@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { UfabcParserConnector } from '../../src/connectors/ufabc-parser.js';
 import { StudentNotFound } from '../../src/errors/custom-errors.js';
-import { UfabcParserError } from '../../src/errors/ufabc-parser.js';
 import { AppContext } from '../../src/utils/context.js';
 import { startFakeParser, type FakeParser } from './helpers/fake-parser.js';
 
@@ -36,15 +35,6 @@ const OVERVIEW = {
 let parser: FakeParser;
 let connector: UfabcParserConnector;
 
-async function getRejection(promise: Promise<unknown>) {
-  try {
-    await promise;
-  } catch (error) {
-    return error;
-  }
-  return null;
-}
-
 beforeEach(async () => {
   parser = await startFakeParser();
   connector = new UfabcParserConnector(new AppContext());
@@ -52,58 +42,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await parser.stop();
-});
-
-describe('UfabcParserConnector errors', () => {
-  it('keeps the parser code, status and title', async () => {
-    parser.respond('/v2/components?componentKey=unknown', 404, {
-      code: 'UFP0012',
-      message: 'Component not found',
-      statusCode: 404,
-      title: 'Component Not Found',
-    });
-
-    const error = await getRejection(connector.getComponentByKey('unknown'));
-
-    expect(error).toBeInstanceOf(UfabcParserError);
-    expect(error).toMatchObject({
-      httpStatus: 502,
-      parserCode: 'UFP0012',
-      parserStatus: 404,
-      parserTitle: 'Component Not Found',
-    });
-    expect((error as UfabcParserError).cause).toBeInstanceOf(FetchError);
-  });
-
-  it('does not expose the parser details over HTTP', async () => {
-    parser.respond('/v2/components?componentKey=unknown', 404, {
-      code: 'UFP0012',
-      title: 'Component Not Found',
-    });
-
-    const error = await getRejection(connector.getComponentByKey('unknown'));
-    const httpBody = (error as UfabcParserError).toHttp();
-
-    expect(httpBody.additionalData).toBeNull();
-    expect(JSON.stringify(httpBody)).not.toContain('UFP0012');
-    expect(JSON.stringify(httpBody)).not.toContain('127.0.0.1');
-  });
-
-  it('has no parser code when the body is not a parser error', async () => {
-    parser.respond(COURSES_URL, 404, '<html>Not Found</html>');
-
-    const error = await getRejection(connector.getStudentCourses(RA));
-
-    expect(error).toBeInstanceOf(UfabcParserError);
-    expect(error).toMatchObject({ parserCode: null, parserStatus: 404 });
-  });
-
-  it('has no parser code or status when the parser does not answer', async () => {
-    const error = await getRejection(connector.getStudentCourses(RA));
-
-    expect(error).toBeInstanceOf(UfabcParserError);
-    expect(error).toMatchObject({ parserCode: null, parserStatus: null });
-  });
 });
 
 describe('UfabcParserConnector student lookup', () => {
@@ -119,8 +57,7 @@ describe('UfabcParserConnector student lookup', () => {
     parser.respond(COURSES_URL, 404, { code: 'UFP0032' });
 
     await expect(connector.getStudentCourses(RA)).rejects.toMatchObject({
-      name: 'UfabcParserError',
-      parserCode: 'UFP0032',
+      data: { code: 'UFP0032' },
     });
   });
 
@@ -145,7 +82,7 @@ describe('UfabcParserConnector teacher lookup', () => {
       parser.respond(TEACHER_URL, 404, body);
 
       await expect(connector.getTeacher(LOGIN)).rejects.toBeInstanceOf(
-        UfabcParserError
+        FetchError
       );
     }
   );

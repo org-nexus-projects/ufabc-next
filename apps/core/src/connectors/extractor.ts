@@ -6,7 +6,7 @@ import { BaseRequester } from './base-requester.js';
 export class ExtractorConnector extends BaseRequester {
   protected override readonly redactRequestBody = true;
   private readonly headers = {
-    'x-internal-token': Config.INTERNAL_TOKEN,
+    'x-internal-token': Config.EXTRACTOR_INTERNAL_TOKEN,
     'x-service-id': Config.SERVICE_HEADER,
   };
 

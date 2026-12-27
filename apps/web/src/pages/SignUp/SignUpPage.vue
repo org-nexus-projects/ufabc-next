@@ -378,8 +378,7 @@ const { mutate: mutateSignUp, isPending: isPendingSubmit } = useMutation({
     const message =
       error.status === 500
         ? 'Seu login falhou, tente novamente com o email institucional (@aluno.ufabc.edu.br ou @ufabc.edu.br)'
-        : (error.response?.data.translatedDescription ??
-          error.response?.data.message);
+        : error.response?.data.message;
     ElMessage({
       message,
       type: 'error',
@@ -416,15 +415,11 @@ const handleEmailError = computed(() => {
   }
 
   if (error?.response.status === 400) {
-    return (
-      error.response.data.translatedDescription ?? error.response.data.message
-    );
+    return error.response.data.message;
   }
 
   if (error?.status === 403) {
-    return (
-      error.response.data.translatedDescription ?? error.response.data.message
-    );
+    return error.response.data.message;
   }
 
   return 'Um Erro inesperado ocorreu, tente novamente';

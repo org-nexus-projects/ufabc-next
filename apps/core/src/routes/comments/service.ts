@@ -2,7 +2,11 @@ import type { AnyObject, QueryFilter as FilterQuery, Types } from 'mongoose';
 
 import { type Comment, CommentModel } from '@/models/Comment.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
-import { type Reaction, ReactionModel } from '@/models/Reaction.js';
+import {
+  type Reaction,
+  type ReactionDocument,
+  ReactionModel,
+} from '@/models/Reaction.js';
 
 export async function findById(id: string) {
   const enrollment = await EnrollmentModel.findById(id);
@@ -72,7 +76,7 @@ export async function findReactionById(filter: FilterQuery<Reaction>) {
   return reaction;
 }
 
-export async function deleteReaction(commentId: Types.ObjectId) {
-  const deletedReaction = await ReactionModel.deleteOne({ comment: commentId });
+export async function deleteReaction(reaction: ReactionDocument) {
+  const deletedReaction = await reaction.deleteOne();
   return deletedReaction;
 }

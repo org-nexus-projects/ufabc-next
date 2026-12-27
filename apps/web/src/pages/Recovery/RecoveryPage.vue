@@ -54,15 +54,11 @@ const handleEmailError = computed(() => {
   const error = fetchEmailError.value as any;
 
   if (error.response?.status === 400) {
-    return (
-      error.response.data.translatedDescription ?? error.response.data.message
-    );
+    return error.response.data.message;
   }
 
   if (error.response?.status === 403) {
-    return (
-      error.response.data.translatedDescription ?? error.response.data.message
-    );
+    return error.response.data.message;
   }
 
   return 'Um Erro inesperado ocorreu, tente novamente';

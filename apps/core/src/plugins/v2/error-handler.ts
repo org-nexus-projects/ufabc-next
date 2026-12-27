@@ -6,8 +6,10 @@ import type {
   FastifyRequest,
 } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
+import { FetchError } from 'ofetch';
 
 import { NextError } from '@/errors/base-error.js';
+import { ExternalServiceFailed } from '@/errors/custom-errors.js';
 
 export default fp(
   (app: FastifyInstance) => {
@@ -47,6 +49,19 @@ export default fp(
           );
 
           const httpBody = error.toHttp();
+          reply.status(httpBody.statusCode);
+          reply.send({
+            ...httpBody,
+            error: httpBody.title,
+            message: httpBody.description,
+          });
+          return;
+        }
+
+        if (error instanceof FetchError) {
+          request.log.error({ error, request: requestContext }, error.message);
+
+          const httpBody = new ExternalServiceFailed().toHttp();
           reply.status(httpBody.statusCode);
           reply.send({
             ...httpBody,

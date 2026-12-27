@@ -99,12 +99,10 @@ COPY --chown=core:backend --from=deployer /workspace/.gitsecret  ./.gitsecret
 
 # Decrypt the global .env file
 RUN echo "$GIT_SECRET_PRIVATE_KEY" >> ./private-container-file-key
-RUN gpg --batch --yes --pinentry-mode loopback --import ./private-container-file-key
-
-RUN git secret reveal -p ${GIT_SECRET_PASSWORD}
-
-# Remove the secret key file after decryption
-RUN rm -f ./private-container-file-key
+# In a single layer: gpg's key daemon can leave a lock behind that blocks the next one
+RUN gpg --batch --yes --pinentry-mode loopback --import ./private-container-file-key \
+  && git secret reveal -p ${GIT_SECRET_PASSWORD} \
+  && rm -rf ./private-container-file-key /root/.gnupg
 
 EXPOSE 5000
 

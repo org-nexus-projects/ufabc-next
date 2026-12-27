@@ -65,8 +65,7 @@ export class CmccPlansService extends BaseService {
     const alreadyStored = archive.status === 'stored';
 
     try {
-      const fileBuffer = await this.cmccConnector.downloadPlan(url);
-      const buffer = Buffer.from(fileBuffer);
+      const buffer = await this.cmccConnector.downloadPlan(url);
       const checksum = createHash('sha256').update(buffer).digest('hex');
 
       if (archive.checksum === checksum) {
