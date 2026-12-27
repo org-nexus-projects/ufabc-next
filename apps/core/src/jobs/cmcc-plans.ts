@@ -5,6 +5,7 @@ import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
 import { CmccPlansService } from '@/services/cmcc-plans-service.js';
 import { AppContext } from '@/utils/context.js';
+import { isCmccPlanUrl } from '@/utils/download-url.js';
 
 export const cmccPlansScheduleJob = defineJob(JOB_NAMES.CMCC_PLANS_SCHEDULE)
   .input(z.object({}))
@@ -26,7 +27,7 @@ export const cmccPlanJob = defineJob(JOB_NAMES.CMCC_PLAN)
   .input(
     z.object({
       componentId: z.string(),
-      url: z.string().url(),
+      url: z.string().refine(isCmccPlanUrl),
     })
   )
   .concurrency(3)

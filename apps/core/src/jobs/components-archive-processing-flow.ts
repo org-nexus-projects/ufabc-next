@@ -7,6 +7,7 @@ import { JOB_NAMES } from '@/constants.js';
 import { ArchiveEngine } from '@/services/archive-engine.js';
 import { ComponentArchivesService } from '@/services/component-archives-service.js';
 import { AppContext } from '@/utils/context.js';
+import { isUniversityUrl } from '@/utils/download-url.js';
 
 const componentSchema = z.object({
   fullname: z.string(),
@@ -73,7 +74,11 @@ export const componentsArchivesProcessingJob = defineJob(
     const pendingFiles: Array<{ sourceUrl: string; url: string }> = [];
 
     for (const file of files) {
-      if (file.isFresh || file.url === undefined) {
+      if (
+        file.isFresh ||
+        file.url === undefined ||
+        !isUniversityUrl(file.url)
+      ) {
         continue;
       }
 
@@ -120,7 +125,7 @@ export const pdfDownloadJob = defineJob(
     z.object({
       component: z.string(),
       componentId: z.string(),
-      rawUrl: z.string().url(),
+      rawUrl: z.string().refine(isUniversityUrl),
       session: z
         .object({
           sessKey: z.string(),
