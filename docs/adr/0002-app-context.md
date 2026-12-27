@@ -31,7 +31,7 @@ sem o trace, e não dava para seguir uma requisição até o último job.
 - Arquivos passam pelo `StorageConnector(context)`, que esconde o S3: quem chama
   informa a chave, não o bucket nem o cliente. O cliente S3 é um por processo.
 - O `JobManager` do processo fica no `ProcessSingleton` `jobManager`, registrado
-  pelo plugin que o cria.
+  em `app.ts` na inicialização.
 
 Não há `context.db`: os models do Mongoose são globais e não existe transação
 de ambiente para compartilhar.

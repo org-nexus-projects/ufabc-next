@@ -4,7 +4,6 @@ import { fastifyPlugin as fp } from 'fastify-plugin';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import { buildApp } from '../../src/app.js';
-import { jobManager } from '@/utils/job-manager.js';
 
 describe('Bull Board Security (Blackbox)', () => {
   let stack: TestStack;
@@ -19,7 +18,6 @@ describe('Bull Board Security (Blackbox)', () => {
       config: { ...stack.config, NODE_ENV: 'test' },
     });
 
-    await jobManager.get().start();
     await app.ready();
   });
 
