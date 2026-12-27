@@ -1,24 +1,14 @@
 import { pino, stdSerializers, type Logger } from 'pino'
 
-import { redactSecrets } from './sanitize'
+import { REDACTED_PATHS, REDACTED_VALUE, redactError } from './redaction'
 
 export type Env = 'dev' | 'production'
 
-const REDACTED_PATHS = [
-  'headers.authorization',
-  'headers.cookie',
-  'headers["set-cookie"]',
-  'headers["session-id"]',
-  'headers["sess-key"]',
-  'headers.sesskey',
-  'headers.sessionid',
-  'headers["x-api-key"]',
-  'headers["x-internal-token"]',
-  'headers["x-service-id"]',
-  'headers["requester-key"]',
-  'data.session.sessKey',
-  'data.session.sessionId',
-]
+const SESSION_PATHS = ['data.session.sessKey', 'data.session.sessionId']
+
+function serializeError(error: Error) {
+  return redactError(stdSerializers.err(error))
+}
 
 const DEFAULT_LEVEL: Record<Env, string> = { dev: 'debug', production: 'info' }
 
@@ -55,12 +45,14 @@ export function createServerLogger(env: Env, level?: string) {
   const pinoOptions: Record<string, unknown> = {
     level: levelOption,
     timestamp: pino.stdTimeFunctions.isoTime,
-    redact: { paths: REDACTED_PATHS, censor: '[REDACTED]' },
+    redact: {
+      paths: [...REDACTED_PATHS, ...SESSION_PATHS],
+      censor: REDACTED_VALUE,
+    },
     messageKey: 'message',
-    hooks: { streamWrite: redactSecrets },
     serializers: {
-      error: stdSerializers.err,
-      err: stdSerializers.err,
+      error: serializeError,
+      err: serializeError,
     },
   }
 

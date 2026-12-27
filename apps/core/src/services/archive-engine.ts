@@ -12,16 +12,14 @@ import {
   MAX_ARCHIVE_BYTES,
   PDF_VALIDATION_CONCURRENCY,
 } from '@/constants.js';
-import {
-  ArchiveFileTooLarge,
-  ArchiveParseFailed,
-} from '@/errors/custom-errors.js';
+import { ArchiveParseFailed } from '@/errors/custom-errors.js';
 import type { ComponentDocument } from '@/models/Component.js';
 import { findTeacher } from '@/models/Teacher.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
 import type { AppContext } from '@/utils/context.js';
+import { limitStream } from '@/utils/limit-stream.js';
 import { logger } from '@/utils/logger.js';
 
 export type MoodleSession = {
@@ -608,7 +606,7 @@ export class ArchiveEngine {
 
     const hash = createHash('sha256');
     const hashingStream = Readable.from(
-      this.hashChunks(download.stream, hash, componentId, s3Key)
+      this.hashChunks(download.stream, hash)
     );
 
     try {
@@ -629,25 +627,8 @@ export class ArchiveEngine {
     };
   }
 
-  private async *hashChunks(
-    source: AsyncIterable<Buffer>,
-    hash: Hash,
-    componentId: string,
-    s3Key: string
-  ) {
-    let totalBytes = 0;
-
-    for await (const chunk of source) {
-      totalBytes += chunk.byteLength;
-
-      if (totalBytes > MAX_ARCHIVE_BYTES) {
-        this.logger.warn(
-          { componentId, maxBytes: MAX_ARCHIVE_BYTES, s3Key, totalBytes },
-          'Archive exceeds the size limit'
-        );
-        throw new ArchiveFileTooLarge(MAX_ARCHIVE_BYTES);
-      }
-
+  private async *hashChunks(source: AsyncIterable<Buffer>, hash: Hash) {
+    for await (const chunk of limitStream(source, MAX_ARCHIVE_BYTES)) {
       hash.update(chunk);
       yield chunk;
     }

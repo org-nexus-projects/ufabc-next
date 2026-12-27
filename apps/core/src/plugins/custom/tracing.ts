@@ -2,7 +2,7 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest }
 
 import { fastifyPlugin as fp } from 'fastify-plugin';
 
-import { serializeQueryParams } from '@next/logger/sanitize';
+import { redactHeaders, redactQuery, redactUrl } from '@next/logger/redaction';
 
 import { TRACING_DIRECTION, TRACING_MESSAGES } from '@/constants.js';
 
@@ -20,9 +20,9 @@ export default fp(async (app: FastifyInstance) => {
       {
         direction: TRACING_DIRECTION.INCOMING,
         method: request.method,
-        url: request.url,
-        headers: request.headers, // Redaction should happen at the Pino level
-        queryParams: serializeQueryParams(request.query),
+        url: redactUrl(request.url),
+        headers: redactHeaders(request.headers),
+        queryParams: redactQuery(request.query),
       },
       TRACING_MESSAGES.INCOMING_REQUEST
     );
@@ -34,13 +34,13 @@ export default fp(async (app: FastifyInstance) => {
     const logData = {
       direction: TRACING_DIRECTION.OUTGOING,
       method: request.method,
-      path: request.url,
+      path: redactUrl(request.url),
       status,
       duration: reply.elapsedTime,
-      headers: reply.getHeaders(),
+      headers: redactHeaders(reply.getHeaders()),
       userAgent: request.headers['user-agent'],
       ip: request.ip,
-      queryParams: serializeQueryParams(request.query),
+      queryParams: redactQuery(request.query),
       params: request.params,
     };
 

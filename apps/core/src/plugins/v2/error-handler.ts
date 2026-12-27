@@ -1,4 +1,4 @@
-import { serializeQueryParams } from '@next/logger/sanitize';
+import { redactQuery, redactUrl } from '@next/logger/redaction';
 import type {
   FastifyError,
   FastifyInstance,
@@ -23,8 +23,8 @@ export default fp(
         const requestContext = {
           method: request.method,
           params: request.params,
-          query: serializeQueryParams(request.query),
-          url: request.url,
+          query: redactQuery(request.query),
+          url: redactUrl(request.url),
         };
 
         if (error.validation) {
