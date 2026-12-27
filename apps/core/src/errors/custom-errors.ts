@@ -240,6 +240,18 @@ export class ExternalServiceFailed extends NextError {
   }
 }
 
+export class UnexpectedError extends NextError {
+  constructor() {
+    super(
+      'Internal Server Error',
+      'NEX0024',
+      500,
+      'Algo de errado aconteceu. Tente novamente mais tarde.',
+      'Algo de errado aconteceu. Tente novamente mais tarde.'
+    );
+  }
+}
+
 export class StudentNotFound extends NextError {
   constructor() {
     super(

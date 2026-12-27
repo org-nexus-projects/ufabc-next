@@ -9,7 +9,10 @@ import { fastifyPlugin as fp } from 'fastify-plugin';
 import { FetchError } from 'ofetch';
 
 import { NextError } from '@/errors/base-error.js';
-import { ExternalServiceFailed } from '@/errors/custom-errors.js';
+import {
+  ExternalServiceFailed,
+  UnexpectedError,
+} from '@/errors/custom-errors.js';
 
 export default fp(
   (app: FastifyInstance) => {
@@ -58,10 +61,19 @@ export default fp(
           return;
         }
 
-        if (error instanceof FetchError) {
+        const hasHttpStatus =
+          typeof error.statusCode === 'number' &&
+          error.statusCode >= 400 &&
+          error.statusCode < 600;
+
+        if (error instanceof FetchError || !hasHttpStatus) {
           request.log.error({ error, request: requestContext }, error.message);
 
-          const httpBody = new ExternalServiceFailed().toHttp();
+          const publicError =
+            error instanceof FetchError
+              ? new ExternalServiceFailed()
+              : new UnexpectedError();
+          const httpBody = publicError.toHttp();
           reply.status(httpBody.statusCode);
           reply.send({
             ...httpBody,
@@ -71,36 +83,20 @@ export default fp(
           return;
         }
 
-        if (error instanceof Error) {
-          const statusCode =
-            'statusCode' in error &&
-            typeof error.statusCode === 'number' &&
-            error.statusCode >= 400 &&
-            error.statusCode < 600
-              ? error.statusCode
-              : 500;
+        const { statusCode = 500 } = error;
 
-          if (statusCode >= 500) {
-            request.log.error(
-              { error, request: requestContext },
-              error.message
-            );
-          } else {
-            request.log.warn({ error, request: requestContext }, error.message);
-          }
-
-          reply.status(statusCode);
-          reply.send({
-            error: error.name,
-            message: error.message,
-            statusCode,
-          });
-          return;
+        if (statusCode >= 500) {
+          request.log.error({ error, request: requestContext }, error.message);
+        } else {
+          request.log.warn({ error, request: requestContext }, error.message);
         }
 
-        if (!error) {
-          return;
-        }
+        reply.status(statusCode);
+        reply.send({
+          error: error.name,
+          message: error.message,
+          statusCode,
+        });
       }
     );
   },
