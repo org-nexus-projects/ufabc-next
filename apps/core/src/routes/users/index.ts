@@ -4,7 +4,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { QueueConnector } from '@/connectors/queue-connector.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { JOB_NAMES } from '@/constants.js';
-import { UfabcParserError } from '@/errors/ufabc-parser.js';
+import { StudentHasUfabcContract } from '@/errors/custom-errors.js';
 import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
 import { StudentModel } from '@/models/Student.js';
 import { UserModel, type User } from '@/models/User.js';
@@ -113,56 +113,29 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       const { email, ra } = request.body;
       const ufabcParserConnector = new UfabcParserConnector(request.context);
 
-      try {
-        const student = await ufabcParserConnector.getStudent(ra);
-        const hasUfabcContract = await ufabcParserConnector.getTeacher(
-          student.login
+      const student = await ufabcParserConnector.getStudentCourses(ra);
+      const teacher = await ufabcParserConnector.getTeacher(student.login);
+
+      if (teacher) {
+        throw new StudentHasUfabcContract();
+      }
+
+      const normalizedEmail = email.toLowerCase();
+      const emailMatch = student.email.find(
+        (e) => e.toLowerCase() === normalizedEmail
+      );
+      if (!emailMatch) {
+        return reply.badRequest(
+          'O email informado não corresponde ao email institucional vinculado ao RA.'
         );
+      }
 
-        if (hasUfabcContract) {
-          return reply.forbidden('O aluno não pode ter contrato com a UFABC.');
-        }
-
-        if (!Array.isArray(student.email)) {
-          request.log.error({
-            msg: 'student.email is not an array',
-            ra,
-            studentEmail: student.email,
-          });
-          return reply.internalServerError(
-            'Dados do aluno inválidos. Tente novamente mais tarde.'
-          );
-        }
-
-        const normalizedEmail = email.toLowerCase();
-        const emailMatch = student.email.find(
-          (e) => e.toLowerCase() === normalizedEmail
-        );
-        if (!emailMatch) {
-          return reply.badRequest(
-            'O email informado não corresponde ao email institucional vinculado ao RA.'
-          );
-        }
-
-        if (student.email.length > 1) {
-          request.log.warn({
-            msg: 'User has multiple emails due to employment contract with UFABC or post graduation',
-            ra,
-            emails: student.email,
-          });
-        }
-      } catch (error: unknown) {
-        request.log.error({ msg: 'error validating student', error });
-        if (error instanceof UfabcParserError) {
-          if (error.code === 'UFP0015') {
-            return reply.badRequest('O RA digitado não existe.');
-          }
-          if (error.code === 'UFP0031') {
-            return;
-          }
-          return reply.internalServerError();
-        }
-        return reply.internalServerError('Erro de validação inesperado');
+      if (student.email.length > 1) {
+        request.log.warn({
+          msg: 'User has multiple emails due to employment contract with UFABC or post graduation',
+          ra,
+          emails: student.email,
+        });
       }
 
       try {
@@ -286,42 +259,13 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
       const ufabcParserConnector = new UfabcParserConnector(request.context);
       const { ra } = request.query;
 
-      try {
-        const student = await ufabcParserConnector.getStudent(ra);
-        await ufabcParserConnector.getTeacher(student.login);
+      const student = await ufabcParserConnector.getStudentCourses(ra);
+      await ufabcParserConnector.getTeacher(student.login);
 
-        if (!Array.isArray(student.email)) {
-          request.log.error({
-            msg: 'student.email is not an array',
-            ra,
-            studentEmail: student.email,
-          });
-          return reply.internalServerError(
-            'Dados do aluno inválidos. Tente novamente mais tarde.'
-          );
-        }
-
-        const email =
-          student.email.find((e) => e.endsWith('@aluno.ufabc.edu.br')) ??
-          student.email.find((e) => e.endsWith('@ufabc.edu.br'));
-        return reply.send({ email: email! });
-      } catch (error) {
-        request.log.error({ msg: 'error checking email', error });
-        if (error instanceof UfabcParserError) {
-          if (error.code === 'UFP0015') {
-            return reply.badRequest(
-              'O RA digitado não existe. Por favor, tente novamente'
-            );
-          }
-
-          if (error.code === 'UFP0031') {
-            return reply.forbidden(
-              'O aluno não pode ter contrato de trabalho com a UFABC'
-            );
-          }
-        }
-        return reply.internalServerError();
-      }
+      const email =
+        student.email.find((e) => e.endsWith('@aluno.ufabc.edu.br')) ??
+        student.email.find((e) => e.endsWith('@ufabc.edu.br'));
+      return reply.send({ email: email! });
     }
   );
 
