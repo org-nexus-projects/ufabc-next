@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { Config } from '@/config.js';
-import { createToken, verifyToken } from '@/plugins/custom/token-generator.js';
+import { createToken, verifyToken } from '@/utils/token.js';
 
 const confirmationPayloadSchema = z.object({
   email: z.email(),

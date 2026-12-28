@@ -18,8 +18,8 @@ import {
 import { buildApp } from '@/app.js';
 import { Config } from '@/config.js';
 import { UserModel } from '@/models/User.js';
-import { createToken } from '@/plugins/custom/token-generator.js';
 import { createGoogleLinkToken } from '@/utils/google-link-token.js';
+import { createToken } from '@/utils/token.js';
 
 const mocks = vi.hoisted(() => ({ ofetch: vi.fn() }));
 

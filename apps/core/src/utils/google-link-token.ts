@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { Config } from '@/config.js';
 import { GOOGLE_LINK_TOKEN_TTL_SECONDS } from '@/constants.js';
-import { createToken, verifyToken } from '@/plugins/custom/token-generator.js';
+import { createToken, verifyToken } from '@/utils/token.js';
 
 const googleLinkSchema = z.object({
   purpose: z.literal('google-link'),
