@@ -323,3 +323,27 @@ export class InvalidConfirmationToken extends NextError {
     );
   }
 }
+
+export class Unauthenticated extends NextError {
+  constructor() {
+    super(
+      'Unauthenticated',
+      'NEX0027',
+      401,
+      'You must be authenticated to access this route',
+      'Você precisa estar autenticado para acessar esta rota'
+    );
+  }
+}
+
+export class Forbidden extends NextError {
+  constructor() {
+    super(
+      'Forbidden',
+      'NEX0028',
+      403,
+      'You are not authorized to access this resource.',
+      'Você não tem permissão para acessar este recurso'
+    );
+  }
+}

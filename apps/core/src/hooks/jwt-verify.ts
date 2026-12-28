@@ -1,14 +1,11 @@
 import type { preHandlerAsyncHookHandler } from 'fastify';
 
-export const jwtVerifyHook: preHandlerAsyncHookHandler = async (
-  request,
-  reply
-) => {
+import { Unauthenticated } from '@/errors/custom-errors.js';
+
+export const jwtVerifyHook: preHandlerAsyncHookHandler = async (request) => {
   try {
     await request.jwtVerify();
   } catch {
-    return reply
-      .status(401)
-      .send({ message: 'You must be authenticated to access this route' });
+    throw new Unauthenticated();
   }
 };

@@ -1,15 +1,15 @@
 import type { preHandlerAsyncHookHandler } from 'fastify';
 
+import { Forbidden, Unauthenticated } from '@/errors/custom-errors.js';
+
 export const permissionVerifyHook = (
   allowedPermissions: readonly string[]
 ): preHandlerAsyncHookHandler => {
-  return async (request, reply) => {
+  return async (request) => {
     try {
       await request.jwtVerify();
     } catch {
-      return reply.unauthorized(
-        'You must be authenticated to access this route'
-      );
+      throw new Unauthenticated();
     }
 
     const hasPermission = request.user.permissions.some((permission) =>
@@ -17,7 +17,7 @@ export const permissionVerifyHook = (
     );
 
     if (!hasPermission) {
-      return reply.forbidden('You are not authorized to access this resource.');
+      throw new Forbidden();
     }
   };
 };
