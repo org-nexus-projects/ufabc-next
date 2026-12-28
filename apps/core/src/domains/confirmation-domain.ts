@@ -8,10 +8,11 @@ const confirmationPayloadSchema = z.object({
 });
 
 export class ConfirmationDomain {
-  createToken = (email: string) =>
-    createToken(JSON.stringify({ email }), Config);
+  createToken(email: string) {
+    return createToken(JSON.stringify({ email }), Config);
+  }
 
-  readEmail = (token: string) => {
+  readEmail(token: string) {
     try {
       const payload = JSON.parse(verifyToken(token, Config));
       const parsed = confirmationPayloadSchema.safeParse(payload);
@@ -24,5 +25,5 @@ export class ConfirmationDomain {
     } catch {
       return null;
     }
-  };
+  }
 }

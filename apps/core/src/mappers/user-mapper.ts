@@ -2,7 +2,7 @@ import type { UserDocument } from '@/models/User.js';
 import { maskEmail } from '@/utils/mask-email.js';
 
 export class UserMapper {
-  toInfoResponse = (user: UserDocument, isSynced: boolean) => {
+  toInfoResponse(user: UserDocument, isSynced: boolean) {
     let email = user.email ?? null;
     if (email !== null && !user.confirmed) {
       email = maskEmail(email);
@@ -19,17 +19,25 @@ export class UserMapper {
       permissions: user.permissions ?? [],
       ra: user.ra ?? null,
     };
-  };
+  }
 
-  toRaResponse = (user: UserDocument) => ({
-    active: user.active,
-    confirmed: user.confirmed,
-    ra: user.ra ?? null,
-  });
+  toRaResponse(user: UserDocument) {
+    return {
+      active: user.active,
+      confirmed: user.confirmed,
+      ra: user.ra ?? null,
+    };
+  }
 
-  toGoogleLinkResponse = (linkToken: string) => ({ linkToken });
+  toGoogleLinkResponse(linkToken: string) {
+    return { linkToken };
+  }
 
-  toMessageResponse = (message: string) => ({ message });
+  toMessageResponse(message: string) {
+    return { message };
+  }
 
-  toSessionResponse = (token: string) => ({ token });
+  toSessionResponse(token: string) {
+    return { token };
+  }
 }
