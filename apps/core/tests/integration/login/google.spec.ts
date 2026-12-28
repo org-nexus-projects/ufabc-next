@@ -17,9 +17,9 @@ import {
 
 import { buildApp } from '@/app.js';
 import { Config } from '@/config.js';
+import { CONFIRMATION_TOKEN_TTL_SECONDS } from '@/constants.js';
+import { AccountTokenDomain } from '@/domains/account-token-domain.js';
 import { UserModel } from '@/models/User.js';
-import { createToken } from '@/plugins/custom/token-generator.js';
-import { createGoogleLinkToken } from '@/utils/google-link-token.js';
 
 const mocks = vi.hoisted(() => ({ ofetch: vi.fn() }));
 
@@ -123,8 +123,14 @@ describe('Google login', () => {
     const invalidTokens = [
       otherUser._id.toString(),
       'not-a-token',
-      createToken(JSON.stringify({ userId: otherUser._id }), Config),
-      createToken(JSON.stringify({ email: otherUser.email }), Config),
+      new AccountTokenDomain().createToken(
+        JSON.stringify({ userId: otherUser._id }),
+        CONFIRMATION_TOKEN_TTL_SECONDS
+      ),
+      new AccountTokenDomain().createToken(
+        JSON.stringify({ email: otherUser.email }),
+        CONFIRMATION_TOKEN_TTL_SECONDS
+      ),
     ];
 
     for (const linkToken of invalidTokens) {
@@ -137,7 +143,9 @@ describe('Google login', () => {
 
   it('rejects an expired link token', async () => {
     const otherUser = await createUser(randomUUID());
-    const linkToken = createGoogleLinkToken(otherUser._id.toString());
+    const linkToken = new AccountTokenDomain().createGoogleLinkToken(
+      otherUser._id.toString()
+    );
     const twoHoursFromNow = Date.now() + 2 * 60 * 60 * 1000;
     vi.spyOn(Date, 'now').mockReturnValue(twoHoursFromNow);
 
@@ -182,7 +190,11 @@ describe('Google login', () => {
 
     const response = await app.inject({
       method: 'POST',
-      payload: { token: createGoogleLinkToken(user._id.toString()) },
+      payload: {
+        token: new AccountTokenDomain().createGoogleLinkToken(
+          user._id.toString()
+        ),
+      },
       url: '/users/confirm',
     });
     const signedInResponse = await app.inject({
@@ -190,7 +202,11 @@ describe('Google login', () => {
         authorization: `Bearer ${app.jwt.sign({ _id: user._id } as never)}`,
       },
       method: 'POST',
-      payload: { token: createGoogleLinkToken(user._id.toString()) },
+      payload: {
+        token: new AccountTokenDomain().createGoogleLinkToken(
+          user._id.toString()
+        ),
+      },
       url: '/users/confirm',
     });
 

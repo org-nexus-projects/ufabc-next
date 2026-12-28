@@ -2,7 +2,7 @@ import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import { jwtVerifyHook } from '@/hooks/jwt-verify.js';
+import { requireAuth } from '@/hooks/auth.js';
 import { isSession, moodleSession } from '@/hooks/moodle-session.js';
 import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
 import { ComponentModel } from '@/models/Component.js';
@@ -228,7 +228,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(mappedComponents);
     },
     method: 'GET',
-    preHandler: [jwtVerifyHook],
+    preHandler: [requireAuth],
     schema: {
       querystring: z.object({
         season: z.string().default(currentQuad()),

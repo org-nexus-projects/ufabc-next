@@ -57,7 +57,7 @@ Quota counters, rate limits and permission checks are Next's: they are about stu
 
 ## Controllers (LAY-2, LAY-8, LAY-12)
 
-Parse the request, call the service, return. Every route declares its zod schemas and a `preHandler`: `jwtVerifyHook`, or `permissionVerifyHook([...])` for a gated feature (see `rollout.md`). Cache lookups through `app.cache` are fine in the controller, as in `teacher-summary-controller.ts`.
+Parse the request, call the service, return. Every route declares its zod schemas and a `preHandler`: `requireAuth`, or `requirePermission([...])` for a gated feature (see `rollout.md`). Cache lookups through `app.cache` are fine in the controller, as in `teacher-summary-controller.ts`.
 
 ## Services, repositories, mappers (LAY-5 … LAY-9)
 

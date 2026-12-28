@@ -108,7 +108,7 @@ export const authenticationController: FastifyPluginAsyncZod = async (app) => {
         return reply.badRequest('Component not found');
       }
 
-      const jwtToken = new SessionDomain(app.jwt).createToken(user);
+      const jwtToken = new SessionDomain().createToken(user);
 
       request.log.info(
         { userId: user._id },

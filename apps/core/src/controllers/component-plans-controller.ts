@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { ARCHIVE_READERS } from '@/constants.js';
-import { permissionVerifyHook } from '@/hooks/permission-verify.js';
+import { requirePermission } from '@/hooks/auth.js';
 import {
   componentPlanResponseSchema,
   planParamsSchema,
@@ -18,7 +18,7 @@ export const componentPlansController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(plan);
     },
     method: 'GET',
-    preHandler: [permissionVerifyHook(ARCHIVE_READERS)],
+    preHandler: [requirePermission(ARCHIVE_READERS)],
     schema: {
       params: planParamsSchema,
       response: { 200: componentPlanResponseSchema },

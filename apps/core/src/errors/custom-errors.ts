@@ -311,3 +311,51 @@ export class StudentAlreadyRegistered extends NextError {
     );
   }
 }
+
+export class InvalidConfirmationToken extends NextError {
+  constructor() {
+    super(
+      'Invalid Confirmation Token',
+      'NEX0026',
+      400,
+      'Invalid or expired confirmation token',
+      'Token de confirmação inválido ou expirado'
+    );
+  }
+}
+
+export class InvalidAccountToken extends NextError {
+  constructor() {
+    super(
+      'Invalid Account Token',
+      'NEX0029',
+      400,
+      'Invalid or expired account token',
+      'Token de conta inválido ou expirado'
+    );
+  }
+}
+
+export class Unauthenticated extends NextError {
+  constructor() {
+    super(
+      'Unauthenticated',
+      'NEX0027',
+      401,
+      'You must be authenticated to access this route',
+      'Você precisa estar autenticado para acessar esta rota'
+    );
+  }
+}
+
+export class Forbidden extends NextError {
+  constructor() {
+    super(
+      'Forbidden',
+      'NEX0028',
+      403,
+      'You are not authorized to access this resource.',
+      'Você não tem permissão para acessar este recurso'
+    );
+  }
+}

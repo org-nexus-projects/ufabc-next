@@ -34,7 +34,7 @@ export const handlers = [
     HttpResponse.json(componentPlan)
   ),
   http.post(`${baseUrl}/backoffice/token`, () => HttpResponse.json({})),
-  http.get(`${baseUrl}/users/info`, () => HttpResponse.json(user)),
+  http.get(`${baseUrl}/v2/users/me`, () => HttpResponse.json(user)),
   http.get(`${baseUrl}/entities/enrollments`, () =>
     HttpResponse.json(enrollments)
   ),
@@ -81,10 +81,13 @@ export const handlers = [
   http.get(`${baseUrl}/entities/subjects/search`, () =>
     HttpResponse.json(subjectSearch)
   ),
-  http.delete(`${baseUrl}/users/remove`, () => HttpResponse.json({})),
-  http.post(`${baseUrl}/users/confirm`, () => HttpResponse.json({})),
+  http.delete(`${baseUrl}/v2/users/me`, () => HttpResponse.json({})),
+  http.post(`${baseUrl}/v2/users/me/confirmation`, () => HttpResponse.json({})),
+  http.post(`${baseUrl}/v2/users/me/confirmation-email`, () =>
+    HttpResponse.json({})
+  ),
+  http.post(`${baseUrl}/v2/users/me/google-link`, () => HttpResponse.json({})),
   http.post(`${baseUrl}/v2/users/recover`, () => HttpResponse.json({})),
-  http.post(`${baseUrl}/users/resend`, () => HttpResponse.json({})),
   http.post(`${baseUrl}/v2/users/sign-up`, () => HttpResponse.json({})),
   http.post(`${baseUrl}/comments/`, () => HttpResponse.json({})),
   http.put(`${baseUrl}/comments/*`, () => HttpResponse.json({})),

@@ -17,7 +17,7 @@ import {
 
 import { buildApp } from '@/app.js';
 import { UserModel } from '@/models/User.js';
-import { readGoogleLinkToken } from '@/utils/google-link-token.js';
+import { AccountTokenDomain } from '@/domains/account-token-domain.js';
 
 const mocks = vi.hoisted(() => ({
   createPage: vi.fn(),
@@ -119,7 +119,9 @@ describe('Email and help jobs', () => {
     expect(recoveryUrl.href).not.toContain(user._id.toString());
 
     const linkToken = recoveryUrl.searchParams.get('linkToken') ?? '';
-    expect(readGoogleLinkToken(linkToken)).toBe(user._id.toString());
+    expect(new AccountTokenDomain().readGoogleLinkUserId(linkToken)).toBe(
+      user._id.toString()
+    );
   });
 
   it('sends a confirmation link the portal can confirm', async () => {
@@ -143,9 +145,7 @@ describe('Email and help jobs', () => {
     expect(sentEmail.template).toBe('Confirmation');
 
     const confirmationToken = sentEmail.data.url.split('token=')[1];
-    expect(app.verifyToken(confirmationToken, app.config)).toBe(
-      JSON.stringify({ email })
-    );
+    expect(app.verifyToken(confirmationToken)).toBe(JSON.stringify({ email }));
   });
 
   it('registers the help request with its image', async () => {

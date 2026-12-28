@@ -49,14 +49,19 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async confirmSignup(token: string) {
-    return await this.request<UserConfirmResponse>('/users/confirm', {
-      body: { token },
-      method: 'POST',
-    });
+    return await this.request<UserConfirmResponse>(
+      '/v2/users/me/confirmation',
+      {
+        body: { token },
+        method: 'POST',
+      }
+    );
   }
 
   async resendEmail() {
-    return await this.request('/users/resend', { method: 'POST' });
+    return await this.request('/v2/users/me/confirmation-email', {
+      method: 'POST',
+    });
   }
 
   async recovery(ra: string) {
@@ -67,11 +72,11 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async deleteUser() {
-    return await this.request('/users/remove', { method: 'DELETE' });
+    return await this.request('/v2/users/me', { method: 'DELETE' });
   }
 
   async getUserInfo() {
-    return await this.request<User>('/users/info');
+    return await this.request<User>('/v2/users/me');
   }
 
   async getWhatsappToken(token: string, component?: string | string[]) {

@@ -14,7 +14,7 @@ import {
   deactivateUserSchema,
   resendEmailSchema,
 } from '@/schemas/user.js';
-import { createGoogleLinkToken } from '@/utils/google-link-token.js';
+import { AccountTokenDomain } from '@/domains/account-token-domain.js';
 import { maskEmail } from '@/utils/mask-email.js';
 import { SessionDomain } from '@/domains/session-domain.js';
 
@@ -83,7 +83,11 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     '/google-link',
     { schema: createGoogleLinkSchema },
     async (request) => {
-      return { linkToken: createGoogleLinkToken(request.user._id) };
+      return {
+        linkToken: new AccountTokenDomain().createGoogleLinkToken(
+          request.user._id
+        ),
+      };
     }
   );
 
@@ -113,7 +117,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     { schema: confirmUserSchema },
     async (request, reply) => {
       const { token } = request.body;
-      const notConfirmedUser = app.verifyToken(token, app.config);
+      const notConfirmedUser = app.verifyToken(token);
 
       if (!notConfirmedUser) {
         return reply.badRequest('Invalid token');
@@ -137,7 +141,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
       const confirmedUser = await user.save();
 
-      const jwtToken = new SessionDomain(app.jwt).createToken(confirmedUser);
+      const jwtToken = new SessionDomain().createToken(confirmedUser);
 
       return {
         token: jwtToken,

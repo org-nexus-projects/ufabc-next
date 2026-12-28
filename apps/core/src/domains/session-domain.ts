@@ -1,22 +1,34 @@
-import type { FastifyInstance } from 'fastify';
+import { createHmac } from 'node:crypto';
+
 import type { Types } from 'mongoose';
 
-import { SESSION_TOKEN_TTL } from '@/constants.js';
+import { Config } from '@/config.js';
+import { SESSION_TOKEN_TTL_SECONDS } from '@/constants.js';
 import type { User } from '@/models/User.js';
 
 type SessionUser = Pick<User, 'confirmed' | 'email' | 'permissions' | 'ra'> & {
   _id: Types.ObjectId;
 };
 
+const JWT_HEADER = Buffer.from(
+  JSON.stringify({ alg: 'HS256', typ: 'JWT' })
+).toString('base64url');
+
 export class SessionDomain {
-  private readonly jwt: FastifyInstance['jwt'];
+  createToken(user: SessionUser, ttlSeconds = SESSION_TOKEN_TTL_SECONDS) {
+    const issuedAt = Math.floor(Date.now() / 1000);
+    const payload = {
+      ...this.buildPayload(user),
+      exp: issuedAt + ttlSeconds,
+      iat: issuedAt,
+    };
 
-  constructor(jwt: FastifyInstance['jwt']) {
-    this.jwt = jwt;
-  }
+    const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    const signature = createHmac('sha256', Config.JWT_SECRET)
+      .update(`${JWT_HEADER}.${body}`)
+      .digest('base64url');
 
-  createToken(user: SessionUser, expiresIn = SESSION_TOKEN_TTL) {
-    return this.jwt.sign(this.buildPayload(user), { expiresIn });
+    return `${JWT_HEADER}.${body}.${signature}`;
   }
 
   private buildPayload(user: SessionUser) {
