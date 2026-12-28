@@ -18,7 +18,6 @@ import {
 import { buildApp } from '@/app.js';
 import { Config } from '@/config.js';
 import { AccountTokenDomain } from '@/domains/account-token-domain.js';
-import { GoogleLinkDomain } from '@/domains/google-link-domain.js';
 import { UserModel } from '@/models/User.js';
 
 const mocks = vi.hoisted(() => ({ ofetch: vi.fn() }));
@@ -141,7 +140,7 @@ describe('Google login', () => {
 
   it('rejects an expired link token', async () => {
     const otherUser = await createUser(randomUUID());
-    const linkToken = new GoogleLinkDomain().createToken(
+    const linkToken = new AccountTokenDomain().createGoogleLinkToken(
       otherUser._id.toString()
     );
     const twoHoursFromNow = Date.now() + 2 * 60 * 60 * 1000;
@@ -189,7 +188,9 @@ describe('Google login', () => {
     const response = await app.inject({
       method: 'POST',
       payload: {
-        token: new GoogleLinkDomain().createToken(user._id.toString()),
+        token: new AccountTokenDomain().createGoogleLinkToken(
+          user._id.toString()
+        ),
       },
       url: '/users/confirm',
     });
@@ -199,7 +200,9 @@ describe('Google login', () => {
       },
       method: 'POST',
       payload: {
-        token: new GoogleLinkDomain().createToken(user._id.toString()),
+        token: new AccountTokenDomain().createGoogleLinkToken(
+          user._id.toString()
+        ),
       },
       url: '/users/confirm',
     });

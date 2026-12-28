@@ -14,7 +14,7 @@ import {
   deactivateUserSchema,
   resendEmailSchema,
 } from '@/schemas/user.js';
-import { GoogleLinkDomain } from '@/domains/google-link-domain.js';
+import { AccountTokenDomain } from '@/domains/account-token-domain.js';
 import { maskEmail } from '@/utils/mask-email.js';
 import { SessionDomain } from '@/domains/session-domain.js';
 
@@ -84,7 +84,9 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
     { schema: createGoogleLinkSchema },
     async (request) => {
       return {
-        linkToken: new GoogleLinkDomain().createToken(request.user._id),
+        linkToken: new AccountTokenDomain().createGoogleLinkToken(
+          request.user._id
+        ),
       };
     }
   );

@@ -17,7 +17,7 @@ import {
 
 import { buildApp } from '@/app.js';
 import { Config } from '@/config.js';
-import { GoogleLinkDomain } from '@/domains/google-link-domain.js';
+import { AccountTokenDomain } from '@/domains/account-token-domain.js';
 import { UserModel } from '@/models/User.js';
 
 const mocks = vi.hoisted(() => ({ sendTemplate: vi.fn() }));
@@ -117,9 +117,9 @@ describe('Users account', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(new GoogleLinkDomain().readUserId(response.json().linkToken)).toBe(
-      user._id.toString()
-    );
+    expect(
+      new AccountTokenDomain().readGoogleLinkUserId(response.json().linkToken)
+    ).toBe(user._id.toString());
   });
 
   it('confirms the account from the emailed token', async () => {

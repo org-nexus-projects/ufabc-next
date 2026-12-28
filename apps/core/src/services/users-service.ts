@@ -7,8 +7,7 @@ import {
   PENDING_ACCOUNT_TTL_MS,
   UFABC_EMAIL_DOMAINS,
 } from '@/constants.js';
-import { ConfirmationDomain } from '@/domains/confirmation-domain.js';
-import { GoogleLinkDomain } from '@/domains/google-link-domain.js';
+import { AccountTokenDomain } from '@/domains/account-token-domain.js';
 import { SessionDomain } from '@/domains/session-domain.js';
 import {
   InvalidConfirmationToken,
@@ -27,8 +26,7 @@ import { maskEmail } from '@/utils/mask-email.js';
 import { BaseService } from './base-service.js';
 
 export class UsersService extends BaseService {
-  private readonly confirmationDomain = new ConfirmationDomain();
-  private readonly googleLinkDomain = new GoogleLinkDomain();
+  private readonly accountTokenDomain = new AccountTokenDomain();
   private readonly mapper = new UserMapper();
   private readonly parserConnector: UfabcParserConnector;
   private readonly queueConnector: QueueConnector;
@@ -145,7 +143,7 @@ export class UsersService extends BaseService {
 
   createGoogleLink(userId: string) {
     return this.mapper.toGoogleLinkResponse(
-      this.googleLinkDomain.createToken(userId)
+      this.accountTokenDomain.createGoogleLinkToken(userId)
     );
   }
 
@@ -173,7 +171,7 @@ export class UsersService extends BaseService {
   }
 
   async confirmAccount(token: string) {
-    const email = this.confirmationDomain.readEmail(token);
+    const email = this.accountTokenDomain.readConfirmationEmail(token);
 
     if (email === null) {
       throw new InvalidConfirmationToken();

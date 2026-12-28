@@ -17,7 +17,7 @@ import {
 
 import { buildApp } from '@/app.js';
 import { UserModel } from '@/models/User.js';
-import { GoogleLinkDomain } from '@/domains/google-link-domain.js';
+import { AccountTokenDomain } from '@/domains/account-token-domain.js';
 
 const mocks = vi.hoisted(() => ({
   createPage: vi.fn(),
@@ -119,7 +119,7 @@ describe('Email and help jobs', () => {
     expect(recoveryUrl.href).not.toContain(user._id.toString());
 
     const linkToken = recoveryUrl.searchParams.get('linkToken') ?? '';
-    expect(new GoogleLinkDomain().readUserId(linkToken)).toBe(
+    expect(new AccountTokenDomain().readGoogleLinkUserId(linkToken)).toBe(
       user._id.toString()
     );
   });

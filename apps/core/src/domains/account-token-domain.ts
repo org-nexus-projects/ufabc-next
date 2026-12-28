@@ -5,14 +5,60 @@ import {
   randomBytes,
 } from 'node:crypto';
 
+import { Types } from 'mongoose';
+import { z } from 'zod';
+
 import { Config } from '@/config.js';
+import { GOOGLE_LINK_TOKEN_TTL_SECONDS } from '@/constants.js';
 
 type TokenPayload = {
   data: string;
   expiresAt: number;
 };
 
+const googleLinkSchema = z.object({
+  purpose: z.literal('google-link'),
+  userId: z.string().refine((value) => Types.ObjectId.isValid(value)),
+});
+
+const confirmationPayloadSchema = z.object({
+  email: z.email(),
+});
+
 export class AccountTokenDomain {
+  createConfirmationToken(email: string) {
+    return this.createToken(JSON.stringify({ email }));
+  }
+
+  readConfirmationEmail(token: string) {
+    try {
+      const payload = JSON.parse(this.verifyToken(token));
+      const parsed = confirmationPayloadSchema.safeParse(payload);
+
+      if (!parsed.success) {
+        return null;
+      }
+
+      return parsed.data.email;
+    } catch {
+      return null;
+    }
+  }
+
+  createGoogleLinkToken(userId: string) {
+    const payload = JSON.stringify({ purpose: 'google-link', userId });
+    return this.createToken(payload, GOOGLE_LINK_TOKEN_TTL_SECONDS);
+  }
+
+  readGoogleLinkUserId(linkToken: string) {
+    try {
+      const payload = JSON.parse(this.verifyToken(linkToken));
+      return googleLinkSchema.parse(payload).userId;
+    } catch {
+      return null;
+    }
+  }
+
   createToken(text: string, ttlSeconds = 3600) {
     if (!text || typeof text !== 'string') {
       throw new Error('Invalid input: text must be a non-empty string');
