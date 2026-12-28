@@ -50,7 +50,7 @@ export const handlers = [
   http.get(`${baseUrl}/entities/subjects/reviews/*`, () =>
     HttpResponse.json(subject)
   ),
-  http.get(`${baseUrl}/comments/*`, () => HttpResponse.json(comments)),
+  http.get(`${baseUrl}/v2/comments`, () => HttpResponse.json(comments)),
   http.get(`${baseUrl}/public/stats/usage`, () => HttpResponse.json(usage)),
   http.get(`${baseUrl}/public/stats/components/courses`, () =>
     HttpResponse.json(courses)
@@ -89,13 +89,10 @@ export const handlers = [
   http.post(`${baseUrl}/v2/users/me/google-link`, () => HttpResponse.json({})),
   http.post(`${baseUrl}/v2/users/recover`, () => HttpResponse.json({})),
   http.post(`${baseUrl}/v2/users/sign-up`, () => HttpResponse.json({})),
-  http.post(`${baseUrl}/comments/`, () => HttpResponse.json({})),
-  http.put(`${baseUrl}/comments/*`, () => HttpResponse.json({})),
-  http.post(`${baseUrl}/comments/reactions/*`, () => HttpResponse.json({})),
-  http.delete(`${baseUrl}/comments/reactions/*/like`, () =>
-    HttpResponse.json({})
-  ),
-  http.delete(`${baseUrl}/comments/reactions/*/recommendation`, () =>
+  http.post(`${baseUrl}/v2/comments`, () => HttpResponse.json({})),
+  http.patch(`${baseUrl}/v2/comments/*`, () => HttpResponse.json({})),
+  http.post(`${baseUrl}/v2/comments/*/reactions`, () => HttpResponse.json({})),
+  http.delete(`${baseUrl}/v2/comments/*/reactions/*`, () =>
     HttpResponse.json({})
   ),
 ];

@@ -9,10 +9,10 @@ import { SingleComment } from '.';
 describe('<SingleComment />', () => {
   test('render Comment, give like and recommendation, them remove like and recomendation', async () => {
     server.use(
-      http.post(`*/reactions/*`, () => HttpResponse.json(), {
+      http.post(`*/v2/comments/*/reactions`, () => HttpResponse.json(), {
         once: true,
       }),
-      http.post(`*/reactions/*`, () => HttpResponse.json(), {
+      http.post(`*/v2/comments/*/reactions`, () => HttpResponse.json(), {
         once: true,
       })
     );
@@ -65,7 +65,7 @@ describe('<SingleComment />', () => {
   test('render Comment, remove like and recommendation and show error toaster', async () => {
     server.use(
       http.delete(
-        `*/reactions/*`,
+        `*/v2/comments/*/reactions/*`,
         () =>
           HttpResponse.json(
             {
@@ -83,7 +83,7 @@ describe('<SingleComment />', () => {
         }
       ),
       http.delete(
-        `*/reactions/*`,
+        `*/v2/comments/*/reactions/*`,
         () =>
           HttpResponse.json(
             {

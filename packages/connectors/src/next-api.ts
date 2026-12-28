@@ -90,12 +90,16 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async getComments(teacherId: string, subjectId: string, pageParam = 0) {
-    return await this.request<GetCommentResponse>(
-      `/comments/${teacherId}/${subjectId}`,
-      {
-        query: { limit: 10, page: pageParam },
-      }
-    );
+    const query: Record<string, string | number> = {
+      limit: 10,
+      page: pageParam,
+      teacherId,
+    };
+    if (subjectId) {
+      query.subjectId = subjectId;
+    }
+
+    return await this.request<GetCommentResponse>('/v2/comments', { query });
   }
 
   async getUserComment(enrollmentId: string) {
@@ -107,28 +111,28 @@ export class NextApiConnector extends BaseRequester {
     enrollment: string;
     type: string;
   }) {
-    return await this.request<Comment>('/comments/', {
+    return await this.request<Comment>('/v2/comments', {
       body: data,
       method: 'POST',
     });
   }
 
   async updateComment(id: string, comment: string) {
-    return await this.request<Comment>(`/comments/${id}`, {
+    return await this.request<Comment>(`/v2/comments/${id}`, {
       body: { comment },
-      method: 'PUT',
+      method: 'PATCH',
     });
   }
 
   async createReaction(commentId: string, kind: ReactionKind) {
-    return await this.request(`/comments/reactions/${commentId}`, {
+    return await this.request(`/v2/comments/${commentId}/reactions`, {
       body: { kind },
       method: 'POST',
     });
   }
 
   async deleteReaction(commentId: string, kind: ReactionKind) {
-    return await this.request(`/comments/reactions/${commentId}/${kind}`, {
+    return await this.request(`/v2/comments/${commentId}/reactions/${kind}`, {
       method: 'DELETE',
     });
   }

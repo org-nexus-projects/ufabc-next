@@ -29,7 +29,7 @@ describe('<CommentsList />', () => {
   });
   test('render empty Comments List', async () => {
     server.use(
-      http.get(`*/comments/*`, () =>
+      http.get(`*/v2/comments*`, () =>
         HttpResponse.json({
           data: [],
           total: 0,
@@ -48,7 +48,7 @@ describe('<CommentsList />', () => {
   });
   test('show toaster when Fetching Comments Error', async () => {
     server.use(
-      http.get(`*/comments/*`, () => HttpResponse.json(null, { status: 500 }))
+      http.get(`*/v2/comments*`, () => HttpResponse.json(null, { status: 500 }))
     );
     render(CommentsList, {
       props: {
