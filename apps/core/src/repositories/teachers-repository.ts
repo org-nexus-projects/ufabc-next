@@ -2,8 +2,8 @@ import { Types } from 'mongoose';
 
 import type { Concept } from '@/models/History.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
-import { SubjectModel } from '@/models/Subject.js';
-import { TeacherModel } from '@/models/Teacher.js';
+import { SubjectModel, type Subject } from '@/models/Subject.js';
+import { TeacherModel, type Teacher } from '@/models/Teacher.js';
 
 import { BaseRepository } from './base-repository.js';
 
@@ -18,11 +18,11 @@ export type TeacherReviewDistribution = {
   weight?: number;
 };
 
+type LeanSubject = Pick<Subject, 'name'> & { _id: Types.ObjectId };
+type LeanTeacher = Pick<Teacher, 'name'> & { _id: Types.ObjectId };
+
 export type TeacherReviewStat = {
-  _id: {
-    _id: Types.ObjectId;
-    name: string;
-  };
+  _id: LeanSubject;
   amount: number;
   count: number;
   cr_medio: number;
@@ -35,10 +35,7 @@ export type TeacherReviewStat = {
 
 type TeacherSearchResult = {
   total: number;
-  data: Array<{
-    _id: Types.ObjectId;
-    name: string;
-  }>;
+  data: LeanTeacher[];
 };
 
 const EAD_SEASONS = [
@@ -80,7 +77,7 @@ export class TeachersRepository extends BaseRepository {
 
     return await TeacherModel.findById(teacherId)
       .select('_id name')
-      .lean<{ _id: Types.ObjectId; name: string }>();
+      .lean<LeanTeacher>();
   }
 
   async findReviewsByTeacher(teacherId: Types.ObjectId) {

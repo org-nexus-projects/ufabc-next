@@ -2,8 +2,8 @@ import { Types } from 'mongoose';
 
 import type { Concept } from '@/models/History.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
-import { SubjectModel } from '@/models/Subject.js';
-import { TeacherModel } from '@/models/Teacher.js';
+import { SubjectModel, type Subject } from '@/models/Subject.js';
+import { TeacherModel, type Teacher } from '@/models/Teacher.js';
 
 import { BaseRepository } from './base-repository.js';
 
@@ -19,6 +19,9 @@ export type ReviewDistribution = {
   weight?: number;
 };
 
+type LeanSubject = Pick<Subject, 'name'> & { _id: Types.ObjectId };
+type LeanTeacher = Pick<Teacher, 'name'> & { _id: Types.ObjectId };
+
 export type SubjectReviewStat = {
   _id: {
     mainTeacher: Types.ObjectId | null;
@@ -30,18 +33,12 @@ export type SubjectReviewStat = {
   distribution: ReviewDistribution[];
   numeric: number;
   numericWeight: number;
-  teacher: {
-    _id: Types.ObjectId;
-    name: string;
-  } | null;
+  teacher: LeanTeacher | null;
 };
 
 type SubjectSearchResult = {
   total: number;
-  data: Array<{
-    _id: Types.ObjectId;
-    name: string;
-  }>;
+  data: LeanSubject[];
 };
 
 export class SubjectsRepository extends BaseRepository {
@@ -76,7 +73,7 @@ export class SubjectsRepository extends BaseRepository {
 
     return await SubjectModel.findById(subjectId)
       .select('_id name')
-      .lean<{ _id: Types.ObjectId; name: string }>();
+      .lean<LeanSubject>();
   }
 
   async findReviewsBySubject(subjectId: Types.ObjectId) {

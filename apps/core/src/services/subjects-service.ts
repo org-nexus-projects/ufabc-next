@@ -2,7 +2,6 @@ import { Types } from 'mongoose';
 
 import { ReviewStatsDomain } from '@/domains/review-stats-domain.js';
 import { SubjectNotFound } from '@/errors/custom-errors.js';
-import { ReviewMapper } from '@/mappers/review-mapper.js';
 import { SubjectMapper } from '@/mappers/subject-mapper.js';
 import { SubjectsRepository } from '@/repositories/subjects-repository.js';
 import type { AppContext } from '@/utils/context.js';
@@ -10,14 +9,12 @@ import type { AppContext } from '@/utils/context.js';
 import { BaseService } from './base-service.js';
 
 export class SubjectsService extends BaseService {
-  private readonly reviewMapper: ReviewMapper;
   private readonly reviewStatsDomain: ReviewStatsDomain;
   private readonly subjectMapper: SubjectMapper;
   private readonly subjectsRepository: SubjectsRepository;
 
   constructor(context: AppContext) {
     super(context);
-    this.reviewMapper = new ReviewMapper();
     this.reviewStatsDomain = new ReviewStatsDomain();
     this.subjectMapper = new SubjectMapper();
     this.subjectsRepository = new SubjectsRepository(context);
@@ -41,6 +38,6 @@ export class SubjectsService extends BaseService {
     this.reviewStatsDomain.addCrMedio(stats);
     const general = this.reviewStatsDomain.buildGeneral(stats);
 
-    return this.reviewMapper.toSubjectReviewResponse(subject, general, stats);
+    return this.subjectMapper.toReviewsResponse(subject, general, stats);
   }
 }
