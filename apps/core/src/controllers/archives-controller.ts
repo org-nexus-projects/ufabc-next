@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { ARCHIVE_READERS } from '@/constants.js';
-import { permissionVerifyHook } from '@/hooks/permission-verify.js';
+import { requirePermission } from '@/hooks/auth.js';
 import {
   archiveDownloadResponseSchema,
   archiveListQuerySchema,
@@ -22,7 +22,7 @@ export const archivesController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(archives);
     },
     method: 'GET',
-    preHandler: [permissionVerifyHook(ARCHIVE_READERS)],
+    preHandler: [requirePermission(ARCHIVE_READERS)],
     schema: {
       querystring: archiveListQuerySchema,
       response: { 200: archiveListResponseSchema },
@@ -42,7 +42,7 @@ export const archivesController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(download);
     },
     method: 'GET',
-    preHandler: [permissionVerifyHook(ARCHIVE_READERS)],
+    preHandler: [requirePermission(ARCHIVE_READERS)],
     schema: {
       params: archiveParamsSchema,
       response: { 200: archiveDownloadResponseSchema },

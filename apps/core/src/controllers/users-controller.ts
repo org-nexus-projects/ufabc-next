@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { jwtVerifyHook } from '@/hooks/jwt-verify.js';
+import { requireAuth } from '@/hooks/auth.js';
 import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
 import {
   confirmUserBodySchema,
@@ -31,7 +31,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(result);
     },
     method: 'POST',
-    preHandler: [jwtVerifyHook],
+    preHandler: [requireAuth],
     schema: {
       body: userRaSchema,
       response: { 200: signUpResponseSchema },
@@ -63,7 +63,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(info);
     },
     method: 'GET',
-    preHandler: [jwtVerifyHook],
+    preHandler: [requireAuth],
     schema: {
       response: { 200: userInfoResponseSchema },
     },
@@ -78,7 +78,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(result);
     },
     method: 'DELETE',
-    preHandler: [jwtVerifyHook],
+    preHandler: [requireAuth],
     schema: {
       response: { 200: messageResponseSchema },
     },
@@ -109,7 +109,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(result);
     },
     method: 'POST',
-    preHandler: [jwtVerifyHook],
+    preHandler: [requireAuth],
     schema: {
       response: { 200: googleLinkResponseSchema },
     },
@@ -126,7 +126,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(result);
     },
     method: 'POST',
-    preHandler: [jwtVerifyHook],
+    preHandler: [requireAuth],
     schema: {
       response: { 200: messageResponseSchema },
     },
@@ -141,7 +141,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
       return await reply.status(200).send(result);
     },
     method: 'POST',
-    preHandler: [jwtVerifyHook],
+    preHandler: [requireAuth],
     schema: {
       body: confirmUserBodySchema,
       response: { 200: confirmUserResponseSchema },

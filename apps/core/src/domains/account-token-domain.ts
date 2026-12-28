@@ -5,25 +5,17 @@ import {
   randomBytes,
 } from 'node:crypto';
 
-import { Types } from 'mongoose';
-import { z } from 'zod';
-
 import { Config } from '@/config.js';
 import { GOOGLE_LINK_TOKEN_TTL_SECONDS } from '@/constants.js';
+import {
+  confirmationPayloadSchema,
+  googleLinkPayloadSchema,
+} from '@/schemas/account-token.js';
 
 type TokenPayload = {
   data: string;
   expiresAt: number;
 };
-
-const googleLinkSchema = z.object({
-  purpose: z.literal('google-link'),
-  userId: z.string().refine((value) => Types.ObjectId.isValid(value)),
-});
-
-const confirmationPayloadSchema = z.object({
-  email: z.email(),
-});
 
 export class AccountTokenDomain {
   createConfirmationToken(email: string) {
@@ -53,7 +45,7 @@ export class AccountTokenDomain {
   readGoogleLinkUserId(linkToken: string) {
     try {
       const payload = JSON.parse(this.verifyToken(linkToken));
-      return googleLinkSchema.parse(payload).userId;
+      return googleLinkPayloadSchema.parse(payload).userId;
     } catch {
       return null;
     }

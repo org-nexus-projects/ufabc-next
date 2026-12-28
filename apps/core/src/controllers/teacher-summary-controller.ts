@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { TeacherSummaryNotFound } from '@/errors/custom-errors.js';
-import { jwtVerifyHook } from '@/hooks/jwt-verify.js';
+import { requireAuth } from '@/hooks/auth.js';
 import type { TeacherSummaryMapper } from '@/mappers/teacher-summary-mapper.js';
 import {
   teacherSummaryParamsSchema,
@@ -10,9 +10,8 @@ import {
 import { TeacherSummaryService } from '@/services/teacher-summary-service.js';
 
 export const teacherSummaryController: FastifyPluginAsyncZod = async (app) => {
-  const summaryCache = app.cache<
-    ReturnType<TeacherSummaryMapper['toResponse']>
-  >();
+  const summaryCache =
+    app.cache<ReturnType<TeacherSummaryMapper['toResponse']>>();
 
   app.route({
     handler: async (request) => {
@@ -24,9 +23,7 @@ export const teacherSummaryController: FastifyPluginAsyncZod = async (app) => {
         return cached;
       }
 
-      const teacherSummaryService = new TeacherSummaryService(
-        request.context
-      );
+      const teacherSummaryService = new TeacherSummaryService(request.context);
       const summary = await teacherSummaryService.findLatest(teacherId);
 
       if (!summary) {
@@ -37,7 +34,7 @@ export const teacherSummaryController: FastifyPluginAsyncZod = async (app) => {
       return summary;
     },
     method: 'GET',
-    preHandler: [jwtVerifyHook],
+    preHandler: [requireAuth],
     schema: {
       params: teacherSummaryParamsSchema,
       response: {
