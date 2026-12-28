@@ -35,12 +35,9 @@ export const handlers = [
   ),
   http.post(`${baseUrl}/backoffice/token`, () => HttpResponse.json({})),
   http.get(`${baseUrl}/v2/users/me`, () => HttpResponse.json(user)),
-  http.get(`${baseUrl}/entities/enrollments`, () =>
-    HttpResponse.json(enrollments)
-  ),
-  http.get(`${baseUrl}/entities/enrollments/*`, () =>
-    HttpResponse.json(enrollment)
-  ),
+  http.get(`${baseUrl}/v2/enrollments`, () => HttpResponse.json(enrollments)),
+  http.get(`${baseUrl}/v2/enrollments/components`, () => HttpResponse.json([])),
+  http.get(`${baseUrl}/v2/enrollments/*`, () => HttpResponse.json(enrollment)),
   http.get(`${baseUrl}/entities/teachers/reviews/*`, () =>
     HttpResponse.json(teacher)
   ),
@@ -68,9 +65,7 @@ export const handlers = [
   http.get(`${baseUrl}/public/stats/components/component`, () =>
     HttpResponse.json(subjects)
   ),
-  http.get(`${baseUrl}/histories/courses`, () =>
-    HttpResponse.json(courseNames)
-  ),
+  http.get(`${baseUrl}/v2/courses`, () => HttpResponse.json(courseNames)),
   http.get(`${baseUrl}/courseStats/user/grades`, () =>
     HttpResponse.json(historiesGraduations)
   ),

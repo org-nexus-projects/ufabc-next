@@ -1,3 +1,4 @@
+import type { CommentSummary } from '@/models/Comment.js';
 import type { ReactionDocument } from '@/models/Reaction.js';
 import type { CommentWithReactions } from '@/repositories/comments-repository.js';
 
@@ -24,6 +25,13 @@ export class CommentMapper {
       subject: {
         name: comment.subject?.name ?? '',
       },
+    };
+  }
+
+  toSummaryResponse(comment: CommentSummary) {
+    return {
+      _id: comment._id.toString(),
+      comment: comment.comment,
     };
   }
 

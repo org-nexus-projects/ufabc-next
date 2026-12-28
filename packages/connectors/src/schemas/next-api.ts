@@ -54,37 +54,17 @@ export const whatsappTokenResponseSchema = z.object({
 export type WhatsappTokenResponse = z.infer<typeof whatsappTokenResponseSchema>;
 
 export const enrollmentTeacherCommentSchema = z.object({
-  __v: z.number(),
   _id: z.string(),
-  active: z.boolean(),
   comment: z.string(),
-  createdAt: z.string(),
-  enrollment: z.string(),
-  ra: z.string(),
-  reactionsCount: z
-    .object({
-      like: z.number().optional(),
-      recommendation: z.number().optional(),
-    })
-    .optional(),
-  subject: z.string(),
-  teacher: z.string(),
-  type: z.string(),
-  updatedAt: z.string(),
-  viewers: z.number(),
 });
 export type EnrollmentTeacherComment = z.infer<
   typeof enrollmentTeacherCommentSchema
 >;
 
 export const enrollmentTeacherSchema = z.object({
-  __v: z.number(),
   _id: z.string(),
-  alias: z.array(z.string()).optional(),
   comment: enrollmentTeacherCommentSchema.optional(),
-  createdAt: z.string(),
   name: z.string(),
-  updatedAt: z.string(),
 });
 export type EnrollmentTeacher = z.infer<typeof enrollmentTeacherSchema>;
 
@@ -99,15 +79,21 @@ export const subjectSchema = z.object({
 });
 export type Subject = z.infer<typeof subjectSchema>;
 
+export const enrollmentSubjectSchema = z.object({
+  _id: z.string(),
+  name: z.string(),
+});
+export type EnrollmentSubject = z.infer<typeof enrollmentSubjectSchema>;
+
 export const enrollmentSchema = z.object({
   _id: z.string(),
   comments: z.array(z.string()).optional(),
-  conceito: conceptSchema,
-  creditos: z.number(),
+  conceito: conceptSchema.nullable(),
+  creditos: z.number().nullable(),
   disciplina: z.string(),
   pratica: enrollmentTeacherSchema.nullable().optional(),
   quad: z.number(),
-  subject: subjectSchema,
+  subject: enrollmentSubjectSchema.nullable(),
   teoria: enrollmentTeacherSchema.nullable().optional(),
   updatedAt: z.string(),
   year: z.number(),

@@ -8,6 +8,8 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import type { Mongoose } from 'mongoose';
 
 import { commentsController } from './controllers/comments-controller.js';
+import { coursesController } from './controllers/courses-controller.js';
+import { enrollmentsController } from './controllers/enrollments-controller.js';
 import { usersController } from './controllers/users-controller.js';
 import { archivesController } from './controllers/archives-controller.js';
 import { authenticationController } from './controllers/authentication-controller.js';
@@ -35,6 +37,8 @@ declare module 'fastify' {
 
 const routesV2 = [
   commentsController,
+  coursesController,
+  enrollmentsController,
   usersController,
   componentsController,
   archivesController,

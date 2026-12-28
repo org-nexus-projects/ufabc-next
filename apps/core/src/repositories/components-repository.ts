@@ -18,6 +18,18 @@ function buildAccentInsensitiveRegex(word: string): string {
 // most recent season first, so archive matching prefers the latest offering
 const MOST_RECENT_SEASON_FIRST = { quad: -1 as const, year: -1 as const };
 
+export type LeanComponentForEnrollment = {
+  campus?: string | null;
+  codigo: string;
+  disciplina: string;
+  disciplina_id?: number | null;
+  groupURL?: string | null;
+  season: string;
+  turma: string;
+  turno: string;
+  uf_cod_turma: string;
+};
+
 export class ComponentsRepository extends BaseRepository {
   async findByCodigo(
     codigo: string,
@@ -72,6 +84,31 @@ export class ComponentsRepository extends BaseRepository {
     this.logger.debug({ componentId }, 'Finding component by id');
 
     return await ComponentModel.findById(componentId);
+  }
+
+  async findLeanBySeasonKeys(
+    season: string,
+    ufCodTurmas: Array<string | null | undefined>,
+    disciplinaIds: Array<number | null | undefined>
+  ) {
+    this.logger.debug(
+      { season, count: ufCodTurmas.length + disciplinaIds.length },
+      'Finding components by season keys'
+    );
+
+    const components = await ComponentModel.find({
+      season,
+      $or: [
+        { uf_cod_turma: { $in: ufCodTurmas } },
+        { disciplina_id: { $in: disciplinaIds } },
+      ],
+    })
+      .select(
+        'campus codigo disciplina disciplina_id groupURL season turma turno uf_cod_turma'
+      )
+      .lean();
+
+    return components as unknown as LeanComponentForEnrollment[];
   }
 
   async findLeanByClassroomCode(season: string, classroomCode: string) {

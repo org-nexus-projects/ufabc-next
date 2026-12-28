@@ -41,7 +41,7 @@ export const Whatsapp = {
     return data as SearchComponentItem[];
   },
   getComponentsByUser: async (season: string) => {
-    const { data } = await api.get('entities/enrollments/wpp', {
+    const { data } = await api.get('/v2/enrollments/components', {
       params: { season },
     });
     return data as SearchComponentItem[];

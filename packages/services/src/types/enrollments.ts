@@ -3,40 +3,17 @@ import type { Concept } from './concepts';
 export type EnrollmentTeacherComment = {
   _id: string;
   comment: string;
-  viewers: number;
-  enrollment: string;
-  type: string;
-  ra: string;
-  active: boolean;
-  teacher: string;
-  subject: string;
-  updatedAt: string;
-  createdAt: string;
-  __v: number;
-  reactionsCount?: {
-    like?: number;
-    recommendation?: number;
-  };
 };
 
 export type EnrollmentTeacher = {
   _id: string;
   name: string;
-  updatedAt: string;
-  createdAt: string;
-  __v: number;
   comment?: EnrollmentTeacherComment;
-  alias?: string[];
 };
 
-export type Subject = {
+export type EnrollmentSubject = {
   _id: string;
   name: string;
-  search: string;
-  updatedAt: string;
-  createdAt: string;
-  __v: number;
-  creditos?: number;
 };
 
 export type Enrollment = {
@@ -48,7 +25,7 @@ export type Enrollment = {
   creditos: number;
   disciplina: string;
   quad: number;
-  subject: Subject;
+  subject: EnrollmentSubject;
   year: number;
   comments?: string[];
 };

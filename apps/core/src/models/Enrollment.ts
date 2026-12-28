@@ -140,6 +140,24 @@ enrollmentSchema.post('findOneAndUpdate', async function (doc) {
   }
 });
 
+enrollmentSchema.virtual('teoriaComment', {
+  ref: 'comments',
+  localField: '_id',
+  foreignField: 'enrollment',
+  justOne: true,
+  match: { type: 'teoria' },
+  options: { sort: { createdAt: -1 } },
+});
+
+enrollmentSchema.virtual('praticaComment', {
+  ref: 'comments',
+  localField: '_id',
+  foreignField: 'enrollment',
+  justOne: true,
+  match: { type: 'pratica' },
+  options: { sort: { createdAt: -1 } },
+});
+
 export type Enrollment = InferSchemaType<typeof enrollmentSchema>;
 export type EnrollmentDocument = ReturnType<
   (typeof EnrollmentModel)['hydrate']
