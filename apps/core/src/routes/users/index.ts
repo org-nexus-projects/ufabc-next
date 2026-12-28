@@ -137,7 +137,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
       const confirmedUser = await user.save();
 
-      const jwtToken = new SessionDomain(app.jwt).createToken(confirmedUser);
+      const jwtToken = new SessionDomain().createToken(confirmedUser);
 
       return {
         token: jwtToken,

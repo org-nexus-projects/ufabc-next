@@ -31,7 +31,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
           return reply.badRequest('User not found');
         }
 
-        const token = new SessionDomain(app.jwt).createToken(user, '2h');
+        const token = new SessionDomain().createToken(user, '2h');
 
         return {
           token,

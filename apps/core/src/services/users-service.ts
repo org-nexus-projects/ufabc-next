@@ -1,5 +1,4 @@
 import { currentQuad } from '@next/utils';
-import type { FastifyInstance } from 'fastify';
 
 import { QueueConnector } from '@/connectors/queue-connector.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
@@ -27,22 +26,19 @@ import { maskEmail } from '@/utils/mask-email.js';
 
 import { BaseService } from './base-service.js';
 
-type UsersServiceOptions = { jwt: FastifyInstance['jwt'] };
-
 export class UsersService extends BaseService {
   private readonly confirmationDomain = new ConfirmationDomain();
   private readonly mapper = new UserMapper();
   private readonly parserConnector: UfabcParserConnector;
   private readonly queueConnector: QueueConnector;
-  private readonly sessionDomain: SessionDomain;
+  private readonly sessionDomain = new SessionDomain();
   private readonly studentsRepository: StudentsRepository;
   private readonly usersRepository: UsersRepository;
 
-  constructor(context: AppContext, { jwt }: UsersServiceOptions) {
+  constructor(context: AppContext) {
     super(context);
     this.parserConnector = new UfabcParserConnector(context);
     this.queueConnector = new QueueConnector(context);
-    this.sessionDomain = new SessionDomain(jwt);
     this.studentsRepository = new StudentsRepository(context);
     this.usersRepository = new UsersRepository(context);
   }

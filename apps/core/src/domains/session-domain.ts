@@ -1,22 +1,16 @@
-import type { FastifyInstance } from 'fastify';
 import type { Types } from 'mongoose';
 
 import { SESSION_TOKEN_TTL } from '@/constants.js';
 import type { User } from '@/models/User.js';
+import { jwtSigner } from '@/utils/jwt-signer.js';
 
 type SessionUser = Pick<User, 'confirmed' | 'email' | 'permissions' | 'ra'> & {
   _id: Types.ObjectId;
 };
 
 export class SessionDomain {
-  private readonly jwt: FastifyInstance['jwt'];
-
-  constructor(jwt: FastifyInstance['jwt']) {
-    this.jwt = jwt;
-  }
-
   createToken(user: SessionUser, expiresIn = SESSION_TOKEN_TTL) {
-    return this.jwt.sign(this.buildPayload(user), { expiresIn });
+    return jwtSigner.get().sign(this.buildPayload(user), { expiresIn });
   }
 
   private buildPayload(user: SessionUser) {

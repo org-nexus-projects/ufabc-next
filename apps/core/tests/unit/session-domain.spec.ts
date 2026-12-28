@@ -5,10 +5,12 @@ import { describe, expect, it } from 'vitest';
 
 import { SESSION_TOKEN_TTL } from '@/constants.js';
 import { SessionDomain } from '@/domains/session-domain.js';
+import { jwtSigner } from '@/utils/jwt-signer.js';
 
 async function createSession(confirmed: boolean) {
   const app = fastify();
   await app.register(fastifyJwt, { secret: 'test' });
+  jwtSigner.register(app.jwt);
   const user = {
     _id: new Types.ObjectId(),
     confirmed,
@@ -17,7 +19,7 @@ async function createSession(confirmed: boolean) {
     ra: 11_202_100_001,
   };
 
-  const token = new SessionDomain(app.jwt).createToken(user);
+  const token = new SessionDomain().createToken(user);
   const session = app.jwt.decode<Record<string, unknown>>(token);
   const expected = app.jwt.decode<Record<string, number>>(
     app.jwt.sign({}, { expiresIn: SESSION_TOKEN_TTL })

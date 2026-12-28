@@ -86,7 +86,7 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
           },
           'user logged successfully'
         );
-        const jwtToken = new SessionDomain(this.jwt).createToken(user);
+        const jwtToken = new SessionDomain().createToken(user);
 
         const requesterUrls: RequesterUrls = {
           next: app.config.WEB_URL,
