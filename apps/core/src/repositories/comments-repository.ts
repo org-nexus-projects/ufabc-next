@@ -44,12 +44,6 @@ export type CommentWithReactions = {
   updatedAt: Date;
 };
 
-export type EnrollmentCommentSummary = {
-  _id: Types.ObjectId;
-  comment: string;
-  type: 'pratica' | 'teoria';
-};
-
 export type NewComment = {
   comment: string;
   enrollment: Types.ObjectId;
@@ -92,14 +86,6 @@ export class CommentsRepository extends BaseRepository {
       .sort({ createdAt: -1 })
       .limit(limit)
       .lean<RecentComment[]>();
-  }
-
-  async findByEnrollment(enrollmentId: string) {
-    this.logger.debug({ enrollmentId }, 'Finding comments by enrollment');
-
-    return await CommentModel.find({ enrollment: enrollmentId })
-      .select('_id comment type')
-      .lean<EnrollmentCommentSummary[]>();
   }
 
   async create(comment: NewComment) {

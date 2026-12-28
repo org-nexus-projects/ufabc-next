@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 
+import type { CommentSummary } from '@/models/Comment.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
 
 import { BaseRepository } from './base-repository.js';
@@ -25,10 +26,12 @@ export type LeanEnrollment = {
   disciplina: string;
   disciplina_id?: number | null;
   pratica?: EnrollmentTeacher | null;
+  praticaComment?: CommentSummary | null;
   quad: number;
   season?: string | null;
   subject?: EnrollmentSubject | null;
   teoria?: EnrollmentTeacher | null;
+  teoriaComment?: CommentSummary | null;
   turma?: string | null;
   turno?: string | null;
   uf_cod_turma?: string | null;
@@ -40,6 +43,12 @@ const ENROLLMENT_POPULATE = [
   { path: 'subject', select: 'name' },
   { path: 'teoria', select: 'name' },
   { path: 'pratica', select: 'name' },
+];
+
+const ENROLLMENT_DETAIL_POPULATE = [
+  ...ENROLLMENT_POPULATE,
+  { path: 'teoriaComment', select: 'comment' },
+  { path: 'praticaComment', select: 'comment' },
 ];
 
 export class EnrollmentsRepository extends BaseRepository {
@@ -66,7 +75,7 @@ export class EnrollmentsRepository extends BaseRepository {
     this.logger.debug({ enrollmentId, ra }, 'Finding enrollment by id and ra');
 
     const enrollment = await EnrollmentModel.findOne({ _id: enrollmentId, ra })
-      .populate(ENROLLMENT_POPULATE)
+      .populate(ENROLLMENT_DETAIL_POPULATE)
       .lean();
 
     return enrollment as unknown as LeanEnrollment | null;

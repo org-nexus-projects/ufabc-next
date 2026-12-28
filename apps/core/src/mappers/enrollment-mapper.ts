@@ -1,34 +1,25 @@
 import type { LeanComponentForEnrollment } from '@/repositories/components-repository.js';
-import type { EnrollmentCommentSummary } from '@/repositories/comments-repository.js';
-import type {
-  EnrollmentTeacher,
-  LeanEnrollment,
-} from '@/repositories/enrollments-repository.js';
-
-type TeacherResponse = {
-  _id: string;
-  name: string;
-  comment?: {
-    _id: string;
-    comment: string;
-  };
-};
+import type { LeanEnrollment } from '@/repositories/enrollments-repository.js';
+import { EnrollmentTeacherMapper } from '@/mappers/enrollment-teacher-mapper.js';
 
 export class EnrollmentMapper {
-  toResponse(
-    enrollment: LeanEnrollment,
-    comments: EnrollmentCommentSummary[] = []
-  ) {
-    const teoriaComment = this.findLatestComment(comments, 'teoria');
-    const praticaComment = this.findLatestComment(comments, 'pratica');
+  private readonly teacherMapper: EnrollmentTeacherMapper;
 
+  constructor() {
+    this.teacherMapper = new EnrollmentTeacherMapper();
+  }
+
+  toResponse(enrollment: LeanEnrollment) {
     return {
       _id: enrollment._id.toString(),
       conceito: enrollment.conceito ?? null,
       comments: enrollment.comments ?? [],
       creditos: enrollment.creditos ?? null,
       disciplina: enrollment.disciplina,
-      pratica: this.toTeacherResponse(enrollment.pratica, praticaComment),
+      pratica: this.teacherMapper.toResponse(
+        enrollment.pratica,
+        enrollment.praticaComment
+      ),
       quad: enrollment.quad,
       subject: enrollment.subject
         ? {
@@ -36,7 +27,10 @@ export class EnrollmentMapper {
             name: enrollment.subject.name,
           }
         : null,
-      teoria: this.toTeacherResponse(enrollment.teoria, teoriaComment),
+      teoria: this.teacherMapper.toResponse(
+        enrollment.teoria,
+        enrollment.teoriaComment
+      ),
       updatedAt: enrollment.updatedAt,
       year: enrollment.year,
     };
@@ -68,40 +62,5 @@ export class EnrollmentMapper {
       turno: enrollment.turno ?? component?.turno ?? null,
       uf_cod_turma: component?.uf_cod_turma ?? enrollment.uf_cod_turma ?? '',
     };
-  }
-
-  private findLatestComment(
-    comments: EnrollmentCommentSummary[],
-    type: 'pratica' | 'teoria'
-  ) {
-    let latest: EnrollmentCommentSummary | undefined;
-    for (const comment of comments) {
-      if (comment.type === type) {
-        latest = comment;
-      }
-    }
-    return latest;
-  }
-
-  private toTeacherResponse(
-    teacher: EnrollmentTeacher | null | undefined,
-    comment: EnrollmentCommentSummary | undefined
-  ): TeacherResponse | null {
-    if (teacher === null || teacher === undefined) {
-      return null;
-    }
-
-    const response: TeacherResponse = {
-      _id: teacher._id.toString(),
-      name: teacher.name,
-    };
-    if (comment !== undefined) {
-      response.comment = {
-        _id: comment._id.toString(),
-        comment: comment.comment,
-      };
-    }
-
-    return response;
   }
 }

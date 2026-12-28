@@ -2,7 +2,6 @@ import { currentQuad } from '@next/utils';
 
 import { EnrollmentNotFound, UserWithoutRA } from '@/errors/custom-errors.js';
 import { EnrollmentMapper } from '@/mappers/enrollment-mapper.js';
-import { CommentsRepository } from '@/repositories/comments-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { EnrollmentsRepository } from '@/repositories/enrollments-repository.js';
 import type { AppContext } from '@/utils/context.js';
@@ -10,14 +9,12 @@ import type { AppContext } from '@/utils/context.js';
 import { BaseService } from './base-service.js';
 
 export class EnrollmentsService extends BaseService {
-  private readonly commentsRepository: CommentsRepository;
   private readonly componentsRepository: ComponentsRepository;
   private readonly enrollmentMapper: EnrollmentMapper;
   private readonly enrollmentsRepository: EnrollmentsRepository;
 
   constructor(context: AppContext) {
     super(context);
-    this.commentsRepository = new CommentsRepository(context);
     this.componentsRepository = new ComponentsRepository(context);
     this.enrollmentMapper = new EnrollmentMapper();
     this.enrollmentsRepository = new EnrollmentsRepository(context);
@@ -41,10 +38,7 @@ export class EnrollmentsService extends BaseService {
       throw new EnrollmentNotFound();
     }
 
-    const comments =
-      await this.commentsRepository.findByEnrollment(enrollmentId);
-
-    return this.enrollmentMapper.toResponse(enrollment, comments);
+    return this.enrollmentMapper.toResponse(enrollment);
   }
 
   async listComponents(ra: number | null | undefined, season?: string) {
