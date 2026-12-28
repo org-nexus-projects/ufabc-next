@@ -11,11 +11,6 @@ import type {
 type LeanTeacher = Pick<Teacher, 'name'> & { _id: Types.ObjectId };
 type LeanSubject = Pick<Subject, 'name'> & { _id: Types.ObjectId };
 
-type TeacherSearchResult = {
-  data: LeanTeacher[];
-  total: number;
-};
-
 export class TeacherMapper {
   toResponse(teacher: LeanTeacher) {
     return {
@@ -24,13 +19,13 @@ export class TeacherMapper {
     };
   }
 
-  toSearchResponse(result: TeacherSearchResult) {
+  toSearchResponse(teachers: LeanTeacher[]) {
     const data = [];
-    for (const teacher of result.data) {
+    for (const teacher of teachers) {
       data.push(this.toResponse(teacher));
     }
 
-    return { data, total: result.total };
+    return { data };
   }
 
   toReviewsResponse(
@@ -51,7 +46,7 @@ export class TeacherMapper {
     return {
       general: this.toGeneralResponse(general),
       specific: mappedSpecific,
-      teacher: this.toResponse(teacher),
+      teacher: { name: teacher.name },
     };
   }
 

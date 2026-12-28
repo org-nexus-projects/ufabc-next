@@ -21,7 +21,6 @@ export const searchTeachersResponseSchema = z.object({
       name: z.string(),
     })
   ),
-  total: z.number(),
 });
 
 export const teacherParamsSchema = z.object({
@@ -42,7 +41,6 @@ export const teacherReviewsResponseSchema = z.object({
     })
   ),
   teacher: z.object({
-    _id: z.string(),
     name: z.string(),
   }),
 });

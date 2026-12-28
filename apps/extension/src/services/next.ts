@@ -28,55 +28,41 @@ export type SigHistory = {
 
 export type Grade = 'A' | 'B' | 'C' | 'D' | 'O' | 'F';
 
-export type Distribution = {
+export type SubjectDistribution = {
   conceito: Grade;
-  weight: number;
+  count: number;
+};
+
+export type TeacherDistribution = {
+  conceito: Grade;
   count: number;
   cr_medio: number;
-  numeric: number;
-  numericWeight: number;
-  amount: number;
-  cr_professor: number;
+  eadCount?: number | null;
 };
 
 export type SubjectDetailedReview = {
   _id: {
-    _id: string;
-    mainTeacher: string;
+    _id?: string;
+    mainTeacher: string | null;
+    name?: string;
   };
-  distribution: Distribution[];
-  numericWeight: number;
-  numeric: number;
-  amount: number;
+  distribution: SubjectDistribution[];
   count: number;
-  cr_professor: number;
-  cr_medio: number;
+  cr_professor: number | string;
   teacher: {
     _id: string;
     name: string;
-    alias: string[] | null;
-  };
-  weight: number;
+  } | null;
 };
 
 export type TeacherDetailedReview = {
   _id: {
     _id: string;
     name: string;
-    search: string;
-    updatedAt: string;
-    createdAt: string;
-    __v: number;
-    creditos: number;
   };
-  distribution: Distribution[];
-  numericWeight: number;
-  numeric: number;
-  amount: number;
+  distribution: TeacherDistribution[];
   count: number;
-  cr_professor: number;
-  cr_medio: number;
-  weight: number;
+  eadCount: number;
 };
 
 export type SubjectReview = {
@@ -84,34 +70,20 @@ export type SubjectReview = {
     name: string;
   };
   general: {
-    amount: number;
     count: number;
-    cr_medio: number;
-    cr_professor: number;
-    distribution: Distribution[];
-    eadCount: number;
-    numeric: number;
-    numericWeight: number;
+    distribution: SubjectDistribution[];
   };
   specific: SubjectDetailedReview[];
 };
 
 export type TeacherReview = {
   teacher: {
-    _id: string;
     name: string;
-    alias?: string[];
-    updatedAt?: string;
   };
   general: {
-    cr_medio: string | null;
-    cr_professor: string | null;
     count: number;
-    amount: number;
-    numeric: number;
-    numericWeight: number;
-    weight: number;
-    distribution: Distribution[];
+    eadCount: number;
+    distribution: TeacherDistribution[];
   };
   specific: TeacherDetailedReview[];
 };

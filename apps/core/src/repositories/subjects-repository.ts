@@ -36,36 +36,17 @@ export type SubjectReviewStat = {
   teacher: LeanTeacher | null;
 };
 
-type SubjectSearchResult = {
-  total: number;
-  data: LeanSubject[];
-};
-
 export class SubjectsRepository extends BaseRepository {
   async search(q: string) {
     this.logger.debug({ q }, 'Searching subjects');
 
-    const [result] = await SubjectModel.aggregate<SubjectSearchResult>([
+    return await SubjectModel.aggregate<LeanSubject>([
       {
         $match: { search: new RegExp(q, 'gi') },
       },
-      {
-        $facet: {
-          total: [{ $count: 'total' }],
-          data: [{ $limit: 10 }, { $project: { _id: 1, name: 1 } }],
-        },
-      },
-      {
-        $addFields: {
-          total: { $ifNull: [{ $arrayElemAt: ['$total.total', 0] }, 0] },
-        },
-      },
-      {
-        $project: { total: 1, data: 1 },
-      },
+      { $limit: 10 },
+      { $project: { _id: 1, name: 1 } },
     ]);
-
-    return result ?? { data: [], total: 0 };
   }
 
   async findById(subjectId: string) {

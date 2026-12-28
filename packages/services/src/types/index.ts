@@ -178,8 +178,7 @@ export type SubjectSpecific = {
   _id: { mainTeacher: string | null };
   distribution: ConceptData[];
   count: number;
-  cr_professor?: number | string | null;
-  cr_medio?: number | null;
+  cr_professor: number | string;
   teacher: {
     _id: string;
     name: string;
@@ -188,12 +187,10 @@ export type SubjectSpecific = {
 
 export type SubjectInfo = {
   subject: {
-    _id: string;
     name: string;
   };
   general: {
     count: number;
-    eadCount: number;
     distribution: ConceptData[];
   };
   specific: SubjectSpecific[];
@@ -201,7 +198,6 @@ export type SubjectInfo = {
 
 export type SearchSubject = {
   data: SearchSubjectItem[];
-  total: number;
 };
 
 export type TeacherReviewSubject = {
@@ -216,7 +212,6 @@ export type TeacherReviewSubject = {
 
 export type TeacherReview = {
   teacher: {
-    _id: string;
     name: string;
   };
   general: {
@@ -229,7 +224,6 @@ export type TeacherReview = {
 
 export type SearchTeacher = {
   data: SearchTeacherItem[];
-  total: number;
 };
 
 export type TeacherSummary = {

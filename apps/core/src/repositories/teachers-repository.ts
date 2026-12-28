@@ -33,11 +33,6 @@ export type TeacherReviewStat = {
   numericWeight: number;
 };
 
-type TeacherSearchResult = {
-  total: number;
-  data: LeanTeacher[];
-};
-
 const EAD_SEASONS = [
   '2020:1',
   '2020:2',
@@ -53,23 +48,11 @@ export class TeachersRepository extends BaseRepository {
   async search(q: string) {
     this.logger.debug({ q }, 'Searching teachers');
 
-    const [result] = await TeacherModel.aggregate<TeacherSearchResult>([
+    return await TeacherModel.aggregate<LeanTeacher>([
       { $match: { name: new RegExp(q, 'gi') } },
-      {
-        $facet: {
-          total: [{ $count: 'total' }],
-          data: [{ $limit: 10 }, { $project: { _id: 1, name: 1 } }],
-        },
-      },
-      {
-        $addFields: {
-          total: { $ifNull: [{ $arrayElemAt: ['$total.total', 0] }, 0] },
-        },
-      },
-      { $project: { total: 1, data: 1 } },
+      { $limit: 10 },
+      { $project: { _id: 1, name: 1 } },
     ]);
-
-    return result ?? { data: [], total: 0 };
   }
 
   async findById(teacherId: string) {

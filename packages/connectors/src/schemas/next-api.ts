@@ -189,6 +189,11 @@ export const conceptDataSchema = z.object({
 });
 export type ConceptData = z.infer<typeof conceptDataSchema>;
 
+export const subjectConceptDataSchema = z.object({
+  conceito: conceptSchema,
+  count: z.number(),
+});
+
 export const teacherReviewSubjectSchema = z.object({
   _id: z.object({
     _id: z.string(),
@@ -208,7 +213,6 @@ export const teacherReviewSchema = z.object({
   }),
   specific: z.array(teacherReviewSubjectSchema),
   teacher: z.object({
-    _id: z.string(),
     name: z.string(),
   }),
 });
@@ -216,16 +220,14 @@ export type TeacherReview = z.infer<typeof teacherReviewSchema>;
 
 export const searchTeacherSchema = z.object({
   data: z.array(searchTeacherItemSchema),
-  total: z.number(),
 });
 export type SearchTeacher = z.infer<typeof searchTeacherSchema>;
 
 export const subjectSpecificSchema = z.object({
   _id: z.object({ mainTeacher: z.string().nullable() }),
   count: z.number(),
-  cr_medio: z.number().nullable().optional(),
-  cr_professor: z.union([z.number(), z.string()]).nullable().optional(),
-  distribution: z.array(conceptDataSchema),
+  cr_professor: z.union([z.number(), z.string()]),
+  distribution: z.array(subjectConceptDataSchema),
   teacher: z
     .object({
       _id: z.string(),
@@ -238,12 +240,10 @@ export type SubjectSpecific = z.infer<typeof subjectSpecificSchema>;
 export const subjectInfoSchema = z.object({
   general: z.object({
     count: z.number(),
-    distribution: z.array(conceptDataSchema),
-    eadCount: z.number(),
+    distribution: z.array(subjectConceptDataSchema),
   }),
   specific: z.array(subjectSpecificSchema),
   subject: z.object({
-    _id: z.string(),
     name: z.string(),
   }),
 });
@@ -251,7 +251,6 @@ export type SubjectInfo = z.infer<typeof subjectInfoSchema>;
 
 export const searchSubjectSchema = z.object({
   data: z.array(searchSubjectItemSchema),
-  total: z.number(),
 });
 export type SearchSubject = z.infer<typeof searchSubjectSchema>;
 

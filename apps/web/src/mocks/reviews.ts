@@ -532,7 +532,6 @@ export const concepts = { A: 14, B: 17, C: 3, F: 1, O: 2 };
 
 export const teacher: TeacherReview = {
   teacher: {
-    _id: '5bf5fb65d741524f090c9215',
     name: 'Marcio De Souza Werneck',
   },
   general: {
@@ -805,48 +804,34 @@ export const teacher: TeacherReview = {
 
 export const subject: SubjectInfo = {
   subject: {
-    _id: '5bf5fbdb436c414f35a8ef4a',
     name: 'Aeroelasticidade',
   },
   general: {
     count: 310,
-    eadCount: 0,
     distribution: [
       {
         conceito: 'B',
         count: 71,
-        cr_medio: 2.8044017496119342,
-        eadCount: 0,
       },
       {
         conceito: 'F',
         count: 35,
-        cr_medio: 2.0032813601784296,
-        eadCount: 0,
       },
       {
         conceito: 'A',
         count: 49,
-        cr_medio: 3.0051039407995486,
-        eadCount: 0,
       },
       {
         conceito: 'C',
         count: 72,
-        cr_medio: 2.3277327594269224,
-        eadCount: 0,
       },
       {
         conceito: 'O',
         count: 27,
-        cr_medio: 1.7865796477501363,
-        eadCount: 0,
       },
       {
         conceito: 'D',
         count: 56,
-        cr_medio: 2.1818904780560753,
-        eadCount: 0,
       },
     ],
   },
@@ -857,55 +842,38 @@ export const subject: SubjectInfo = {
       },
       count: 23,
       cr_professor: 2.227272727272727,
-      cr_medio: 2.668427021660066,
       distribution: [
         {
           conceito: 'B',
           count: 6,
-          cr_medio: 3.0549797572950452,
-          eadCount: 0,
         },
         {
           conceito: 'F',
           count: 1,
-          cr_medio: 2.66839378238342,
-          eadCount: 0,
         },
         {
           conceito: 'A',
           count: 4,
-          cr_medio: 3.212172920692641,
-          eadCount: 0,
         },
         {
           conceito: 'C',
           count: 4,
-          cr_medio: 2.4165580021043382,
-          eadCount: 0,
         },
         {
           conceito: 'C',
           count: 4,
-          cr_medio: 2.1508032437203104,
-          eadCount: 0,
         },
         {
           conceito: 'F',
           count: 2,
-          cr_medio: 2.6039356799358804,
-          eadCount: 0,
         },
         {
           conceito: 'O',
           count: 1,
-          cr_medio: 1.3221476510067114,
-          eadCount: 0,
         },
         {
           conceito: 'D',
           count: 1,
-          cr_medio: 2.4755244755244754,
-          eadCount: 0,
         },
       ],
       teacher: null,
@@ -916,31 +884,22 @@ export const subject: SubjectInfo = {
       },
       count: 30,
       cr_professor: 0.4,
-      cr_medio: 2.1201455695939764,
       distribution: [
         {
           conceito: 'C',
           count: 1,
-          cr_medio: 2.5098039215686274,
-          eadCount: 0,
         },
         {
           conceito: 'F',
           count: 10,
-          cr_medio: 2.10913750783631,
-          eadCount: 0,
         },
         {
           conceito: 'D',
           count: 10,
-          cr_medio: 2.2888836900477765,
-          eadCount: 0,
         },
         {
           conceito: 'O',
           count: 9,
-          cr_medio: 1.9015945763788669,
-          eadCount: 0,
         },
       ],
       teacher: {
@@ -954,43 +913,30 @@ export const subject: SubjectInfo = {
       },
       count: 226,
       cr_professor: 2.0530973451327434,
-      cr_medio: 2.4913392623707575,
       distribution: [
         {
           conceito: 'D',
           count: 42,
-          cr_medio: 2.1538375420077838,
-          eadCount: 0,
         },
         {
           conceito: 'O',
           count: 16,
-          cr_medio: 1.7888415094273231,
-          eadCount: 0,
         },
         {
           conceito: 'F',
           count: 20,
-          cr_medio: 1.882662301648487,
-          eadCount: 0,
         },
         {
           conceito: 'A',
           count: 35,
-          cr_medio: 3.21469852801272,
-          eadCount: 0,
         },
         {
           conceito: 'B',
           count: 56,
-          cr_medio: 2.840074780127966,
-          eadCount: 0,
         },
         {
           conceito: 'C',
           count: 57,
-          cr_medio: 2.3640026347376506,
-          eadCount: 0,
         },
       ],
       teacher: {
@@ -1004,43 +950,30 @@ export const subject: SubjectInfo = {
       },
       count: 31,
       cr_professor: 2.6451612903225805,
-      cr_medio: 2.1554055886272145,
       distribution: [
         {
           conceito: 'D',
           count: 3,
-          cr_medio: 2.120109543603686,
-          eadCount: 0,
         },
         {
           conceito: 'C',
           count: 6,
-          cr_medio: 2.026364139417082,
-          eadCount: 0,
         },
         {
           conceito: 'A',
           count: 10,
-          cr_medio: 2.188695293596213,
-          eadCount: 0,
         },
         {
           conceito: 'F',
           count: 2,
-          cr_medio: 1.7469806763285023,
-          eadCount: 0,
         },
         {
           conceito: 'O',
           count: 1,
-          cr_medio: 1.1796875,
-          eadCount: 0,
         },
         {
           conceito: 'B',
           count: 9,
-          cr_medio: 2.415384221278995,
-          eadCount: 0,
         },
       ],
       teacher: {
@@ -1273,7 +1206,6 @@ export const teacherSummary: TeacherSummary = {
 };
 
 export const teacherSearch: SearchTeacher = {
-  total: 207,
   data: [
     {
       _id: '5bf5fb65d741524f090c900a',
@@ -1319,7 +1251,6 @@ export const teacherSearch: SearchTeacher = {
 };
 
 export const subjectSearch: SearchSubject = {
-  total: 760,
   data: [
     {
       _id: '5bf5fbdb436c414f35a8ef4a',

@@ -2,10 +2,12 @@ import { camelCase, startCase } from 'lodash-es';
 import { z } from 'zod';
 
 import { objectIdSchema } from './archives.js';
-import {
-  generalReviewResponseSchema,
-  reviewDistributionSchema,
-} from './reviews.js';
+import { conceptSchema } from './reviews.js';
+
+const subjectDistributionSchema = z.object({
+  conceito: conceptSchema,
+  count: z.number(),
+});
 
 const teacherSummarySchema = z.object({
   _id: z.string(),
@@ -26,7 +28,6 @@ export const searchSubjectsResponseSchema = z.object({
       name: z.string(),
     })
   ),
-  total: z.number(),
 });
 
 export const subjectParamsSchema = z.object({
@@ -34,16 +35,20 @@ export const subjectParamsSchema = z.object({
 });
 
 export const subjectReviewsResponseSchema = z.object({
-  general: generalReviewResponseSchema,
+  general: z.object({
+    count: z.number(),
+    distribution: z.array(subjectDistributionSchema),
+  }),
   specific: z.array(
     z.object({
       _id: z.object({ mainTeacher: z.string().nullable() }),
       count: z.number(),
-      cr_professor: z.union([z.number(), z.string()]).nullish(),
-      cr_medio: z.number().nullish(),
-      distribution: z.array(reviewDistributionSchema),
+      cr_professor: z.union([z.number(), z.string()]),
+      distribution: z.array(subjectDistributionSchema),
       teacher: teacherSummarySchema.nullable(),
     })
   ),
-  subject: teacherSummarySchema,
+  subject: z.object({
+    name: z.string(),
+  }),
 });

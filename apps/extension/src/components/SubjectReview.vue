@@ -92,7 +92,7 @@ async function setupSubjectStats() {
       return;
     }
 
-    filterSelected.value = possibleComponents.value[0]._id._id;
+    filterSelected.value = possibleComponents.value[0]._id._id ?? null;
     if (reviews.general.count || 0) {
       setTimeout(() => {
         updateFilter();

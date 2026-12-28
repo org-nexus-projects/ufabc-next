@@ -2,17 +2,15 @@ import type { Types } from 'mongoose';
 
 import type { GeneralReview } from '@/domains/review-stats-domain.js';
 import { TeacherMapper } from '@/mappers/teacher-mapper.js';
+import type { Concept } from '@/models/History.js';
 import type { Subject } from '@/models/Subject.js';
-import type {
-  ReviewDistribution,
-  SubjectReviewStat,
-} from '@/repositories/subjects-repository.js';
+import type { SubjectReviewStat } from '@/repositories/subjects-repository.js';
 
 type LeanSubject = Pick<Subject, 'name'> & { _id: Types.ObjectId };
 
-type SubjectSearchResult = {
-  data: LeanSubject[];
-  total: number;
+type DistributionInput = {
+  conceito: Concept;
+  count: number;
 };
 
 export class SubjectMapper {
@@ -29,13 +27,13 @@ export class SubjectMapper {
     };
   }
 
-  toSearchResponse(result: SubjectSearchResult) {
+  toSearchResponse(subjects: LeanSubject[]) {
     const data = [];
-    for (const subject of result.data) {
+    for (const subject of subjects) {
       data.push(this.toResponse(subject));
     }
 
-    return { data, total: result.total };
+    return { data };
   }
 
   toReviewsResponse(
@@ -54,7 +52,6 @@ export class SubjectMapper {
         },
         count: stat.count,
         cr_professor: stat.cr_professor,
-        cr_medio: stat.cr_medio,
         distribution: this.toDistribution(stat.distribution),
         teacher: stat.teacher
           ? this.teacherMapper.toResponse(stat.teacher)
@@ -65,18 +62,16 @@ export class SubjectMapper {
     return {
       general: this.toGeneralResponse(general),
       specific: mappedSpecific,
-      subject: this.toResponse(subject),
+      subject: { name: subject.name },
     };
   }
 
-  private toDistribution(distributions: ReviewDistribution[]) {
+  private toDistribution(distributions: DistributionInput[]) {
     const data = [];
     for (const distribution of distributions) {
       data.push({
         conceito: distribution.conceito,
         count: distribution.count,
-        cr_medio: distribution.cr_medio ?? null,
-        eadCount: distribution.eadCount ?? null,
       });
     }
 
@@ -86,8 +81,7 @@ export class SubjectMapper {
   private toGeneralResponse(general: GeneralReview) {
     return {
       count: general.count,
-      distribution: general.distribution,
-      eadCount: general.eadCount,
+      distribution: this.toDistribution(general.distribution),
     };
   }
 }
