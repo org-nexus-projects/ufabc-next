@@ -6,7 +6,11 @@ import {
 } from 'node:crypto';
 
 import { Config } from '@/config.js';
-import { GOOGLE_LINK_TOKEN_TTL_SECONDS } from '@/constants.js';
+import {
+  CONFIRMATION_TOKEN_TTL_SECONDS,
+  GOOGLE_LINK_TOKEN_TTL_SECONDS,
+} from '@/constants.js';
+import { InvalidAccountToken } from '@/errors/custom-errors.js';
 import {
   confirmationPayloadSchema,
   googleLinkPayloadSchema,
@@ -19,7 +23,10 @@ type TokenPayload = {
 
 export class AccountTokenDomain {
   createConfirmationToken(email: string) {
-    return this.createToken(JSON.stringify({ email }));
+    return this.createToken(
+      JSON.stringify({ email }),
+      CONFIRMATION_TOKEN_TTL_SECONDS
+    );
   }
 
   readConfirmationEmail(token: string) {
@@ -51,14 +58,7 @@ export class AccountTokenDomain {
     }
   }
 
-  createToken(text: string, ttlSeconds = 3600) {
-    if (!text || typeof text !== 'string') {
-      throw new Error('Invalid input: text must be a non-empty string');
-    }
-    if (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0) {
-      throw new Error('Invalid TTL: must be a positive integer');
-    }
-
+  createToken(text: string, ttlSeconds: number) {
     const algorithm = 'aes-256-gcm';
     const ivLength = 12;
     const authTagLength = 16;
@@ -102,7 +102,7 @@ export class AccountTokenDomain {
       };
 
       if (!components.iv || !components.data || !components.tag) {
-        throw new Error('Invalid token structure');
+        throw new InvalidAccountToken();
       }
 
       const decipher = createDecipheriv(
@@ -121,12 +121,12 @@ export class AccountTokenDomain {
       const payload = JSON.parse(decrypted.toString('utf8')) as TokenPayload;
 
       if (payload.expiresAt < Math.floor(Date.now() / 1000)) {
-        throw new Error('Token has expired');
+        throw new InvalidAccountToken();
       }
 
       return payload.data;
-    } catch (error) {
-      throw new Error('Invalid or expired token');
+    } catch {
+      throw new InvalidAccountToken();
     }
   }
 }

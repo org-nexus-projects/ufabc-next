@@ -1,10 +1,9 @@
 import { createHmac } from 'node:crypto';
 
 import type { Types } from 'mongoose';
-import ms from 'ms';
 
 import { Config } from '@/config.js';
-import { SESSION_TOKEN_TTL } from '@/constants.js';
+import { SESSION_TOKEN_TTL_SECONDS } from '@/constants.js';
 import type { User } from '@/models/User.js';
 
 type SessionUser = Pick<User, 'confirmed' | 'email' | 'permissions' | 'ra'> & {
@@ -16,12 +15,11 @@ const JWT_HEADER = Buffer.from(
 ).toString('base64url');
 
 export class SessionDomain {
-  createToken(user: SessionUser, expiresIn = SESSION_TOKEN_TTL) {
+  createToken(user: SessionUser, ttlSeconds = SESSION_TOKEN_TTL_SECONDS) {
     const issuedAt = Math.floor(Date.now() / 1000);
-    const lifetimeSeconds = Math.floor(ms(expiresIn) / 1000);
     const payload = {
       ...this.buildPayload(user),
-      exp: issuedAt + lifetimeSeconds,
+      exp: issuedAt + ttlSeconds,
       iat: issuedAt,
     };
 

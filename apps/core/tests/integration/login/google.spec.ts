@@ -17,6 +17,7 @@ import {
 
 import { buildApp } from '@/app.js';
 import { Config } from '@/config.js';
+import { CONFIRMATION_TOKEN_TTL_SECONDS } from '@/constants.js';
 import { AccountTokenDomain } from '@/domains/account-token-domain.js';
 import { UserModel } from '@/models/User.js';
 
@@ -123,10 +124,12 @@ describe('Google login', () => {
       otherUser._id.toString(),
       'not-a-token',
       new AccountTokenDomain().createToken(
-        JSON.stringify({ userId: otherUser._id })
+        JSON.stringify({ userId: otherUser._id }),
+        CONFIRMATION_TOKEN_TTL_SECONDS
       ),
       new AccountTokenDomain().createToken(
-        JSON.stringify({ email: otherUser.email })
+        JSON.stringify({ email: otherUser.email }),
+        CONFIRMATION_TOKEN_TTL_SECONDS
       ),
     ];
 

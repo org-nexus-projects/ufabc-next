@@ -324,6 +324,18 @@ export class InvalidConfirmationToken extends NextError {
   }
 }
 
+export class InvalidAccountToken extends NextError {
+  constructor() {
+    super(
+      'Invalid Account Token',
+      'NEX0029',
+      400,
+      'Invalid or expired account token',
+      'Token de conta inválido ou expirado'
+    );
+  }
+}
+
 export class Unauthenticated extends NextError {
   constructor() {
     super(
