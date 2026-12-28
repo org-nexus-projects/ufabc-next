@@ -311,3 +311,15 @@ export class StudentAlreadyRegistered extends NextError {
     );
   }
 }
+
+export class InvalidConfirmationToken extends NextError {
+  constructor() {
+    super(
+      'Invalid Confirmation Token',
+      'NEX0026',
+      400,
+      'Invalid or expired confirmation token',
+      'Token de confirmação inválido ou expirado'
+    );
+  }
+}

@@ -1,3 +1,4 @@
+import { currentQuad } from '@next/utils';
 import type { FastifyInstance } from 'fastify';
 
 import { QueueConnector } from '@/connectors/queue-connector.js';
@@ -7,16 +8,21 @@ import {
   PENDING_ACCOUNT_TTL_MS,
   UFABC_EMAIL_DOMAINS,
 } from '@/constants.js';
+import { ConfirmationDomain } from '@/domains/confirmation-domain.js';
 import { SessionDomain } from '@/domains/session-domain.js';
 import {
-  UserAlreadyConfirmed,
-  UserNotFound,
+  InvalidConfirmationToken,
   StudentAlreadyRegistered,
   StudentHasUfabcContract,
   StudentNotFound,
+  UserAlreadyConfirmed,
+  UserNotFound,
 } from '@/errors/custom-errors.js';
+import { UserMapper } from '@/mappers/user-mapper.js';
+import { StudentsRepository } from '@/repositories/students-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
 import type { AppContext } from '@/utils/context.js';
+import { createGoogleLinkToken } from '@/utils/google-link-token.js';
 import { maskEmail } from '@/utils/mask-email.js';
 
 import { BaseService } from './base-service.js';
@@ -24,9 +30,12 @@ import { BaseService } from './base-service.js';
 type UsersServiceOptions = { jwt: FastifyInstance['jwt'] };
 
 export class UsersService extends BaseService {
+  private readonly confirmationDomain = new ConfirmationDomain();
+  private readonly mapper = new UserMapper();
   private readonly parserConnector: UfabcParserConnector;
   private readonly queueConnector: QueueConnector;
   private readonly sessionDomain: SessionDomain;
+  private readonly studentsRepository: StudentsRepository;
   private readonly usersRepository: UsersRepository;
 
   constructor(context: AppContext, { jwt }: UsersServiceOptions) {
@@ -34,6 +43,7 @@ export class UsersService extends BaseService {
     this.parserConnector = new UfabcParserConnector(context);
     this.queueConnector = new QueueConnector(context);
     this.sessionDomain = new SessionDomain(jwt);
+    this.studentsRepository = new StudentsRepository(context);
     this.usersRepository = new UsersRepository(context);
   }
 
@@ -44,7 +54,12 @@ export class UsersService extends BaseService {
       throw new UserNotFound();
     }
 
-    if (user.confirmed && user.ra) {
+    if (
+      user.confirmed &&
+      user.ra !== undefined &&
+      user.ra !== null &&
+      user.ra !== 0
+    ) {
       throw new UserAlreadyConfirmed();
     }
 
@@ -84,7 +99,13 @@ export class UsersService extends BaseService {
   async recover(ra: string) {
     const user = await this.usersRepository.findByRa(Number(ra));
 
-    if (!user?.email || !user.confirmed) {
+    if (
+      user === null ||
+      user.email === null ||
+      user.email === undefined ||
+      user.email === '' ||
+      !user.confirmed
+    ) {
       this.logger.info('No confirmed account to recover');
       return;
     }
@@ -94,6 +115,97 @@ export class UsersService extends BaseService {
       kind: 'Recover',
       userId: user._id.toString(),
     });
+  }
+
+  async getAccountInfo(userId: string) {
+    const user = await this.usersRepository.findById(userId);
+
+    if (user === null) {
+      throw new UserNotFound();
+    }
+
+    let isSynced = false;
+    if (user.ra !== undefined && user.ra !== null) {
+      const season = currentQuad();
+      isSynced = await this.studentsRepository.existsByRaAndSeason(
+        user.ra,
+        season
+      );
+    }
+
+    return this.mapper.toInfoResponse(user, isSynced);
+  }
+
+  async findByRa(ra: string) {
+    const user = await this.usersRepository.findByRa(Number(ra));
+
+    if (user === null) {
+      throw new UserNotFound();
+    }
+
+    return this.mapper.toRaResponse(user);
+  }
+
+  createGoogleLink(userId: string) {
+    return this.mapper.toGoogleLinkResponse(createGoogleLinkToken(userId));
+  }
+
+  async resendConfirmationEmail(userId: string) {
+    const user = await this.usersRepository.findById(userId);
+
+    if (
+      user === null ||
+      !user.active ||
+      user.confirmed ||
+      user.email === null ||
+      user.email === undefined ||
+      user.email === ''
+    ) {
+      throw new UserNotFound();
+    }
+
+    await this.queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
+      email: user.email,
+      kind: 'Confirmation',
+      userId: user._id.toString(),
+    });
+
+    return this.mapper.toMessageResponse('E-mail enviado com sucesso');
+  }
+
+  async confirmAccount(token: string) {
+    const email = this.confirmationDomain.readEmail(token);
+
+    if (email === null) {
+      throw new InvalidConfirmationToken();
+    }
+
+    const user = await this.usersRepository.findByEmail(email);
+
+    if (user === null) {
+      throw new UserNotFound();
+    }
+
+    user.confirmed = true;
+    user.expiresAt = null;
+    const confirmedUser = await this.usersRepository.save(user);
+
+    return this.mapper.toSessionResponse(
+      this.sessionDomain.createToken(confirmedUser)
+    );
+  }
+
+  async deactivateAccount(userId: string) {
+    const user = await this.usersRepository.findById(userId);
+
+    if (user === null) {
+      throw new UserNotFound();
+    }
+
+    user.active = false;
+    await this.usersRepository.save(user);
+
+    return this.mapper.toMessageResponse('Foi bom te ter aqui =)');
   }
 
   private async findInstitutionalEmail(ra: string) {

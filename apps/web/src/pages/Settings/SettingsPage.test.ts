@@ -65,7 +65,7 @@ describe('<SettingsPage />', () => {
     });
   });
   test('show toast if error when deactivate user', async () => {
-    server.use(http.delete(/.*\/users\/remove/, () => HttpResponse.error()));
+    server.use(http.delete(/.*\/v2\/users\/me$/, () => HttpResponse.error()));
 
     const user = userEvent.setup();
 
@@ -87,13 +87,13 @@ describe('<SettingsPage />', () => {
   });
   test('show toast if error when linking a google account', async () => {
     server.use(
-      http.get(/.*\/users\/info/, () =>
+      http.get(/.*\/v2\/users\/me$/, () =>
         HttpResponse.json({
           ...mockedUser,
           oauth: { email: mockedUser.email },
         })
       ),
-      http.post(/.*\/users\/google-link/, () => HttpResponse.error())
+      http.post(/.*\/v2\/users\/me\/google-link/, () => HttpResponse.error())
     );
 
     const user = userEvent.setup();
