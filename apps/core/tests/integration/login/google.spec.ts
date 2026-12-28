@@ -162,7 +162,7 @@ describe('Google login', () => {
     const linkResponse = await app.inject({
       headers: { authorization: `Bearer ${sessionToken}` },
       method: 'POST',
-      url: '/users/google-link',
+      url: '/v2/users/me/google-link',
     });
     expect(linkResponse.statusCode).toBe(200);
 
@@ -179,7 +179,7 @@ describe('Google login', () => {
   it('requires a session to request a link token', async () => {
     const response = await app.inject({
       method: 'POST',
-      url: '/users/google-link',
+      url: '/v2/users/me/google-link',
     });
 
     expect(response.statusCode).toBe(401);
@@ -195,7 +195,7 @@ describe('Google login', () => {
           user._id.toString()
         ),
       },
-      url: '/users/confirm',
+      url: '/v2/users/me/confirmation',
     });
     const signedInResponse = await app.inject({
       headers: {
@@ -207,7 +207,7 @@ describe('Google login', () => {
           user._id.toString()
         ),
       },
-      url: '/users/confirm',
+      url: '/v2/users/me/confirmation',
     });
 
     expect(response.statusCode).not.toBe(200);
