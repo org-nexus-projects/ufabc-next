@@ -132,7 +132,7 @@ describe('Email and help jobs', () => {
     const response = await app.inject({
       headers: { authorization: `Bearer ${token}` },
       method: 'POST',
-      url: '/users/resend',
+      url: '/v2/users/me/confirmation-email',
     });
 
     expect(response.statusCode).toBe(200);
