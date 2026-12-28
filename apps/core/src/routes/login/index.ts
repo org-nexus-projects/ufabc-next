@@ -10,7 +10,7 @@ import {
   type LegacyGoogleUser,
 } from '@/schemas/login.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
-import { readGoogleLinkToken } from '@/utils/google-link-token.js';
+import { GoogleLinkDomain } from '@/domains/google-link-domain.js';
 import { SessionDomain } from '@/domains/session-domain.js';
 
 type RequesterUrls = {
@@ -51,7 +51,7 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
 
         let linkedUserId: string | null = null;
         if (linkToken) {
-          linkedUserId = readGoogleLinkToken(linkToken);
+          linkedUserId = new GoogleLinkDomain().readUserId(linkToken);
           if (!linkedUserId) {
             return reply.badRequest(
               'Link inválido ou expirado. Solicite um novo link e tente novamente.'

@@ -8,6 +8,7 @@ import {
   UFABC_EMAIL_DOMAINS,
 } from '@/constants.js';
 import { ConfirmationDomain } from '@/domains/confirmation-domain.js';
+import { GoogleLinkDomain } from '@/domains/google-link-domain.js';
 import { SessionDomain } from '@/domains/session-domain.js';
 import {
   InvalidConfirmationToken,
@@ -21,13 +22,13 @@ import { UserMapper } from '@/mappers/user-mapper.js';
 import { StudentsRepository } from '@/repositories/students-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
 import type { AppContext } from '@/utils/context.js';
-import { createGoogleLinkToken } from '@/utils/google-link-token.js';
 import { maskEmail } from '@/utils/mask-email.js';
 
 import { BaseService } from './base-service.js';
 
 export class UsersService extends BaseService {
   private readonly confirmationDomain = new ConfirmationDomain();
+  private readonly googleLinkDomain = new GoogleLinkDomain();
   private readonly mapper = new UserMapper();
   private readonly parserConnector: UfabcParserConnector;
   private readonly queueConnector: QueueConnector;
@@ -143,7 +144,9 @@ export class UsersService extends BaseService {
   }
 
   createGoogleLink(userId: string) {
-    return this.mapper.toGoogleLinkResponse(createGoogleLinkToken(userId));
+    return this.mapper.toGoogleLinkResponse(
+      this.googleLinkDomain.createToken(userId)
+    );
   }
 
   async resendConfirmationEmail(userId: string) {

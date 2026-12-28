@@ -2,7 +2,13 @@ import type { FastifyInstance } from 'fastify';
 
 import { fastifyPlugin as fp } from 'fastify-plugin';
 
-import { verifyToken } from '@/utils/token.js';
+import { AccountTokenDomain } from '@/domains/account-token-domain.js';
+
+const tokenDomain = new AccountTokenDomain();
+
+export function verifyToken(token: string) {
+  return tokenDomain.verifyToken(token);
+}
 
 declare module 'fastify' {
   export interface FastifyInstance {
