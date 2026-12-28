@@ -1,12 +1,28 @@
+import type { CommentSummary } from '@/models/Comment.js';
+import { CommentMapper } from '@/mappers/comment-mapper.js';
+import { TeacherMapper } from '@/mappers/teacher-mapper.js';
 import type { LeanComponentForEnrollment } from '@/repositories/components-repository.js';
-import type { LeanEnrollment } from '@/repositories/enrollments-repository.js';
-import { EnrollmentTeacherMapper } from '@/mappers/enrollment-teacher-mapper.js';
+import type {
+  EnrollmentTeacher,
+  LeanEnrollment,
+} from '@/repositories/enrollments-repository.js';
+
+type TeacherResponse = {
+  _id: string;
+  name: string;
+  comment?: {
+    _id: string;
+    comment: string;
+  };
+};
 
 export class EnrollmentMapper {
-  private readonly teacherMapper: EnrollmentTeacherMapper;
+  private readonly commentMapper: CommentMapper;
+  private readonly teacherMapper: TeacherMapper;
 
   constructor() {
-    this.teacherMapper = new EnrollmentTeacherMapper();
+    this.commentMapper = new CommentMapper();
+    this.teacherMapper = new TeacherMapper();
   }
 
   toResponse(enrollment: LeanEnrollment) {
@@ -16,7 +32,7 @@ export class EnrollmentMapper {
       comments: enrollment.comments ?? [],
       creditos: enrollment.creditos ?? null,
       disciplina: enrollment.disciplina,
-      pratica: this.teacherMapper.toResponse(
+      pratica: this.toTeacherResponse(
         enrollment.pratica,
         enrollment.praticaComment
       ),
@@ -27,7 +43,7 @@ export class EnrollmentMapper {
             name: enrollment.subject.name,
           }
         : null,
-      teoria: this.teacherMapper.toResponse(
+      teoria: this.toTeacherResponse(
         enrollment.teoria,
         enrollment.teoriaComment
       ),
@@ -62,5 +78,20 @@ export class EnrollmentMapper {
       turno: enrollment.turno ?? component?.turno ?? null,
       uf_cod_turma: component?.uf_cod_turma ?? enrollment.uf_cod_turma ?? '',
     };
+  }
+  private toTeacherResponse(
+    teacher: EnrollmentTeacher | null | undefined,
+    comment?: CommentSummary | null
+  ): TeacherResponse | null {
+    if (teacher === null || teacher === undefined) {
+      return null;
+    }
+
+    const response: TeacherResponse = this.teacherMapper.toResponse(teacher);
+    if (comment !== null && comment !== undefined) {
+      response.comment = this.commentMapper.toSummaryResponse(comment);
+    }
+
+    return response;
   }
 }
