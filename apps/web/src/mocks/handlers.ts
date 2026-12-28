@@ -38,13 +38,13 @@ export const handlers = [
   http.get(`${baseUrl}/v2/enrollments`, () => HttpResponse.json(enrollments)),
   http.get(`${baseUrl}/v2/enrollments/components`, () => HttpResponse.json([])),
   http.get(`${baseUrl}/v2/enrollments/*`, () => HttpResponse.json(enrollment)),
-  http.get(`${baseUrl}/entities/teachers/reviews/*`, () =>
+  http.get(`${baseUrl}/v2/teachers/*/reviews`, () =>
     HttpResponse.json(teacher)
   ),
   http.get(`${baseUrl}/v2/teachers/*/summary`, () =>
     HttpResponse.json(teacherSummary)
   ),
-  http.get(`${baseUrl}/entities/subjects/reviews/*`, () =>
+  http.get(`${baseUrl}/v2/subjects/*/reviews`, () =>
     HttpResponse.json(subject)
   ),
   http.get(`${baseUrl}/v2/comments`, () => HttpResponse.json(comments)),
@@ -70,12 +70,10 @@ export const handlers = [
     HttpResponse.json(historiesGraduations)
   ),
   http.get(`${baseUrl}/courseStats/grades`, () => HttpResponse.json(grades)),
-  http.get(`${baseUrl}/entities/teachers/search`, () => {
+  http.get(`${baseUrl}/v2/teachers`, () => {
     return HttpResponse.json(teacherSearch);
   }),
-  http.get(`${baseUrl}/entities/subjects/search`, () =>
-    HttpResponse.json(subjectSearch)
-  ),
+  http.get(`${baseUrl}/v2/subjects`, () => HttpResponse.json(subjectSearch)),
   http.delete(`${baseUrl}/v2/users/me`, () => HttpResponse.json({})),
   http.post(`${baseUrl}/v2/users/me/confirmation`, () => HttpResponse.json({})),
   http.post(`${baseUrl}/v2/users/me/confirmation-email`, () =>

@@ -110,12 +110,8 @@ describe('<SearchBar />', () => {
   });
   test('show Error Teachers and Error Subjects toasters', async () => {
     server.use(
-      http.get(`*/teachers/search`, () =>
-        HttpResponse.json(null, { status: 500 })
-      ),
-      http.get(`*/subjects/search`, () =>
-        HttpResponse.json(null, { status: 500 })
-      )
+      http.get(`*/v2/teachers`, () => HttpResponse.json(null, { status: 500 })),
+      http.get(`*/v2/subjects`, () => HttpResponse.json(null, { status: 500 }))
     );
     vi.mocked(useRouter).mockReturnValue({
       replace: replaceMock,

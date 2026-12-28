@@ -407,3 +407,27 @@ export class ReactionNotFound extends NextError {
     );
   }
 }
+
+export class SubjectNotFound extends NextError {
+  constructor() {
+    super(
+      'Subject Not Found',
+      'NEX0034',
+      404,
+      'Subject not found',
+      'Disciplina não encontrada'
+    );
+  }
+}
+
+export class TeacherNotFound extends NextError {
+  constructor() {
+    super(
+      'Teacher Not Found',
+      'NEX0035',
+      404,
+      'Teacher not found',
+      'Professor não encontrado'
+    );
+  }
+}
