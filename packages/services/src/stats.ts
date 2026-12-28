@@ -38,7 +38,7 @@ export const StatsSubjects = {
     return data as PageableReturn<StatsSubject>;
   },
   getAllCoursesNames: async () => {
-    const { data } = await api.get('/histories/courses');
+    const { data } = await api.get('/v2/courses');
     return data as CourseName[];
   },
   getOverview: async (params: Pick<StatsParams, 'season'>) => {

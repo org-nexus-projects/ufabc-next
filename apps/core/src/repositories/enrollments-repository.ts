@@ -1,11 +1,87 @@
+import { Types } from 'mongoose';
+
 import { EnrollmentModel } from '@/models/Enrollment.js';
 
 import { BaseRepository } from './base-repository.js';
+
+const GRADED_CONCEPTS = ['A', 'B', 'C', 'D', 'O', 'F'];
+
+export type EnrollmentTeacher = {
+  _id: Types.ObjectId;
+  name: string;
+};
+
+export type EnrollmentSubject = {
+  _id: Types.ObjectId;
+  name: string;
+};
+
+export type LeanEnrollment = {
+  _id: Types.ObjectId;
+  campus?: string | null;
+  comments?: Array<'pratica' | 'teoria'>;
+  conceito?: string | null;
+  creditos?: number | null;
+  disciplina: string;
+  disciplina_id?: number | null;
+  pratica?: EnrollmentTeacher | null;
+  quad: number;
+  season?: string | null;
+  subject?: EnrollmentSubject | null;
+  teoria?: EnrollmentTeacher | null;
+  turma?: string | null;
+  turno?: string | null;
+  uf_cod_turma?: string | null;
+  updatedAt: Date;
+  year: number;
+};
+
+const ENROLLMENT_POPULATE = [
+  { path: 'subject', select: 'name' },
+  { path: 'teoria', select: 'name' },
+  { path: 'pratica', select: 'name' },
+];
 
 export class EnrollmentsRepository extends BaseRepository {
   async findById(enrollmentId: string) {
     this.logger.debug({ enrollmentId }, 'Finding enrollment by id');
 
     return await EnrollmentModel.findById(enrollmentId);
+  }
+
+  async findGradedByRa(ra: number) {
+    this.logger.debug({ ra }, 'Finding graded enrollments by ra');
+
+    const enrollments = await EnrollmentModel.find({
+      conceito: { $in: GRADED_CONCEPTS },
+      ra,
+    })
+      .populate(ENROLLMENT_POPULATE)
+      .lean();
+
+    return enrollments as unknown as LeanEnrollment[];
+  }
+
+  async findPopulatedByIdAndRa(enrollmentId: string, ra: number) {
+    this.logger.debug({ enrollmentId, ra }, 'Finding enrollment by id and ra');
+
+    const enrollment = await EnrollmentModel.findOne({ _id: enrollmentId, ra })
+      .populate(ENROLLMENT_POPULATE)
+      .lean();
+
+    return enrollment as unknown as LeanEnrollment | null;
+  }
+
+  async findByRaAndSeason(ra: number, season: string) {
+    this.logger.debug({ ra, season }, 'Finding enrollments by ra and season');
+
+    const enrollments = await EnrollmentModel.find({ ra, season })
+      .populate([
+        { path: 'teoria', select: 'name' },
+        { path: 'pratica', select: 'name' },
+      ])
+      .lean();
+
+    return enrollments as unknown as LeanEnrollment[];
   }
 }
