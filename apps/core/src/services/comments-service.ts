@@ -50,12 +50,13 @@ type ReactionInput = {
 export class CommentsService extends BaseService {
   private readonly commentsRepository: CommentsRepository;
   private readonly enrollmentsRepository: EnrollmentsRepository;
-  private readonly mapper = new CommentMapper();
+  private readonly commentsMapper: CommentMapper;
   private readonly queueConnector: QueueConnector;
   private readonly reactionsRepository: ReactionsRepository;
 
   constructor(context: AppContext) {
     super(context);
+    this.commentsMapper = new CommentMapper();
     this.commentsRepository = new CommentsRepository(context);
     this.enrollmentsRepository = new EnrollmentsRepository(context);
     this.queueConnector = new QueueConnector(context);
@@ -77,7 +78,7 @@ export class CommentsService extends BaseService {
       userId,
     });
 
-    return this.mapper.toPageResponse(data, total);
+    return this.commentsMapper.toPageResponse(data, total);
   }
 
   async createComment({ comment, enrollmentId, ra, type }: CreateCommentInput) {
@@ -126,7 +127,7 @@ export class CommentsService extends BaseService {
       throw new CommentNotFound();
     }
 
-    return this.mapper.toResponse(populated);
+    return this.commentsMapper.toResponse(populated);
   }
 
   async updateComment({ commentId, ra, text }: UpdateCommentInput) {
@@ -150,7 +151,7 @@ export class CommentsService extends BaseService {
       throw new CommentNotFound();
     }
 
-    return this.mapper.toResponse(populated);
+    return this.commentsMapper.toResponse(populated);
   }
 
   async addReaction({ commentId, kind, userId }: ReactionInput) {
@@ -167,7 +168,7 @@ export class CommentsService extends BaseService {
       user: new Types.ObjectId(userId),
     });
 
-    return this.mapper.toReactionResponse(reaction);
+    return this.commentsMapper.toReactionResponse(reaction);
   }
 
   async removeReaction({ commentId, kind, userId }: ReactionInput) {
