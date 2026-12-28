@@ -14,22 +14,14 @@ export type RecentComment = {
 };
 
 type CommentEnrollment = {
-  _id: Types.ObjectId;
   conceito?: string | null;
-  creditos?: number | null;
   quad: number;
   season?: string | null;
   year: number;
 };
 
 type CommentSubject = {
-  __v?: number;
-  _id: Types.ObjectId;
-  createdAt?: Date;
-  creditos?: number | null;
   name: string;
-  search?: string | null;
-  updatedAt?: Date;
 };
 
 export type CommentWithReactions = {
@@ -115,7 +107,10 @@ export class CommentsRepository extends BaseRepository {
       .populate<{
         enrollment: CommentWithReactions['enrollment'];
         subject: CommentWithReactions['subject'];
-      }>([{ path: 'enrollment', select: '-ra' }, 'subject'])
+      }>([
+        { path: 'enrollment', select: 'conceito quad season year -_id' },
+        { path: 'subject', select: 'name -_id' },
+      ])
       .lean<CommentWithReactions>();
   }
 
@@ -142,7 +137,10 @@ export class CommentsRepository extends BaseRepository {
     const result = await CommentModel.commentsByReaction(
       filter,
       new Types.ObjectId(userId),
-      [{ path: 'enrollment', select: '-ra' }, 'subject'],
+      [
+        { path: 'enrollment', select: 'conceito quad season year -_id' },
+        { path: 'subject', select: 'name -_id' },
+      ],
       limit,
       page
     );

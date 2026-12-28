@@ -23,7 +23,6 @@ describe('<SingleComment />', () => {
           myReactions: {
             like: false,
             recommendation: false,
-            star: false,
           },
           reactionsCount: {
             like: 50,
@@ -108,7 +107,6 @@ describe('<SingleComment />', () => {
           myReactions: {
             like: true,
             recommendation: true,
-            star: false,
           },
           reactionsCount: {
             like: 50,

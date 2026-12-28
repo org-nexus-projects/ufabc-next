@@ -39,22 +39,14 @@ export const reactionParamsSchema = z.object({
 const commentDateSchema = z.union([z.date(), z.string()]);
 
 const commentEnrollmentResponseSchema = z.object({
-  _id: z.string(),
   conceito: z.string().nullish(),
-  creditos: z.number().nullish(),
   quad: z.number(),
   season: z.string().nullish(),
   year: z.number(),
 });
 
 const commentSubjectResponseSchema = z.object({
-  __v: z.number().optional(),
-  _id: z.string(),
-  createdAt: commentDateSchema.optional(),
-  creditos: z.number().nullish(),
   name: z.string(),
-  search: z.string().nullish(),
-  updatedAt: commentDateSchema.optional(),
 });
 
 export const commentResponseSchema = z.object({
@@ -65,18 +57,12 @@ export const commentResponseSchema = z.object({
   myReactions: z.object({
     like: z.boolean(),
     recommendation: z.boolean(),
-    star: z.boolean(),
   }),
-  reactionsCount: z
-    .object({
-      like: z.number().optional(),
-      recommendation: z.number().optional(),
-      star: z.number().optional(),
-    })
-    .optional(),
+  reactionsCount: z.object({
+    like: z.number(),
+    recommendation: z.number(),
+  }),
   subject: commentSubjectResponseSchema,
-  teacher: z.string(),
-  updatedAt: commentDateSchema,
 });
 
 export const listCommentsResponseSchema = z.object({

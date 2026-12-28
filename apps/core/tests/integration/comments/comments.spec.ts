@@ -91,7 +91,9 @@ describe('Comments', () => {
       data: [
         {
           comment: 'Primeiro comentário',
-          teacher: teacher._id.toString(),
+          subject: {
+            name: 'Subject Test',
+          },
         },
       ],
     });
