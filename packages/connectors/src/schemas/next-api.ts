@@ -119,27 +119,22 @@ export const commentSchema = z.object({
   comment: z.string(),
   createdAt: z.string(),
   enrollment: z.object({
-    _id: z.string(),
-    conceito: conceptSchema,
-    creditos: z.number(),
+    conceito: conceptSchema.nullable(),
     quad: z.number(),
-    season: z.string().optional(),
+    season: z.string().nullable().optional(),
     year: z.number(),
   }),
   myReactions: z.object({
     like: z.boolean(),
     recommendation: z.boolean(),
-    star: z.boolean(),
   }),
-  reactionsCount: z
-    .object({
-      like: z.number().optional(),
-      recommendation: z.number().optional(),
-    })
-    .optional(),
-  subject: subjectSchema,
-  teacher: z.string(),
-  updatedAt: z.string(),
+  reactionsCount: z.object({
+    like: z.number(),
+    recommendation: z.number(),
+  }),
+  subject: z.object({
+    name: z.string(),
+  }),
 });
 export type Comment = z.infer<typeof commentSchema>;
 

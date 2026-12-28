@@ -359,3 +359,51 @@ export class Forbidden extends NextError {
     );
   }
 }
+
+export class EnrollmentNotFound extends NextError {
+  constructor() {
+    super(
+      'Enrollment Not Found',
+      'NEX0030',
+      404,
+      'Enrollment not found',
+      'Matrícula não encontrada'
+    );
+  }
+}
+
+export class InvalidEnrollment extends NextError {
+  constructor() {
+    super(
+      'Invalid Enrollment',
+      'NEX0031',
+      400,
+      'Malformed enrollment, cannot comment',
+      'Matrícula inválida para comentário'
+    );
+  }
+}
+
+export class CommentNotFound extends NextError {
+  constructor() {
+    super(
+      'Comment Not Found',
+      'NEX0032',
+      404,
+      'Comment not found',
+      'Comentário não encontrado'
+    );
+  }
+}
+
+export class ReactionNotFound extends NextError {
+  constructor() {
+    super(
+      'Reaction Not Found',
+      'NEX0033',
+      404,
+      'Reaction not found',
+      'Reação não encontrada'
+    );
+  }
+}
