@@ -231,27 +231,25 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async searchTeachers(q: string) {
-    return await this.request<SearchTeacher>('/entities/teachers/search', {
+    return await this.request<SearchTeacher>('/v2/teachers', {
       query: { q },
     });
   }
 
   async getTeacherReviews(teacherId: string) {
     return await this.request<TeacherReview>(
-      `/entities/teachers/reviews/${teacherId}`
+      `/v2/teachers/${teacherId}/reviews`
     );
   }
 
   async searchSubjects(q: string) {
-    return await this.request<SearchSubject>('/entities/subjects/search', {
+    return await this.request<SearchSubject>('/v2/subjects', {
       query: { q },
     });
   }
 
   async getSubjectReviews(subjectId: string) {
-    return await this.request<SubjectInfo>(
-      `/entities/subjects/reviews/${subjectId}`
-    );
+    return await this.request<SubjectInfo>(`/v2/subjects/${subjectId}/reviews`);
   }
 
   async getStatsClasses(params: {

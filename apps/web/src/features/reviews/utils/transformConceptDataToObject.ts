@@ -7,7 +7,7 @@ export const transformConceptDataToObject = (
   const result: Record<string, number> = {};
   grades.forEach((grade) => {
     if (eadFilter) {
-      result[grade.conceito] = grade.count - grade.eadCount;
+      result[grade.conceito] = grade.count - (grade.eadCount ?? 0);
     } else {
       result[grade.conceito] = grade.count;
     }

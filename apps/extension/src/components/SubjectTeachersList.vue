@@ -80,23 +80,19 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { orderBy } from 'lodash-es';
-import type { Distribution, Grade } from '@/services/next';
+import type { Grade, SubjectDistribution } from '@/services/next';
 
 type TeacherListProps = {
   teachers: Array<{
     _id: {
       _id?: string;
       name?: string;
-      mainTeacher?: string;
+      mainTeacher?: string | null;
     };
-    cr_medio: number;
-    cr_professor: number;
+    cr_professor: number | string;
     count: number;
-    amount: number;
-    numeric: number;
-    numericWeight: number;
-    weight: number;
-    distribution: Distribution[];
+    distribution: SubjectDistribution[];
+    teacher?: { _id: string; name: string } | null;
     concepts?: { count: number; percentage: number };
     approval?: number;
     reproof?: number;
@@ -118,20 +114,23 @@ const concepts = [
   { code: 'O', color: 'rgb(169, 169, 169)' },
 ];
 
-const findGradeCount = (distribution: Distribution[], concept: Grade) => {
+const findGradeCount = (
+  distribution: SubjectDistribution[],
+  concept: Grade
+) => {
   const conceptTarget = distribution.find(
     ({ conceito }) => conceito === concept
   );
   return conceptTarget?.count ?? null;
 };
 
-const findGradeCountTotal = (distribution: Distribution[]) => {
+const findGradeCountTotal = (distribution: SubjectDistribution[]) => {
   const summed = distribution.reduce((acc, item) => acc + item.count, 0);
   return summed;
 };
 
 const calculateGradePercentage = (
-  distribution: Distribution[],
+  distribution: SubjectDistribution[],
   concept: Grade
 ) => {
   return (

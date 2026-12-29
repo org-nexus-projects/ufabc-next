@@ -147,23 +147,14 @@ export const reactionKindSchema = z.enum(['like', 'recommendation', 'star']);
 export type ReactionKind = z.infer<typeof reactionKindSchema>;
 
 export const searchTeacherItemSchema = z.object({
-  __v: z.number(),
   _id: z.string(),
-  alias: z.array(z.string()).optional(),
-  createdAt: z.string(),
   name: z.string(),
-  updatedAt: z.string(),
 });
 export type SearchTeacherItem = z.infer<typeof searchTeacherItemSchema>;
 
 export const searchSubjectItemSchema = z.object({
-  __v: z.number(),
   _id: z.string(),
-  createdAt: z.string(),
-  creditos: z.number(),
   name: z.string(),
-  search: z.string(),
-  updatedAt: z.string(),
 });
 export type SearchSubjectItem = z.infer<typeof searchSubjectItemSchema>;
 
@@ -191,87 +182,56 @@ export const searchCourseItemSchema = z.object({
 export type SearchCourseItem = z.infer<typeof searchCourseItemSchema>;
 
 export const conceptDataSchema = z.object({
-  amount: z.number(),
   conceito: conceptSchema,
   count: z.number(),
-  cr_medio: z.number(),
-  cr_professor: z.number().optional(),
-  eadCount: z.number(),
-  numeric: z.number(),
-  numericWeight: z.number(),
-  weight: z.number().optional(),
+  cr_medio: z.number().nullable().optional(),
+  eadCount: z.number().nullable().optional(),
 });
 export type ConceptData = z.infer<typeof conceptDataSchema>;
 
+export const subjectConceptDataSchema = z.object({
+  conceito: conceptSchema,
+  count: z.number(),
+});
+
 export const teacherReviewSubjectSchema = z.object({
   _id: z.object({
-    __v: z.number(),
     _id: z.string(),
-    createdAt: z.string(),
-    creditos: z.number(),
     name: z.string(),
-    search: z.string(),
-    updatedAt: z.string(),
   }),
-  amount: z.number(),
   count: z.number(),
-  cr_medio: z.number(),
-  cr_professor: z.number(),
   distribution: z.array(conceptDataSchema),
   eadCount: z.number(),
-  numeric: z.number(),
-  numericWeight: z.number(),
 });
 export type TeacherReviewSubject = z.infer<typeof teacherReviewSubjectSchema>;
 
 export const teacherReviewSchema = z.object({
   general: z.object({
-    amount: z.number(),
     count: z.number(),
-    cr_medio: z.number(),
-    cr_professor: z.number(),
     distribution: z.array(conceptDataSchema),
     eadCount: z.number(),
-    numeric: z.number(),
-    numericWeight: z.number(),
-    weight: z.number(),
   }),
   specific: z.array(teacherReviewSubjectSchema),
   teacher: z.object({
-    __v: z.number(),
-    _id: z.string(),
-    alias: z.array(z.string()).optional(),
-    createdAt: z.string(),
     name: z.string(),
-    updatedAt: z.string(),
   }),
 });
 export type TeacherReview = z.infer<typeof teacherReviewSchema>;
 
 export const searchTeacherSchema = z.object({
   data: z.array(searchTeacherItemSchema),
-  total: z.number(),
 });
 export type SearchTeacher = z.infer<typeof searchTeacherSchema>;
 
 export const subjectSpecificSchema = z.object({
   _id: z.object({ mainTeacher: z.string().nullable() }),
-  amount: z.number(),
   count: z.number(),
-  cr_medio: z.number(),
-  cr_professor: z.number(),
-  distribution: z.array(conceptDataSchema),
-  eadCount: z.number(),
-  numeric: z.number(),
-  numericWeight: z.number(),
+  cr_professor: z.union([z.number(), z.string()]),
+  distribution: z.array(subjectConceptDataSchema),
   teacher: z
     .object({
-      __v: z.number(),
       _id: z.string(),
-      alias: z.array(z.string()),
-      createdAt: z.string(),
       name: z.string(),
-      updatedAt: z.string(),
     })
     .nullable(),
 });
@@ -279,23 +239,18 @@ export type SubjectSpecific = z.infer<typeof subjectSpecificSchema>;
 
 export const subjectInfoSchema = z.object({
   general: z.object({
-    amount: z.number(),
     count: z.number(),
-    cr_medio: z.number(),
-    cr_professor: z.number(),
-    distribution: z.array(conceptDataSchema),
-    eadCount: z.number(),
-    numeric: z.number(),
-    numericWeight: z.number(),
+    distribution: z.array(subjectConceptDataSchema),
   }),
   specific: z.array(subjectSpecificSchema),
-  subject: subjectSchema,
+  subject: z.object({
+    name: z.string(),
+  }),
 });
 export type SubjectInfo = z.infer<typeof subjectInfoSchema>;
 
 export const searchSubjectSchema = z.object({
   data: z.array(searchSubjectItemSchema),
-  total: z.number(),
 });
 export type SearchSubject = z.infer<typeof searchSubjectSchema>;
 

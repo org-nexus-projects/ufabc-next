@@ -2,14 +2,9 @@ export type Concept = 'A' | 'B' | 'C' | 'D' | 'F' | 'O' | 'I' | 'E';
 
 export type ConceptData = {
   conceito: Concept;
-  weight?: number;
-  cr_medio: number;
-  cr_professor?: number;
   count: number;
-  eadCount: number;
-  amount: number;
-  numeric: number;
-  numericWeight: number;
+  cr_medio?: number | null;
+  eadCount?: number | null;
 };
 
 export type Comment = {
@@ -94,20 +89,11 @@ export type RequestError = {
 export type SearchTeacherItem = {
   _id: string;
   name: string;
-  updatedAt: string;
-  createdAt: string;
-  __v: number;
-  alias?: string[];
 };
 
 export type SearchSubjectItem = {
   _id: string;
   name: string;
-  search: string;
-  updatedAt: string;
-  createdAt: string;
-  __v: number;
-  creditos: number;
 };
 
 export type SearchComponentItem = {
@@ -191,41 +177,20 @@ export type StatsOverview = PageableReturn<{
 export type SubjectSpecific = {
   _id: { mainTeacher: string | null };
   distribution: ConceptData[];
-  numericWeight: number;
-  numeric: number;
-  amount: number;
   count: number;
-  eadCount: number;
-  cr_professor: number;
+  cr_professor: number | string;
   teacher: {
-    alias: string[];
     _id: string;
     name: string;
-    updatedAt: string;
-    createdAt: string;
-    __v: number;
   } | null;
-  cr_medio: number;
 };
 
 export type SubjectInfo = {
   subject: {
-    _id: string;
     name: string;
-    search: string;
-    updatedAt: string;
-    createdAt: string;
-    __v: number;
-    creditos: number;
   };
   general: {
-    cr_medio: number;
-    cr_professor: number;
     count: number;
-    eadCount: number;
-    amount: number;
-    numeric: number;
-    numericWeight: number;
     distribution: ConceptData[];
   };
   specific: SubjectSpecific[];
@@ -233,47 +198,25 @@ export type SubjectInfo = {
 
 export type SearchSubject = {
   data: SearchSubjectItem[];
-  total: number;
 };
 
 export type TeacherReviewSubject = {
   _id: {
     _id: string;
     name: string;
-    search: string;
-    updatedAt: string;
-    createdAt: string;
-    __v: number;
-    creditos: number;
   };
   distribution: ConceptData[];
-  numericWeight: number;
-  numeric: number;
-  amount: number;
   count: number;
   eadCount: number;
-  cr_professor: number;
-  cr_medio: number;
 };
 
 export type TeacherReview = {
   teacher: {
-    _id: string;
     name: string;
-    updatedAt: string;
-    createdAt: string;
-    __v: number;
-    alias?: string[];
   };
   general: {
-    cr_medio: number;
-    cr_professor: number;
     count: number;
     eadCount: number;
-    amount: number;
-    numeric: number;
-    numericWeight: number;
-    weight: number;
     distribution: ConceptData[];
   };
   specific: TeacherReviewSubject[];
@@ -281,7 +224,6 @@ export type TeacherReview = {
 
 export type SearchTeacher = {
   data: SearchTeacherItem[];
-  total: number;
 };
 
 export type TeacherSummary = {
