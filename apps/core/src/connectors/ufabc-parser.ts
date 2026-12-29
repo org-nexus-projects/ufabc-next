@@ -59,7 +59,6 @@ type UfabcParserComponent = {
 type SyncStudentParams = {
   sessionId: string;
   viewId: string;
-  requesterKey: string;
 };
 
 export type StudentCourseEntry = {
@@ -125,11 +124,10 @@ export class UfabcParserConnector extends BaseRequester {
   }
 
   async syncStudent(params: SyncStudentParams) {
-    const { sessionId, viewId, requesterKey } = params;
-    const headers = new Headers();
+    const { sessionId, viewId } = params;
+    const headers = this.createHeaders();
     headers.set('session-id', sessionId);
     headers.set('view-state', viewId);
-    headers.set('requester-key', requesterKey);
     const response = await this.request<{
       message: string;
     }>('/v2/students', {
@@ -140,8 +138,7 @@ export class UfabcParserConnector extends BaseRequester {
   }
 
   async getStudentCourses(identifier: string) {
-    const headers = new Headers();
-    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
+    const headers = this.createHeaders();
 
     try {
       const response = await this.request<StudentOverview>(
@@ -158,8 +155,7 @@ export class UfabcParserConnector extends BaseRequester {
   }
 
   async getTeacher(login: string) {
-    const headers = new Headers();
-    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
+    const headers = this.createHeaders();
 
     try {
       const response = await this.request<{
@@ -182,8 +178,7 @@ export class UfabcParserConnector extends BaseRequester {
   }
 
   async sendTeachers(teachers: string[]) {
-    const headers = new Headers();
-    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
+    const headers = this.createHeaders();
 
     try {
       await this.request(`/v2/teachers/routines/configure/manual`, {
@@ -194,5 +189,12 @@ export class UfabcParserConnector extends BaseRequester {
     } catch (error: any) {
       throw error;
     }
+  }
+
+  private createHeaders() {
+    const headers = new Headers();
+    headers.set('requester-key', Config.UFABC_PARSER_REQUESTER_KEY);
+    headers.set('x-api-key', Config.UFABC_PARSER_API_KEY);
+    return headers;
   }
 }

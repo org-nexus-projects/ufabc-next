@@ -148,7 +148,6 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
       }
 
       await connector.syncStudent({
-        requesterKey: app.config.UFABC_PARSER_REQUESTER_KEY,
         sessionId,
         viewId,
       });

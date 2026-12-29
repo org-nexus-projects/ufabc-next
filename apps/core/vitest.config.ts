@@ -15,6 +15,7 @@ export default defineConfig({
       NEXT_AGENT_URL: 'http://agent.test',
       OAUTH_GOOGLE_CLIENT_ID: 'test-client-id',
       OAUTH_GOOGLE_SECRET: 'test-client-secret',
+      UFABC_PARSER_API_KEY: 'test-parser-api-key',
       UFABC_PARSER_REQUESTER_KEY: 'test-requester-key',
       ASSISTANT_INTERNAL_TOKEN: 'test-assistant-internal-token',
       EXTRACTOR_INTERNAL_TOKEN: 'test-extractor-internal-token',

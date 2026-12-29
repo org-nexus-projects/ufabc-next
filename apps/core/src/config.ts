@@ -48,6 +48,7 @@ const configSchema = z.object({
   SERVICE_HEADER: z.string().default('service-header'),
   SIGAA_URL: z.string().default('https://sig.ufabc.edu.br'),
   UFABC_MATRICULA_URL: z.string().default('https://matricula.ufabc.edu.br'),
+  UFABC_PARSER_API_KEY: z.string().min(1),
   UFABC_PARSER_REQUESTER_KEY: z.string(),
   UFABC_PARSER_URL: z.string().default('https://ufabc-parser.com'),
   UFABC_PARSER_WEBHOOK_SECRET: z.string().min(1),
