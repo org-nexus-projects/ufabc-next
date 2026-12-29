@@ -394,51 +394,47 @@ export const matriculaStudentSchema = z.object({
 export type MatriculaStudent = z.infer<typeof matriculaStudentSchema>;
 
 export const updatedStudentSchema = z.object({
-  graduations: z.array(
+  components: z.array(
     z.object({
-      components: z.array(
-        z.object({
-          ano: z.number(),
-          categoria: z.enum([
-            'Livre Escolha',
-            'Obrigatória',
-            'Opção Limitada',
-            '-',
-          ]),
-          codigo: z.string(),
-          conceitos: z.enum(['A', 'B', 'C', 'D', 'O', 'F', '-']),
-          creditos: z.number(),
-          disciplina: z.string(),
-          identifier: z.string(),
-          periodo: z.enum(['1', '2', '3']),
-          situacao: z.string(),
-          teachers: z.array(z.string()),
-          turma: z.string(),
-        })
-      ),
+      disciplina: z.string(),
+      conceito: z.string().nullable(),
     })
   ),
-  ra: z.number(),
   studentId: z.number(),
 });
 export type UpdatedStudent = z.infer<typeof updatedStudentSchema>;
 
 export const componentSchema = z.object({
-  campus: z.enum(['sbc', 'sa']),
-  disciplina_id: z.number(),
-  identifier: z.string(),
-  pratica: z.string().optional(),
-  praticaId: z.string().optional(),
+  campus: z.enum(['sao bernardo', 'santo andre', 'sbc', 'sa']),
+  codigo: z.string().nullable(),
+  disciplina_id: z.number().nullable(),
+  groupURL: z.string().nullable(),
+  identifier: z.string().nullable(),
+  pratica: z.string().nullable(),
+  praticaId: z.string().nullable(),
   requisicoes: z.number(),
+  season: z.string(),
   subject: z.string(),
   subjectId: z.string(),
-  teoria: z.string().optional(),
-  teoriaId: z.string().optional(),
+  teoria: z.string().nullable(),
+  teoriaId: z.string().nullable(),
   turma: z.string(),
   turno: z.enum(['diurno', 'noturno']),
+  uf_cod_turma: z.string(),
   vagas: z.number(),
 });
 export type Component = z.infer<typeof componentSchema>;
+
+export const componentKickSchema = z.object({
+  studentId: z.number(),
+  cr: z.union([z.literal('-'), z.number()]),
+  cp: z.number().nullable(),
+  ik: z.number(),
+  reserva: z.boolean(),
+  turno: z.enum(['Noturno', 'Matutino', 'noturno', 'matutino', 'n', 'm']),
+  curso: z.string(),
+});
+export type ComponentKick = z.infer<typeof componentKickSchema>;
 
 export const helpFormResultSchema = z.object({
   success: z.boolean(),

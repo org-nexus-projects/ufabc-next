@@ -10,11 +10,7 @@ import {
 import { useFilters } from '@/composables/useFilters';
 import { useModals } from '@/composables/useModals';
 import { useComponentsBuilder } from '@/composables/useComponentsBuilder';
-import {
-  syncMatriculaStudent,
-  updateStudent,
-  type UpdatedStudent,
-} from '@/services/next';
+import { syncMatriculaStudent, type UpdatedStudent } from '@/services/next';
 
 const matriculas = inject<typeof window.matriculas>('matriculas');
 const sessionId = inject<string>('sessionId');
@@ -47,20 +43,10 @@ const sessionMutation = useMutation({
       return;
     }
 
-    await syncMatriculaStudent(sessionId, {
+    const result = await syncMatriculaStudent(sessionId, {
       studentId,
       login,
       graduationId: Number(graduationId),
-    });
-
-    const result = await updateStudent({
-      // @ts-ignore fix later
-      login,
-      // @ts-ignore fix later
-      ra: null,
-      studentId,
-      graduationId: Number(graduationId),
-      sessionId,
     });
 
     matriculaStudent.value = result;
@@ -148,10 +134,10 @@ function changeCursadas() {
     return;
   }
 
-  const passed = matriculaStudent.value.graduations[0].components
+  const passed = matriculaStudent.value.components
     .filter(
       (c) =>
-        c.conceitos !== null && ['A', 'B', 'C', 'D', 'E'].includes(c.conceitos)
+        c.conceito !== null && ['A', 'B', 'C', 'D', 'E'].includes(c.conceito)
     )
     .map((c) => c.disciplina);
 

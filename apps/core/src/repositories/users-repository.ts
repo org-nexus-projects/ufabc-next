@@ -1,3 +1,4 @@
+import { UFABC_EMAIL_DOMAINS } from '@/constants.js';
 import { UserModel, type UserDocument } from '@/models/User.js';
 
 import { BaseRepository } from './base-repository.js';
@@ -16,9 +17,24 @@ export class UsersRepository extends BaseRepository {
   }
 
   async findByRa(ra: number) {
-    this.logger.debug('Finding user by ra');
+    this.logger.debug({ ra }, 'Finding user by ra');
 
     return await UserModel.findOne({ ra });
+  }
+
+  async findRaByLogin(login: string) {
+    this.logger.debug({ login }, 'Finding user ra by login');
+
+    const candidateEmails: string[] = [];
+    for (const domain of UFABC_EMAIL_DOMAINS) {
+      candidateEmails.push(`${login}@${domain}`);
+    }
+
+    const user = await UserModel.findOne({
+      email: { $in: candidateEmails },
+    });
+
+    return user?.ra ?? null;
   }
 
   async save(user: UserDocument) {

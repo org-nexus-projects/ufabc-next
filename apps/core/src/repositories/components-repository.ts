@@ -2,10 +2,20 @@ import type { Types } from 'mongoose';
 
 import { ACCENT_MAP } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
-import type { ComponentDocument } from '@/models/Component.js';
+import type { Component, ComponentDocument } from '@/models/Component.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 
 import { BaseRepository } from './base-repository.js';
+
+export type LeanPopulatedComponent = Omit<
+  Component,
+  'teoria' | 'pratica' | 'subject'
+> & {
+  _id: Types.ObjectId;
+  teoria: { _id: Types.ObjectId; name: string } | null;
+  pratica: { _id: Types.ObjectId; name: string } | null;
+  subject: { _id: Types.ObjectId; name: string } | null;
+};
 
 function buildAccentInsensitiveRegex(word: string): string {
   let pattern = '';
@@ -158,5 +168,116 @@ export class ComponentsRepository extends BaseRepository {
     );
 
     return result.matchedCount > 0;
+  }
+
+  async findPopulatedBySeason(season: string) {
+    this.logger.debug({ season }, 'Finding populated components by season');
+
+    return await ComponentModel.find({ season })
+      .populate<{ teoria: LeanPopulatedComponent['teoria'] }>('teoria', 'name')
+      .populate<{ pratica: LeanPopulatedComponent['pratica'] }>(
+        'pratica',
+        'name'
+      )
+      .populate<{ subject: LeanPopulatedComponent['subject'] }>(
+        'subject',
+        'name'
+      )
+      .lean<LeanPopulatedComponent[]>({ defaults: false });
+  }
+
+  async findLeanByDisciplinaIdAndSeason(disciplinaId: number, season: string) {
+    this.logger.debug(
+      { disciplinaId, season },
+      'Finding lean component by disciplina id and season'
+    );
+
+    return await ComponentModel.findOne({
+      disciplina_id: disciplinaId,
+      season,
+    }).lean();
+  }
+
+  async findLeanByOriginKeyAndSeason(originKey: string, season: string) {
+    this.logger.debug({ originKey, season }, 'Finding component group url');
+
+    return await ComponentModel.findOne({ origin_key: originKey, season })
+      .select('groupURL')
+      .lean();
+  }
+
+  async aggregatePendingGroupUrl(season: string) {
+    this.logger.debug({ season }, 'Aggregating pending group url components');
+
+    return await ComponentModel.aggregate([
+      {
+        $match: {
+          $or: [{ groupURL: null }, { groupURL: { $exists: false } }],
+          season,
+        },
+      },
+      {
+        $lookup: {
+          as: 'teoriaTeacher',
+          foreignField: '_id',
+          from: 'teachers',
+          localField: 'teoria',
+        },
+      },
+      {
+        $lookup: {
+          as: 'praticaTeacher',
+          foreignField: '_id',
+          from: 'teachers',
+          localField: 'pratica',
+        },
+      },
+      {
+        $addFields: {
+          amount_studentsId: {
+            $size: {
+              $ifNull: ['$alunos_matriculados', []],
+            },
+          },
+        },
+      },
+      {
+        $group: {
+          _id: '$codigo',
+          allStudentsInGroup: { $addToSet: '$alunos_matriculados' },
+          components: {
+            $push: {
+              amount_studentsId: '$$ROOT.quantidade_alunos_matriculados',
+              component_code: '$codigo',
+              disciplina_id: '$disciplina_id',
+              nome: '$disciplina',
+              pratica: { $arrayElemAt: ['$praticaTeacher.name', 0] },
+              teoria: { $arrayElemAt: ['$teoriaTeacher.name', 0] },
+              turma: '$turma',
+              uf_cod_turma: '$uf_cod_turma',
+              origin_key: '$origin_key',
+              vagas: '$vagas',
+            },
+          },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          amount_subject_students: {
+            $size: {
+              $reduce: {
+                in: { $setUnion: ['$$value', '$$this'] },
+                initialValue: [],
+                input: '$allStudentsInGroup',
+              },
+            },
+          },
+          codigo: '$_id',
+          components: 1,
+        },
+      },
+      { $sort: { amount_subject_students: -1 } },
+    ]);
   }
 }

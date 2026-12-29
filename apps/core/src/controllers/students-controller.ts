@@ -1,57 +1,35 @@
-import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { matriculaSession } from '@/hooks/matricula-session.js';
 import { sigaaSession } from '@/hooks/sigaa-session.js';
-import { StudentModel } from '@/models/Student.js';
-import { findRaByLogin } from '@/utils/resolve-student-ra.js';
+import {
+  getStudentResponseSchema,
+  updateStudentBodySchema,
+  updateStudentResponseSchema,
+} from '@/schemas/v2/students.js';
+import { StudentsService } from '@/services/students-service.js';
 
 const CACHE_TTL = 1000 * 60 * 60 * 24; // 1 day
 
 export const studentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
-      const season = currentQuad();
-      const { login, studentId, graduationId } = request.body;
+      const studentsService = new StudentsService(request.context);
+      const result = await studentsService.updateStudent(request.body);
 
-      const ra = await findRaByLogin(login);
-
-      if (!ra) {
-        return await reply.notFound();
-      }
-
-      await StudentModel.findOneAndUpdate(
-        {
-          ra,
-          season,
-        },
-        {
-          $set: {
-            aluno_id: studentId,
-            'cursos.$[].id_curso': graduationId,
-          },
-        }
-      );
-
-      return await reply.send({ message: 'Student updated successfully' });
+      return await reply.status(200).send(result);
     },
     method: 'PUT',
     preHandler: [matriculaSession],
     schema: {
-      body: z.object({
-        graduationId: z.number(),
-        login: z.string(),
-        studentId: z.number(),
-      }),
+      body: updateStudentBodySchema,
       headers: z.object({
         'session-id': z.string(),
       }),
       response: {
-        200: z.object({
-          message: z.string(),
-        }),
+        200: updateStudentResponseSchema,
       },
     },
     url: '/students',
@@ -59,29 +37,10 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
 
   app.route({
     handler: async (request, reply) => {
-      const season = currentQuad();
-      const [student] = await StudentModel.find({
-        login: request.headers.login,
-        season,
-      });
+      const studentsService = new StudentsService(request.context);
+      const result = await studentsService.getStudent(request.headers.login);
 
-      if (!student) {
-        return await reply.notFound();
-      }
-
-      const response = student.cursos.map((graduation) => ({
-        affinity: graduation.ind_afinidade,
-        ca: graduation.ca,
-        cp: graduation.cp,
-        cr: graduation.cr,
-        name: graduation.nome_curso,
-        shift: graduation.turno,
-      }));
-
-      return await reply.send({
-        graduations: response,
-        ra: student.ra,
-      });
+      return await reply.status(200).send(result);
     },
     method: 'GET',
     preHandler: [matriculaSession],
@@ -91,26 +50,7 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
         'session-id': z.string(),
       }),
       response: {
-        200: z.object({
-          graduations: z
-            .object({
-              affinity: z.number().nullable(),
-              ca: z.number().optional().nullable(),
-              cp: z.number().optional().nullable(),
-              cr: z.number().optional().nullable(),
-              name: z.string(),
-              shift: z.enum([
-                'Noturno',
-                'Matutino',
-                'noturno',
-                'matutino',
-                'n',
-                'm',
-              ]),
-            })
-            .array(),
-          ra: z.number(),
-        }),
+        200: getStudentResponseSchema,
       },
     },
     url: '/students',

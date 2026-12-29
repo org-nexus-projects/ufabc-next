@@ -443,3 +443,15 @@ export class InvalidHelpForm extends NextError {
     );
   }
 }
+
+export class StudentRecordNotFound extends NextError {
+  constructor() {
+    super(
+      'Student Record Not Found',
+      'NEX0037',
+      404,
+      'Could not find student',
+      'Não foi possível encontrar os dados do aluno'
+    );
+  }
+}

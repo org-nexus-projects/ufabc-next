@@ -86,16 +86,16 @@ describe('GET /v2/components', () => {
     return JSON.parse(res.body).token;
   }
 
-  it('should reject request without JWT authentication', async () => {
+  it('should allow public access without JWT authentication', async () => {
     const res = await app.inject({
       method: 'GET',
       url: '/v2/components',
       query: { season: TEST_SEASON },
     });
 
-    expect(res.statusCode).toBe(401);
+    expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
-    expect(body.message).toContain('authenticated');
+    expect(Array.isArray(body)).toBe(true);
   });
 
   it('should return components from database on cache miss', async () => {

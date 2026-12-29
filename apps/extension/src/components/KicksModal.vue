@@ -325,7 +325,8 @@ watch(
   () => isError.value,
   () => {
     if (isError.value) {
-      if (error.value?.message === 'Forbidden') {
+      const errorValue = error.value as { status?: number } | null;
+      if (errorValue?.status === 403) {
         ElNotification(NOTIFICATION_MESSAGES.forbidden);
         return;
       }

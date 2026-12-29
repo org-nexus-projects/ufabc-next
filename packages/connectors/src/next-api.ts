@@ -2,6 +2,7 @@ import { BaseRequester } from './base-requester.ts';
 import type {
   Comment,
   Component,
+  ComponentKick,
   CourseName,
   CrDistributionData,
   Enrollment,
@@ -165,23 +166,7 @@ export class NextApiConnector extends BaseRequester {
       graduationId?: number;
     }
   ) {
-    return await this.request('/v2/students', {
-      body: data,
-      headers: { 'session-id': sessionId },
-      method: 'PUT',
-    });
-  }
-
-  async updateStudent(
-    data: {
-      login: string;
-      ra: string;
-      studentId?: number;
-      graduationId?: number;
-    },
-    sessionId: string
-  ) {
-    return await this.request<UpdatedStudent>('/entities/students', {
+    return await this.request<UpdatedStudent>('/v2/students', {
       body: data,
       headers: { 'session-id': sessionId },
       method: 'PUT',
@@ -210,17 +195,24 @@ export class NextApiConnector extends BaseRequester {
     });
   }
 
-  async getEntityComponents() {
-    return await this.request<Component[]>('/entities/components');
+  async getComponents(season?: string) {
+    const query: Record<string, string> = {};
+    if (season !== undefined) {
+      query.season = season;
+    }
+    return await this.request<Component[]>('/v2/components', { query });
   }
 
   async getComponentKicks(
     componentId: string,
     params?: { sort?: string; season?: string; studentId?: number }
   ) {
-    return await this.request(`/entities/components/${componentId}/kicks`, {
-      query: params,
-    });
+    return await this.request<ComponentKick[]>(
+      `/v2/components/${componentId}/kicks`,
+      {
+        query: params,
+      }
+    );
   }
 
   async triggerComponentArchiveProcessing(sessionId: string, sessKey: string) {

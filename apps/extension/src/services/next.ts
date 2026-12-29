@@ -1,13 +1,14 @@
 import { NextApiConnector } from '@next/connectors/next-api';
 import type {
   Component,
+  ComponentKick,
   MatriculaStudent,
   UpdatedStudent,
 } from '@next/connectors/schemas/next-api';
 import type { Student } from './ufabc-parser';
 import { logger } from '@/utils/logger';
 
-export type { Component, MatriculaStudent, UpdatedStudent };
+export type { Component, ComponentKick, MatriculaStudent, UpdatedStudent };
 export type { Student } from './ufabc-parser';
 
 export type SigHistory = {
@@ -145,24 +146,16 @@ export async function getTeacherReviews(teacherId: string) {
 }
 
 export async function getComponents() {
-  return nextApiConnector.getEntityComponents();
+  return nextApiConnector.getComponents();
 }
 
 export async function getKicksInfo(kickId: string, studentId?: number) {
-  return (await nextApiConnector.getComponentKicks(kickId, {
+  return nextApiConnector.getComponentKicks(kickId, {
     studentId,
-  })) as unknown as KicksInfo[];
+  });
 }
 
-export type KicksInfo = {
-  studentId: number;
-  cr: number | '-';
-  cp: number;
-  ik: string;
-  reserva: boolean;
-  curso: string;
-  turno: 'Matutino' | 'Noturno';
-};
+export type KicksInfo = ComponentKick;
 
 export async function getStudent(login: string, sessionId: string) {
   return nextApiConnector.getStudent(login, sessionId);
@@ -178,33 +171,9 @@ export async function syncMatriculaStudent(
   sessionId: string,
   { studentId, login, graduationId }: SyncMatriculaStudentParams
 ) {
-  await nextApiConnector.syncMatriculaStudent(sessionId, {
+  return nextApiConnector.syncMatriculaStudent(sessionId, {
     studentId: studentId ?? undefined,
     graduationId: graduationId ?? undefined,
     login,
   });
-}
-
-export async function updateStudent({
-  login,
-  ra,
-  studentId,
-  graduationId,
-  sessionId,
-}: {
-  login: string;
-  ra: string;
-  studentId: number | null;
-  graduationId: number | null;
-  sessionId: string;
-}) {
-  return nextApiConnector.updateStudent(
-    {
-      login,
-      ra,
-      studentId: studentId ?? undefined,
-      graduationId: graduationId ?? undefined,
-    },
-    sessionId
-  );
 }

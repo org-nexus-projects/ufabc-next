@@ -2,7 +2,7 @@ import Cortes from '@/components/Cortes.vue';
 import Teachers from '@/components/Teachers.vue';
 import { ref, render } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
-import { getComponents } from '@/services/next';
+import { getComponents, type Component } from '@/services/next';
 
 // this is probably more than a coomposable
 
@@ -81,12 +81,13 @@ export function useComponentsBuilder() {
       return;
     }
 
-    const componentsMap = new Map(
-      components.value?.map((component) => [
-        component.disciplina_id.toString(),
-        component,
-      ])
-    );
+    const componentsMap = new Map<string, Component>();
+    for (const component of components.value ?? []) {
+      if (component.disciplina_id === null) {
+        continue;
+      }
+      componentsMap.set(component.disciplina_id.toString(), component);
+    }
 
     document.querySelectorAll('table tr').forEach((row) => {
       const el = row.querySelector<HTMLTableColElement>('td:nth-child(3)');
