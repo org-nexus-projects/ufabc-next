@@ -431,3 +431,15 @@ export class TeacherNotFound extends NextError {
     );
   }
 }
+
+export class InvalidHelpForm extends NextError {
+  constructor() {
+    super(
+      'Invalid Help Form',
+      'NEX0036',
+      400,
+      'Invalid help form. Check the fields and image.',
+      'Formulário inválido. Confira os campos e a imagem.'
+    );
+  }
+}

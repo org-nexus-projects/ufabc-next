@@ -10,8 +10,6 @@ export interface HelpFormData {
 
 export interface HelpFormResult {
   success: boolean;
-  id?: string;
-  url?: string;
 }
 
 export const sendHelpForm = async (
@@ -28,11 +26,15 @@ export const sendHelpForm = async (
     formData.append('image', data.image);
   }
 
-  const response = await api.post('/help/form', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
+  const response = await api.post<HelpFormResult>(
+    '/v2/help/requests',
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
 
   if (response.status === 201) {
     return { success: true };
