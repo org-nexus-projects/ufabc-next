@@ -175,7 +175,9 @@ const { mutate: mutateSendForm, isPending: isPendingSubmit } = useMutation({
     ElMessage({
       message:
         'Erro ao enviar mensagem de ajuda: ' +
-        (error.response?.data?.error || error.message),
+        (error.response?.data?.translatedDescription ||
+          error.response?.data?.error ||
+          error.message),
       type: 'error',
       showClose: true,
     });

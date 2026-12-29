@@ -47,7 +47,11 @@ const HELP_FIELDS = {
 let stack: TestStack;
 let app: FastifyInstance;
 
-async function sendHelpForm(fields: Record<string, string>, image?: Blob) {
+async function sendHelpForm(
+  fields: Record<string, string>,
+  image?: Blob,
+  url = '/help/form'
+) {
   const formData = new FormData();
   for (const [name, value] of Object.entries(fields)) {
     formData.append(name, value);
@@ -65,7 +69,7 @@ async function sendHelpForm(fields: Record<string, string>, image?: Blob) {
     headers: { 'content-type': request.headers.get('content-type') ?? '' },
     method: 'POST',
     payload: Buffer.from(await request.arrayBuffer()),
-    url: '/help/form',
+    url,
   });
 }
 
@@ -197,5 +201,49 @@ describe('Email and help jobs', () => {
     });
 
     expect(response.statusCode).toBe(400);
+  });
+
+  it('registers the help request through v2', async () => {
+    mocks.createPage.mockClear();
+    mocks.uploadImage.mockClear();
+
+    const response = await sendHelpForm(
+      HELP_FIELDS,
+      new Blob(['PNG'], { type: 'image/png' }),
+      '/v2/help/requests'
+    );
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toEqual({ success: true });
+    await vi.waitFor(() => {
+      expect(mocks.createPage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          Email: { email: HELP_FIELDS.email },
+        })
+      );
+    });
+    expect(mocks.uploadImage).toHaveBeenCalledWith({
+      content: Buffer.from('PNG'),
+      filename: 'erro.png',
+      mimeType: 'image/png',
+    });
+  });
+
+  it('rejects an invalid v2 help form with a translated error', async () => {
+    const { problemTitle: _problemTitle, ...fields } = HELP_FIELDS;
+
+    const response = await sendHelpForm(
+      fields,
+      undefined,
+      '/v2/help/requests'
+    );
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      code: 'NEX0036',
+      statusCode: 400,
+      translatedDescription:
+        'Formulário inválido. Confira os campos e a imagem.',
+    });
   });
 });

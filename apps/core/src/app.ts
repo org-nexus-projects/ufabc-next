@@ -17,6 +17,7 @@ import { archivesController } from './controllers/archives-controller.js';
 import { authenticationController } from './controllers/authentication-controller.js';
 import { componentPlansController } from './controllers/component-plans-controller.js';
 import componentsController from './controllers/components-controller.js';
+import { helpController } from './controllers/help-controller.js';
 import studentsController from './controllers/students-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
 import { UfabcParserIncomingWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
@@ -51,6 +52,7 @@ const routesV2 = [
   UfabcParserIncomingWebhookController,
   authenticationController,
   teacherSummaryController,
+  helpController,
 ];
 
 export async function buildApp(
@@ -72,8 +74,6 @@ export async function buildApp(
 
   await app.register(memoryMonitorPlugin);
 
-  await setupV2Routes(app, routesV2);
-
   app.setSchemaErrorFormatter((errors, dataVar) => {
     let message = `${dataVar}:`;
     for (const error of errors) {
@@ -86,6 +86,8 @@ export async function buildApp(
   });
 
   await app.register(errorHandlerPlugin);
+
+  await setupV2Routes(app, routesV2);
 
   app.setNotFoundHandler((request, reply) => {
     request.log.warn(

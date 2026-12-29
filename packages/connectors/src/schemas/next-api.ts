@@ -441,9 +441,7 @@ export const componentSchema = z.object({
 export type Component = z.infer<typeof componentSchema>;
 
 export const helpFormResultSchema = z.object({
-  id: z.string().optional(),
   success: z.boolean(),
-  url: z.string().optional(),
 });
 export type HelpFormResult = z.infer<typeof helpFormResultSchema>;
 

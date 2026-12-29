@@ -323,7 +323,7 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async sendHelpForm(formData: FormData) {
-    return await this.request<HelpFormResult>('/help/form', {
+    return await this.request<HelpFormResult>('/v2/help/requests', {
       body: formData,
       method: 'POST',
     });
