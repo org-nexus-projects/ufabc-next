@@ -18,8 +18,42 @@ on:
   workflow_dispatch:
 
 jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_CORE }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY_CORE }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, tag and push Image to Amazon ECR
+        env:
+          IMAGE: ${{ steps.login-ecr.outputs.registry }}/unext-backend-ecr:${{ github.sha }}-${{ matrix.arch }}
+        run: |
+          docker build -t "$IMAGE" --no-cache --progress=plain .
+          docker push "$IMAGE"
+
   deploy:
     name: Deploy Core
+    needs: build
     runs-on: ubuntu-latest
     env:
       AWS_INSTANCE_SG_ID: ${{ secrets.SECURITY_GROUP_ID }}
@@ -52,15 +86,10 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build, tag and push Image to Amazon ECR
+      - name: Publish the multi-arch image
         env:
-          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          REPOSITORY: unext-backend-ecr
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          docker build -t $REGISTRY/$REPOSITORY:$IMAGE_TAG \
-          --no-cache --progress=plain .
-          docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
+          IMAGE: ${{ steps.login-ecr.outputs.registry }}/unext-backend-ecr:${{ github.sha }}
+        run: docker buildx imagetools create -t "$IMAGE" "$IMAGE-amd64" "$IMAGE-arm64"
 
       - name: Decrypt settings
         env:
@@ -92,7 +121,12 @@ jobs:
             docker pull ${{ secrets.ECR_REGISTRY }}/unext-backend-ecr:${{ github.sha }}
             docker stop unext-backend || true
             docker rm unext-backend || true
-            docker run --restart unless-stopped -d --name unext-backend -p ${{ secrets.PORT }}:${{ secrets.PORT }} -v ~/core.env:/workspace/.env:ro ${{ secrets.ECR_REGISTRY }}/unext-backend-ecr:${{ github.sha }}
+            # Only the small arm64 instance has swap. Without these limits a memory spike there takes down the host
+            LIMITS=()
+            if [ -n "$(swapon --noheadings --show)" ]; then
+              LIMITS=(--memory 1400m --memory-swap 2400m -e "NODE_OPTIONS=--enable-source-maps --max-old-space-size=1536")
+            fi
+            docker run "${LIMITS[@]}" --restart unless-stopped -d --name unext-backend -p ${{ secrets.PORT }}:${{ secrets.PORT }} -v ~/core.env:/workspace/.env:ro ${{ secrets.ECR_REGISTRY }}/unext-backend-ecr:${{ github.sha }}
             docker container prune -f
             docker image prune -af
             docker builder prune -af
