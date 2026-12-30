@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { RedisConnector } from '@/connectors/redis.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import type {
   ParserAuthCredentials,
@@ -10,17 +11,14 @@ import {
   INVALID_STUDENT_SESSION_CACHE_TTL,
   STUDENT_SESSION_CACHE_TTL,
 } from '@/constants.js';
-import { StudentSessionDomain } from '@/domains/student-session-domain.js';
+import type { AuthJwt } from '@/engines/auth/auth-engine.js';
+import type { StudentAuthEngine } from '@/engines/auth/student-auth-engine.js';
+import { AuthFactory } from '@/engines/auth-factory.js';
 import { InvalidStudentSession } from '@/errors/custom-errors.js';
 import type { AuthSessionBody } from '@/schemas/v2/auth-sessions.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
-
-type SessionCache = {
-  getJSON: (key: string) => Promise<CachedSession | null>;
-  setJSON: (key: string, value: CachedSession, ttl: string) => Promise<unknown>;
-};
 
 type CachedSession =
   | { valid: false }
@@ -28,18 +26,24 @@ type CachedSession =
 
 export class AuthSessionService extends BaseService {
   private readonly parserConnector: UfabcParserConnector;
-  private readonly sessionDomain = new StudentSessionDomain();
+  private readonly redisConnector: RedisConnector;
+  private readonly studentAuthEngine: StudentAuthEngine;
 
-  constructor(context: AppContext) {
+  constructor(context: AppContext, jwt: AuthJwt) {
     super(context);
     this.parserConnector = new UfabcParserConnector(context);
+    this.redisConnector = new RedisConnector(context);
+    this.studentAuthEngine = new AuthFactory(context, jwt).getEngine('student');
   }
 
-  async createSession(body: AuthSessionBody, cache: SessionCache) {
-    const cacheKey = this.getCacheKey(body);
-    const cached = await cache.getJSON(cacheKey);
+  async createSession(body: AuthSessionBody) {
+    const cacheKey = AuthSessionService.hashCredentials(
+      body.provider,
+      body.credentials
+    );
+    const cached = await this.redisConnector.getJSON<CachedSession>(cacheKey);
 
-    if (cached) {
+    if (cached !== null) {
       if (!cached.valid) {
         throw new InvalidStudentSession();
       }
@@ -58,7 +62,7 @@ export class AuthSessionService extends BaseService {
         throw new InvalidStudentSession();
       }
 
-      await cache.setJSON(
+      await this.redisConnector.setJSON(
         cacheKey,
         { identity, valid: true } satisfies CachedSession,
         STUDENT_SESSION_CACHE_TTL
@@ -67,7 +71,7 @@ export class AuthSessionService extends BaseService {
       return this.createToken(identity, body.provider);
     } catch (error) {
       if (error instanceof InvalidStudentSession) {
-        await cache.setJSON(
+        await this.redisConnector.setJSON(
           cacheKey,
           { valid: false } satisfies CachedSession,
           INVALID_STUDENT_SESSION_CACHE_TTL
@@ -82,21 +86,17 @@ export class AuthSessionService extends BaseService {
     identity: ParserAuthIdentity,
     provider: ParserAuthProvider
   ) {
-    if (!identity.login) {
+    if (identity.login === null || identity.login.length === 0) {
       throw new InvalidStudentSession();
     }
 
     return {
-      token: this.sessionDomain.createToken({
+      token: this.studentAuthEngine.issueToken({
         login: identity.login,
         provider,
         ra: identity.ra,
       }),
     };
-  }
-
-  private getCacheKey(body: AuthSessionBody) {
-    return AuthSessionService.hashCredentials(body.provider, body.credentials);
   }
 
   private static hashCredentials(

@@ -455,3 +455,15 @@ export class InvalidStudentSession extends NextError {
     );
   }
 }
+
+export class StudentRecordNotFound extends NextError {
+  constructor() {
+    super(
+      'Student Record Not Found',
+      'NEX0038',
+      404,
+      'Could not find student',
+      'Não foi possível encontrar os dados do aluno'
+    );
+  }
+}

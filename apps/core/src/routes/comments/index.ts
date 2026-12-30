@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 
 import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
+import { requireAuth } from '@/hooks/auth.js';
 import {
   createCommentSchema,
   updateCommentSchema,
@@ -20,6 +21,7 @@ import {
 } from './service.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
+  app.addHook('preHandler', requireAuth);
   app.post('/', { schema: createCommentSchema }, async (request, reply) => {
     const { enrollment: enrollmentId, comment, type } = request.body;
     const user = request.user;

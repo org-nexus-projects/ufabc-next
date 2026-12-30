@@ -110,8 +110,6 @@ export async function buildApp(
   });
 
   app.register(fastifyAutoload, {
-    autoHooks: true,
-    cascadeHooks: true,
     dir: join(import.meta.dirname, 'routes'),
     ignorePattern: /^.*(?:test|spec|service|sync).(ts|js)$/,
     options: { ...opts },

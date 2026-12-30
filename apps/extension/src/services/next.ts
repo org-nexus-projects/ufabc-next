@@ -188,7 +188,7 @@ export type KicksInfo = {
 };
 
 export async function getStudent() {
-  return nextApiConnector.getStudent();
+  return await nextApiConnector.getStudent();
 }
 
 type SyncMatriculaStudentParams = {
@@ -200,20 +200,7 @@ export async function syncMatriculaStudent({
   studentId,
   graduationId,
 }: SyncMatriculaStudentParams) {
-  await nextApiConnector.syncMatriculaStudent({
-    graduationId: graduationId ?? undefined,
-    studentId: studentId ?? undefined,
-  });
-}
-
-export async function updateStudent({
-  studentId,
-  graduationId,
-}: {
-  studentId: number | null;
-  graduationId: number | null;
-}) {
-  return nextApiConnector.updateStudent({
+  return await nextApiConnector.syncMatriculaStudent({
     graduationId: graduationId ?? undefined,
     studentId: studentId ?? undefined,
   });

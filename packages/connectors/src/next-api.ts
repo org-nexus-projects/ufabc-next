@@ -1,5 +1,3 @@
-import type { FetchOptions, FetchRequest } from 'ofetch';
-
 import { BaseRequester } from './base-requester.ts';
 import type {
   Comment,
@@ -40,38 +38,8 @@ export type NextApiConnectorOptions = {
 };
 
 export class NextApiConnector extends BaseRequester {
-  private readonly getAuthToken?: () => Promise<string | null> | string | null;
-
   constructor(options: NextApiConnectorOptions) {
     super({ ...options, component: 'next-api' });
-    this.getAuthToken = options.getAuthToken;
-  }
-
-  protected override async request<T = unknown>(
-    url: FetchRequest,
-    options?: FetchOptions
-  ) {
-    const token = await this.getAuthToken?.();
-
-    if (token === null || token === undefined) {
-      return await super.request<T>(url, options);
-    }
-
-    const headers = new Headers();
-
-    if (options?.headers instanceof Headers) {
-      for (const [key, value] of options.headers.entries()) {
-        headers.set(key, value);
-      }
-    } else if (options?.headers) {
-      for (const [key, value] of Object.entries(options.headers)) {
-        headers.set(key, String(value));
-      }
-    }
-
-    headers.set('Authorization', `Bearer ${token}`);
-
-    return await super.request<T>(url, { ...options, headers });
   }
 
   async createSession(
@@ -202,14 +170,7 @@ export class NextApiConnector extends BaseRequester {
     studentId?: number;
     graduationId?: number;
   }) {
-    return await this.request('/v2/students', {
-      body: data,
-      method: 'PUT',
-    });
-  }
-
-  async updateStudent(data: { studentId?: number; graduationId?: number }) {
-    return await this.request<UpdatedStudent>('/entities/students', {
+    return await this.request<UpdatedStudent>('/v2/students', {
       body: data,
       method: 'PUT',
     });

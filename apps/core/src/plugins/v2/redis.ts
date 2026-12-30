@@ -1,79 +1,41 @@
+import type { FastifyInstance } from 'fastify';
 import { fastifyRedis } from '@fastify/redis';
 import { fastifyPlugin as fp } from 'fastify-plugin';
-import ms from 'ms';
 
-import { HTTP_REDIS_KEY_PREFIX } from '@/constants.js';
-import { FastifyInstance } from 'fastify';
-
-type RedisService = {
-  acquireLock: (key: string, ttl: string) => Promise<boolean>;
-  releaseLock: (key: string) => Promise<boolean>;
-  setJSON: <T>(key: string, value: T, ttl: string) => Promise<'OK'>;
-  getJSON: <T>(key: string) => Promise<T | null>;
-};
+import { RedisConnector, setRedisClient } from '@/connectors/redis.js';
+import { AppContext } from '@/utils/context.js';
 
 declare module 'fastify' {
+  // oxlint-disable-next-line typescript/consistent-type-definitions
   export interface FastifyRequest {
     acquireLock: (key: string, ttl: string) => Promise<boolean>;
     releaseLock: (key: string) => Promise<boolean>;
-    redisService: RedisService;
+    redisService: RedisConnector;
   }
 }
 
 export default fp(
   async (app: FastifyInstance) => {
     await app.register(fastifyRedis, {
-      url: app.config.REDIS_CONNECTION_URL,
       closeClient: true,
+      url: app.config.REDIS_CONNECTION_URL,
     });
 
-    const acquireLock = async (key: string, ttl: string) => {
-      const ttlInMs = ms(ttl);
-      const lockKey = `${HTTP_REDIS_KEY_PREFIX}:lock:${key}`;
-      const result = await app.redis.set(
-        lockKey,
-        new Date().toISOString(),
-        'PX',
-        ttlInMs,
-        'NX'
-      );
+    setRedisClient(app.redis);
 
-      return result === 'OK';
-    };
+    const redisConnector = new RedisConnector(new AppContext());
 
-    const releaseLock = async (key: string) => {
-      const lockKey = `${HTTP_REDIS_KEY_PREFIX}:lock:${key}`;
-      const result = await app.redis.del(lockKey);
-      return result === 1;
-    };
-
-    const redisService: RedisService = {
-      acquireLock,
-      releaseLock,
-      setJSON: async <T>(key: string, value: T, ttl: string) => {
-        const fullKey = `${HTTP_REDIS_KEY_PREFIX}:${key}`;
-        const serializedValue = JSON.stringify(value);
-
-        if (ttl) {
-          return app.redis.set(fullKey, serializedValue, 'PX', ms(ttl));
-        }
-
-        return app.redis.set(fullKey, serializedValue);
-      },
-      getJSON: async <T>(key: string) => {
-        const fullKey = `${HTTP_REDIS_KEY_PREFIX}:${key}`;
-        const serializedValue = await app.redis.get(fullKey);
-        if (!serializedValue) {
-          return null;
-        }
-        return JSON.parse(serializedValue) as T;
-      },
-    };
-
-    app.decorateRequest('acquireLock', acquireLock);
-    app.decorateRequest('releaseLock', releaseLock);
+    app.decorateRequest(
+      'acquireLock',
+      async (key: string, ttl: string) =>
+        await redisConnector.acquireLock(key, ttl)
+    );
+    app.decorateRequest(
+      'releaseLock',
+      async (key: string) => await redisConnector.releaseLock(key)
+    );
     app.decorateRequest('redisService', {
-      getter: () => redisService,
+      getter: () => redisConnector,
     });
 
     app.log.info('[REDIS] Redis available at app.redis');

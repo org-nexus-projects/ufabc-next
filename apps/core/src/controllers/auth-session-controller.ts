@@ -12,11 +12,11 @@ export const authSessionController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     config: { rateLimit: SESSION_RATE_LIMIT },
     handler: async (request, reply) => {
-      const authSessionService = new AuthSessionService(request.context);
-      const result = await authSessionService.createSession(
-        request.body,
-        request.redisService
+      const authSessionService = new AuthSessionService(
+        request.context,
+        app.jwt
       );
+      const result = await authSessionService.createSession(request.body);
 
       return await reply.status(200).send(result);
     },

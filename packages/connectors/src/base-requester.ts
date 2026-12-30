@@ -29,6 +29,7 @@ export type RequesterOptions = {
   module?: string;
   timeout?: number;
   defaultHeaders?: Record<string, string>;
+  getAuthToken?: () => Promise<string | null> | string | null;
 };
 
 export class BaseRequester {
@@ -38,6 +39,7 @@ export class BaseRequester {
   protected readonly traceContext: TraceContext;
   protected readonly baseURL?: string;
   protected readonly defaultHeaders?: Record<string, string>;
+  private readonly getAuthToken?: () => Promise<string | null> | string | null;
   private logger: Logger | undefined;
   private loggerPromise: Promise<Logger>;
 
@@ -49,9 +51,11 @@ export class BaseRequester {
       module,
       timeout,
       defaultHeaders,
+      getAuthToken,
     } = options ?? {};
     this.baseURL = baseURL;
     this.defaultHeaders = defaultHeaders;
+    this.getAuthToken = getAuthToken;
 
     this.traceContext = {
       globalTraceId: globalTraceId ?? globalThis.crypto.randomUUID(),
@@ -70,10 +74,16 @@ export class BaseRequester {
           requestOptions.headers instanceof Headers
             ? Object.fromEntries(requestOptions.headers.entries())
             : (requestOptions.headers as Record<string, string>) || {};
+        const token = await this.getAuthToken?.();
+        const authHeaders: Record<string, string> = {};
+        if (token !== null && token !== undefined && token.length > 0) {
+          authHeaders.Authorization = `Bearer ${token}`;
+        }
 
         // @ts-ignore - ofetch allows custom headers
         requestOptions.headers = {
           ...this.defaultHeaders,
+          ...authHeaders,
           ...existingHeaders,
           'global-trace-id': this.traceContext.globalTraceId,
         } as any;
@@ -213,7 +223,7 @@ export class BaseRequester {
     const logger = await this.loggerPromise;
     const requestPath = this.getRequestPath(url);
     const fullUrl = this.buildFullUrl(requestPath);
-    const headers = this.buildRequestHeaders(options?.headers);
+    const headers = await this.buildRequestHeaders(options?.headers);
 
     logger.info(
       {
@@ -315,13 +325,20 @@ export class BaseRequester {
     return `${baseURL}/${requestPath}`;
   }
 
-  private buildRequestHeaders(headers: FetchOptions['headers']) {
+  private async buildRequestHeaders(headers: FetchOptions['headers']) {
     const existingHeaders =
       headers instanceof Headers
         ? Object.fromEntries(headers.entries())
         : headers || {};
+    const token = await this.getAuthToken?.();
+    const authHeaders: Record<string, string> = {};
+    if (token !== null && token !== undefined && token.length > 0) {
+      authHeaders.Authorization = `Bearer ${token}`;
+    }
 
     return {
+      ...this.defaultHeaders,
+      ...authHeaders,
       ...existingHeaders,
       'global-trace-id': this.traceContext.globalTraceId,
     } as Record<string, string>;

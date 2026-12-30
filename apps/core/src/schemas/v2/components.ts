@@ -62,3 +62,17 @@ export const getComponentSchema = z.object({
   identifier: z.string().nullable(),
   metadata: z.any().nullable().optional(),
 });
+
+export const pendingGroupUrlQuerySchema = z.object({
+  origin_key: z.string().optional(),
+  season: z.string(),
+});
+
+export const pendingGroupUrlResponseSchema = z.union([
+  z.object({
+    data: z.any().array(),
+  }),
+  z.object({
+    hasGroupUrl: z.boolean(),
+  }),
+]);

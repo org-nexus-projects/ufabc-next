@@ -1,7 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { requireAuth } from '@/hooks/auth.js';
-import { studentAuth } from '@/hooks/student-auth.js';
+import { requireAuth, studentAuth } from '@/hooks/auth.js';
 import {
   searchSubjectsQuerySchema,
   searchSubjectsResponseSchema,

@@ -4,13 +4,11 @@ import { z } from 'zod';
 import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
 
-import { createUfabcParserWebhookAuthHook } from '../hooks/ufabc-parser-webhook-auth.js';
+import { parserWebhookAuth } from '@/hooks/auth.js';
 import { UfabcParserWebhookSchema } from '../schemas/v2/webhook/ufabc-parser.js';
 
 export const UfabcParserIncomingWebhookController: FastifyPluginAsyncZod =
   async (app) => {
-    const webhookAuthHook = createUfabcParserWebhookAuthHook(app);
-
     app.route({
       method: 'POST',
       url: '/webhooks/ufabc-parser',
@@ -36,7 +34,7 @@ export const UfabcParserIncomingWebhookController: FastifyPluginAsyncZod =
       config: {
         rateLimit: false,
       },
-      preHandler: webhookAuthHook,
+      preHandler: [parserWebhookAuth],
       handler: async (request, reply) => {
         const deliveryId = request.headers['x-webhook-delivery-id'];
         const eventType = request.headers['x-webhook-event'];

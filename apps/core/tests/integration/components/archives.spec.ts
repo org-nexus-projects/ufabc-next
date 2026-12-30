@@ -20,7 +20,10 @@ import {
 } from 'vitest';
 
 import { buildApp } from '@/app.js';
-import { StudentSessionDomain } from '@/domains/student-session-domain.js';
+import {
+  STUDENT_SESSION_AUDIENCE,
+  STUDENT_SESSION_SCOPE,
+} from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import { SubjectModel } from '@/models/Subject.js';
 import { UserModel } from '@/models/User.js';
@@ -102,10 +105,12 @@ describe('Archive Flow Integration', () => {
 
     moodleMock.setupArchiveFlow(101, componentName, userEmail);
 
-    const studentToken = new StudentSessionDomain().createToken({
-      login: userEmail.split('@')[0] ?? userEmail,
-      provider: 'moodle',
+    const studentToken = app.jwt.student.sign({
+      aud: STUDENT_SESSION_AUDIENCE,
       ra: String(user.ra),
+      scope: STUDENT_SESSION_SCOPE,
+      src: 'moodle',
+      sub: userEmail.split('@')[0] ?? userEmail,
     });
 
     const res = await app.inject({

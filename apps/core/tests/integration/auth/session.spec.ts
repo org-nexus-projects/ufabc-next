@@ -15,7 +15,6 @@ import {
 
 import { buildApp } from '@/app.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
-import { StudentSessionDomain } from '@/domains/student-session-domain.js';
 import { InvalidStudentSession } from '@/errors/custom-errors.js';
 
 describe('POST /v2/auth/session', () => {
@@ -67,7 +66,8 @@ describe('POST /v2/auth/session', () => {
 
     expect(response.statusCode).toBe(200);
     const body = response.json<{ token: string }>();
-    expect(new StudentSessionDomain().verifyToken(body.token)).toMatchObject({
+    const claims = app.jwt.student.verify<Record<string, unknown>>(body.token);
+    expect(claims).toMatchObject({
       src: 'sigaa',
       sub: 'aluno.teste',
     });

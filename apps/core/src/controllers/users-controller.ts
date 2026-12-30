@@ -1,7 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { requireAuth } from '@/hooks/auth.js';
-import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
+import { requireAuth, validateInternalTokenAuthHook } from '@/hooks/auth.js';
 import {
   confirmUserBodySchema,
   confirmUserResponseSchema,

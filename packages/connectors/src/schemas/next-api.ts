@@ -394,31 +394,12 @@ export const matriculaStudentSchema = z.object({
 export type MatriculaStudent = z.infer<typeof matriculaStudentSchema>;
 
 export const updatedStudentSchema = z.object({
-  graduations: z.array(
+  components: z.array(
     z.object({
-      components: z.array(
-        z.object({
-          ano: z.number(),
-          categoria: z.enum([
-            'Livre Escolha',
-            'Obrigatória',
-            'Opção Limitada',
-            '-',
-          ]),
-          codigo: z.string(),
-          conceitos: z.enum(['A', 'B', 'C', 'D', 'O', 'F', '-']),
-          creditos: z.number(),
-          disciplina: z.string(),
-          identifier: z.string(),
-          periodo: z.enum(['1', '2', '3']),
-          situacao: z.string(),
-          teachers: z.array(z.string()),
-          turma: z.string(),
-        })
-      ),
+      conceito: z.string().nullable(),
+      disciplina: z.string(),
     })
   ),
-  ra: z.number(),
   studentId: z.number(),
 });
 export type UpdatedStudent = z.infer<typeof updatedStudentSchema>;

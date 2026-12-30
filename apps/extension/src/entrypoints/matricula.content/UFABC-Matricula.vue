@@ -10,11 +10,8 @@ import {
 import { useFilters } from '@/composables/useFilters';
 import { useModals } from '@/composables/useModals';
 import { useComponentsBuilder } from '@/composables/useComponentsBuilder';
-import {
-  syncMatriculaStudent,
-  updateStudent,
-  type UpdatedStudent,
-} from '@/services/next';
+import { syncMatriculaStudent } from '@/services/next';
+import type { UpdatedStudent } from '@/services/next';
 
 const matriculas = inject<typeof window.matriculas>('matriculas');
 const sessionId = inject<string>('sessionId');
@@ -47,12 +44,7 @@ const sessionMutation = useMutation({
       return;
     }
 
-    await syncMatriculaStudent({
-      graduationId: Number(graduationId),
-      studentId,
-    });
-
-    const result = await updateStudent({
+    const result = await syncMatriculaStudent({
       graduationId: Number(graduationId),
       studentId,
     });
@@ -142,12 +134,13 @@ function changeCursadas() {
     return;
   }
 
-  const passed = matriculaStudent.value.graduations[0].components
+  const passed = matriculaStudent.value.components
     .filter(
-      (c) =>
-        c.conceitos !== null && ['A', 'B', 'C', 'D', 'E'].includes(c.conceitos)
+      (component) =>
+        component.conceito !== null &&
+        ['A', 'B', 'C', 'D', 'E'].includes(component.conceito)
     )
-    .map((c) => c.disciplina);
+    .map((component) => component.disciplina);
 
   const trData = document.querySelectorAll<HTMLTableSectionElement>(
     'table tr td:nth-child(3)'

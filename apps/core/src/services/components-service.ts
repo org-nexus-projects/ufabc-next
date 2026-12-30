@@ -5,6 +5,7 @@ import {
   EmailVerificationFailed,
   UserWithoutRA,
 } from '@/errors/custom-errors.js';
+import { ComponentMapper } from '@/mappers/component-mapper.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
 import type { ComponentEnrollments } from '@/schemas/v2/webhook/ufabc-parser.js';
@@ -15,6 +16,7 @@ import type { MoodleSession } from './archive-engine.js';
 import { BaseService } from './base-service.js';
 
 export class ComponentsService extends BaseService {
+  private readonly componentMapper: ComponentMapper;
   private readonly componentsRepository: ComponentsRepository;
   private readonly engine: ArchiveEngine;
   private readonly queueConnector: QueueConnector;
@@ -22,6 +24,7 @@ export class ComponentsService extends BaseService {
 
   constructor(context: AppContext) {
     super(context);
+    this.componentMapper = new ComponentMapper();
     this.componentsRepository = new ComponentsRepository(context);
     this.engine = new ArchiveEngine(context);
     this.queueConnector = new QueueConnector(context);
@@ -62,6 +65,34 @@ export class ComponentsService extends BaseService {
         session,
       }
     );
+  }
+
+  async listComponents(season: string) {
+    const components =
+      await this.componentsRepository.findPopulatedBySeason(season);
+
+    return this.componentMapper.toListResponse(components);
+  }
+
+  async listPendingGroupUrl(season: string, originKey?: string) {
+    if (originKey !== undefined) {
+      const component =
+        await this.componentsRepository.findLeanByOriginKeyAndSeason(
+          originKey,
+          season
+        );
+
+      if (component === null) {
+        throw new ComponentNotFound(originKey);
+      }
+
+      return this.componentMapper.toPendingGroupUrlResponse(component);
+    }
+
+    const components =
+      await this.componentsRepository.aggregatePendingGroupUrl(season);
+
+    return this.componentMapper.toPendingGroupUrlListResponse(components);
   }
 
   async updateEnrolledStudents({

@@ -1,9 +1,11 @@
 import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
+import { requireAuth } from '@/hooks/auth.js';
 import { StudentModel } from '@/models/Student.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
+  app.addHook('preHandler', requireAuth);
   app.get('/courses', async (request, reply) => {
     const season = currentQuad();
     const coursesAggregate = await StudentModel.aggregate<{
