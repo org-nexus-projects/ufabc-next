@@ -133,22 +133,33 @@ jobs:
           git commit -m "chore(extension): release v${EXT_VERSION}"
           git push origin "$RELEASE_BRANCH"
 
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_BRANCH"
+          PR_URL=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$RELEASE_BRANCH" --title "chore(extension): release v${EXT_VERSION}" --body "Automated release for extension v${EXT_VERSION}.")
+
           CI_RUN_ID=""
           for attempt in $(seq 1 30); do
-            CI_RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch "$RELEASE_BRANCH" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            CI_RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch "$RELEASE_BRANCH" --event pull_request --limit 1 --json databaseId --jq '.[0].databaseId // empty')
             if [ -n "$CI_RUN_ID" ]; then
               break
             fi
             sleep 5
           done
           if [ -z "$CI_RUN_ID" ]; then
-            echo "::error::Could not find the CI run dispatched for $RELEASE_BRANCH"
+            echo "::error::Could not find the pull request CI run for $RELEASE_BRANCH"
             exit 1
           fi
+
+          for attempt in $(seq 1 30); do
+            CI_STATE=$(gh run view "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --json status,conclusion --jq '"\(.status):\(.conclusion)"')
+            if [ "$CI_STATE" = "completed:action_required" ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID/approve" >/dev/null
+            fi
+            if [ "$CI_STATE" = "queued:" ] || [ "$CI_STATE" = "in_progress:" ] || [ "$CI_STATE" = "waiting:" ] || [ "$CI_STATE" = "completed:success" ]; then
+              break
+            fi
+            sleep 3
+          done
           gh run watch "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
 
-          PR_URL=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$RELEASE_BRANCH" --title "chore(extension): release v${EXT_VERSION}" --body "Automated release for extension v${EXT_VERSION}.")
           for attempt in $(seq 1 30); do
             MERGEABLE=$(gh pr view "$PR_URL" --repo "$GITHUB_REPOSITORY" --json mergeable --jq '.mergeable')
             if [ "$MERGEABLE" = "MERGEABLE" ]; then
