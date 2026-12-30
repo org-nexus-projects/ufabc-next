@@ -2,6 +2,7 @@ const SENSITIVE_HEADER_KEYS = new Set([
   'authorization',
   'cookie',
   'set-cookie',
+  'x-internal-token',
 ]);
 
 export function sanitizeHeaders(

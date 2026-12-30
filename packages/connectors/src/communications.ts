@@ -58,7 +58,6 @@ export class CommunicationsConnector extends BaseRequester {
       baseURL: config.COMMUNICATIONS_URL,
       defaultHeaders: { 'x-internal-token': config.INTERNAL_TOKEN },
       globalTraceId,
-      redactRequestBody: true,
     });
   }
 

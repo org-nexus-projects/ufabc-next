@@ -1,3 +1,4 @@
+import { sanitizeHeaders } from '@next/logger/sanitize';
 import { type FetchOptions, type FetchRequest, ofetch } from 'ofetch';
 
 import {
@@ -28,7 +29,6 @@ export type RequesterOptions = {
   module?: string;
   timeout?: number;
   defaultHeaders?: Record<string, string>;
-  redactRequestBody?: boolean;
 };
 
 export class BaseRequester {
@@ -38,7 +38,6 @@ export class BaseRequester {
   protected readonly traceContext: TraceContext;
   protected readonly baseURL?: string;
   protected readonly defaultHeaders?: Record<string, string>;
-  private readonly redactRequestBody: boolean;
   private logger: Logger | undefined;
   private loggerPromise: Promise<Logger>;
 
@@ -50,11 +49,9 @@ export class BaseRequester {
       module,
       timeout,
       defaultHeaders,
-      redactRequestBody = false,
     } = options ?? {};
     this.baseURL = baseURL;
     this.defaultHeaders = defaultHeaders;
-    this.redactRequestBody = redactRequestBody;
 
     this.traceContext = {
       globalTraceId: globalTraceId ?? globalThis.crypto.randomUUID(),
@@ -69,17 +66,10 @@ export class BaseRequester {
       onRequest: async ({ request, options: requestOptions }) => {
         const logger = await this.loggerPromise;
 
-        const existingHeaders =
-          requestOptions.headers instanceof Headers
-            ? Object.fromEntries(requestOptions.headers.entries())
-            : (requestOptions.headers as Record<string, string>) || {};
-
-        // @ts-ignore - ofetch allows custom headers
-        requestOptions.headers = {
-          ...this.defaultHeaders,
-          ...existingHeaders,
-          'global-trace-id': this.traceContext.globalTraceId,
-        } as any;
+        const headers = new Headers(this.defaultHeaders);
+        requestOptions.headers.forEach((value, key) => headers.set(key, value));
+        headers.set('global-trace-id', this.traceContext.globalTraceId);
+        requestOptions.headers = headers;
 
         const requestPath = this.getRequestPath(request);
         const fullUrl = this.buildFullUrl(requestPath);
@@ -92,12 +82,8 @@ export class BaseRequester {
             url: fullUrl,
             baseURL,
             path: requestPath,
-            headers: requestOptions.headers,
+            headers: sanitizeHeaders(headers),
             responseType: requestOptions.responseType,
-            body:
-              this.redactRequestBody && requestOptions.body
-                ? '[redacted]'
-                : requestOptions.body,
           },
           TRACING_MESSAGES.OUTGOING_REQUEST
         );
@@ -111,7 +97,7 @@ export class BaseRequester {
           method: requestOptions.method || 'GET',
           url: response.url,
           status: response.status,
-          headers: response.headers,
+          headers: sanitizeHeaders(response.headers),
           responseType: requestOptions.responseType || 'json',
           body: this.truncateForLogging(response._data),
         };
@@ -227,12 +213,8 @@ export class BaseRequester {
         url: fullUrl,
         baseURL: this.baseURL,
         path: requestPath,
-        headers,
+        headers: sanitizeHeaders(headers),
         responseType: options?.responseType,
-        body:
-          this.redactRequestBody && options?.body
-            ? '[redacted]'
-            : options?.body,
       },
       TRACING_MESSAGES.OUTGOING_REQUEST
     );
@@ -250,7 +232,7 @@ export class BaseRequester {
           method: options?.method || 'GET',
           url: response.url,
           status: response.status,
-          headers: response.headers,
+          headers: sanitizeHeaders(response.headers),
         },
         TRACING_MESSAGES.INCOMING_RESPONSE
       );
@@ -323,15 +305,9 @@ export class BaseRequester {
   }
 
   private buildRequestHeaders(headers: FetchOptions['headers']) {
-    const existingHeaders =
-      headers instanceof Headers
-        ? Object.fromEntries(headers.entries())
-        : headers || {};
-
-    return {
-      ...existingHeaders,
-      'global-trace-id': this.traceContext.globalTraceId,
-    } as Record<string, string>;
+    const requestHeaders = new Headers(headers);
+    requestHeaders.set('global-trace-id', this.traceContext.globalTraceId);
+    return requestHeaders;
   }
 
   private truncateForLogging(data: unknown): unknown {
