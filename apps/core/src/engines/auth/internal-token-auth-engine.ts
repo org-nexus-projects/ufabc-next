@@ -3,9 +3,9 @@ import type { FastifyRequest } from 'fastify';
 import { Config } from '@/config.js';
 import { InvalidInternalToken } from '@/errors/custom-errors.js';
 
-import { AuthEngine } from './auth-engine.js';
+import { RequestAuthEngine } from './auth-engine.js';
 
-export class InternalTokenAuthEngine extends AuthEngine {
+export class InternalTokenAuthEngine extends RequestAuthEngine {
   authenticate = (request: FastifyRequest) => {
     const internalToken = request.headers['x-internal-token'];
 

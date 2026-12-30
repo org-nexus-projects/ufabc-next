@@ -12,6 +12,8 @@ export abstract class AuthEngine {
     this.context = context;
     this.jwt = jwt;
   }
+}
 
+export abstract class RequestAuthEngine extends AuthEngine {
   abstract authenticate(request: FastifyRequest): Promise<void>;
 }

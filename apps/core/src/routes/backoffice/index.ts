@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { BACKOFFICE_TOKEN_TTL_SECONDS } from '@/constants.js';
-import { SessionDomain } from '@/domains/session-domain.js';
+import { AuthFactory } from '@/engines/auth-factory.js';
 import { UserModel } from '@/models/User.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
@@ -32,10 +32,9 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
           return reply.badRequest('User not found');
         }
 
-        const token = new SessionDomain().createToken(
-          user,
-          BACKOFFICE_TOKEN_TTL_SECONDS
-        );
+        const token = new AuthFactory(request.context, app.jwt)
+          .getEngine('web')
+          .issueToken(user, BACKOFFICE_TOKEN_TTL_SECONDS);
 
         return {
           token,

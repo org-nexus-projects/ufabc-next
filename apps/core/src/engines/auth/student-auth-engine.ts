@@ -8,9 +8,9 @@ import { Unauthenticated } from '@/errors/custom-errors.js';
 import { studentSessionClaimsSchema } from '@/schemas/v2/auth-sessions.js';
 import type { StudentIdentity } from '@/schemas/v2/auth-sessions.js';
 
-import { AuthEngine } from './auth-engine.js';
+import { RequestAuthEngine } from './auth-engine.js';
 
-export class StudentAuthEngine extends AuthEngine {
+export class StudentAuthEngine extends RequestAuthEngine {
   issueToken(identity: StudentIdentity) {
     return this.jwt.student.sign({
       aud: STUDENT_SESSION_AUDIENCE,

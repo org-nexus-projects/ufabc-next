@@ -23,6 +23,7 @@ export default defineConfig({
       JWT_SECRET: 'test-jwt-secret',
       STUDENT_JWT_SECRET: 'test-student-jwt-secret',
       UFABC_PARSER_WEBHOOK_SECRET: 'test-webhook-secret',
+      WHATSAPP_AUTH_SECRET: 'test-whatsapp-secret',
     },
     environment: 'node',
     globals: true,

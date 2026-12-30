@@ -54,3 +54,8 @@ export type StudentIdentity = {
   ra: string | null;
 };
 export type StudentSessionClaims = z.infer<typeof studentSessionClaimsSchema>;
+
+export const whatsappAuthBodySchema = z.object({
+  component: z.string().min(1),
+  token: z.string().min(1),
+});

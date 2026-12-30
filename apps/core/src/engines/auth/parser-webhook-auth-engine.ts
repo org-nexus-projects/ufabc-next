@@ -3,9 +3,9 @@ import type { FastifyRequest } from 'fastify';
 import { Config } from '@/config.js';
 import { InvalidWebhookApiKey } from '@/errors/custom-errors.js';
 
-import { AuthEngine } from './auth-engine.js';
+import { RequestAuthEngine } from './auth-engine.js';
 
-export class ParserWebhookAuthEngine extends AuthEngine {
+export class ParserWebhookAuthEngine extends RequestAuthEngine {
   authenticate = (request: FastifyRequest) => {
     const apiKey = request.headers['x-api-key'];
     const deliveryId = request.headers['x-webhook-delivery-id'];

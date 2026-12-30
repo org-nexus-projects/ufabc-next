@@ -21,7 +21,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     config: { rateLimit: USER_RATE_LIMIT },
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, app.jwt);
       const result = await usersService.signUp(
         request.user._id,
         request.body.ra
@@ -41,7 +41,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     config: { rateLimit: USER_RATE_LIMIT },
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, app.jwt);
       await usersService.recover(request.body.ra);
 
       return await reply.status(202).send({ status: 'success' });
@@ -56,7 +56,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
 
   app.route({
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, app.jwt);
       const info = await usersService.getAccountInfo(request.user._id);
 
       return await reply.status(200).send(info);
@@ -71,7 +71,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
 
   app.route({
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, app.jwt);
       const result = await usersService.deactivateAccount(request.user._id);
 
       return await reply.status(200).send(result);
@@ -86,7 +86,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
 
   app.route({
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, app.jwt);
       const result = await usersService.findByRa(request.params.ra);
 
       return await reply.status(200).send(result);
@@ -102,7 +102,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
 
   app.route({
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, app.jwt);
       const result = usersService.createGoogleLink(request.user._id);
 
       return await reply.status(200).send(result);
@@ -117,7 +117,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
 
   app.route({
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, app.jwt);
       const result = await usersService.resendConfirmationEmail(
         request.user._id
       );
@@ -134,7 +134,7 @@ export const usersController: FastifyPluginAsyncZod = async (app) => {
 
   app.route({
     handler: async (request, reply) => {
-      const usersService = new UsersService(request.context);
+      const usersService = new UsersService(request.context, app.jwt);
       const result = await usersService.confirmAccount(request.body.token);
 
       return await reply.status(200).send(result);

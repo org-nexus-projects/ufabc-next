@@ -11,7 +11,7 @@ import {
 } from '@/schemas/login.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 import { AccountTokenDomain } from '@/domains/account-token-domain.js';
-import { SessionDomain } from '@/domains/session-domain.js';
+import { AuthFactory } from '@/engines/auth-factory.js';
 
 type RequesterUrls = {
   next: string;
@@ -88,7 +88,9 @@ export const plugin: FastifyPluginAsyncZod = async (app) => {
           },
           'user logged successfully'
         );
-        const jwtToken = new SessionDomain().createToken(user);
+        const jwtToken = new AuthFactory(request.context, app.jwt)
+          .getEngine('web')
+          .issueToken(user);
 
         const requesterUrls: RequesterUrls = {
           next: app.config.WEB_URL,

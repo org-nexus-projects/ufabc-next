@@ -1,10 +1,10 @@
 import type { preHandlerAsyncHookHandler } from 'fastify';
 
-import type { AuthFlow } from '@/engines/auth-factory.js';
+import type { RequestAuthFlow } from '@/engines/auth-factory.js';
 import { AuthFactory } from '@/engines/auth-factory.js';
 import { Forbidden } from '@/errors/custom-errors.js';
 
-function createAuthHook(flow: AuthFlow): preHandlerAsyncHookHandler {
+function createAuthHook(flow: RequestAuthFlow): preHandlerAsyncHookHandler {
   return async (request) => {
     const authFactory = new AuthFactory(request.context, request.server.jwt);
     const authEngine = authFactory.getEngine(flow);

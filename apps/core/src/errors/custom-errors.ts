@@ -467,3 +467,15 @@ export class StudentRecordNotFound extends NextError {
     );
   }
 }
+
+export class InvalidWhatsappToken extends NextError {
+  constructor() {
+    super(
+      'Invalid WhatsApp Token',
+      'NEX0039',
+      401,
+      'Invalid or expired WhatsApp token',
+      'Token do WhatsApp inválido ou expirado'
+    );
+  }
+}
