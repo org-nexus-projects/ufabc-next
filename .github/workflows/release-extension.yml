@@ -31,6 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: write
   contents: write
   pull-requests: read
 
@@ -120,16 +121,37 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
 
-      - name: Commit, tag and push release
+      - name: Commit, verify CI and push release
         if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
         env:
           EXT_VERSION: ${{ steps.ext_version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          RELEASE_BRANCH="chore/extension-release-v${EXT_VERSION}"
+          git checkout -b "$RELEASE_BRANCH"
           git add apps/extension/package.json apps/extension/CHANGELOG.md .changeset
           git commit -m "chore(extension): release v${EXT_VERSION}"
+          git push origin "$RELEASE_BRANCH"
+
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_BRANCH"
+          CI_RUN_ID=""
+          for attempt in $(seq 1 30); do
+            CI_RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch "$RELEASE_BRANCH" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            if [ -n "$CI_RUN_ID" ]; then
+              break
+            fi
+            sleep 5
+          done
+          if [ -z "$CI_RUN_ID" ]; then
+            echo "::error::Could not find the CI run dispatched for $RELEASE_BRANCH"
+            exit 1
+          fi
+          gh run watch "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
+
+          git push origin "HEAD:main"
           git tag "extension-v${EXT_VERSION}"
-          git push
           git push origin "extension-v${EXT_VERSION}"
+          git push origin --delete "$RELEASE_BRANCH"
 
       - name: Create GitHub Release
         if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
