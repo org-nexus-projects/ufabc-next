@@ -1,5 +1,11 @@
 # @next/extension
 
+## 2.3.1
+
+### Patch Changes
+
+- 5fd0064: authenticate extension sessions with student tokens
+
 ## 2.3.0
 
 ### Minor Changes
