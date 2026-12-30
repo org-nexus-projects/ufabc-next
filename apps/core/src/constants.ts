@@ -42,6 +42,11 @@ export const GOOGLE_LINK_TOKEN_TTL_SECONDS = 60 * 60;
 export const CONFIRMATION_TOKEN_TTL_SECONDS = 60 * 60;
 export const SESSION_TOKEN_TTL = '7d';
 export const SESSION_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const STUDENT_SESSION_TOKEN_TTL_SECONDS = 30 * 60;
+export const STUDENT_SESSION_SCOPE = 'student';
+export const STUDENT_SESSION_AUDIENCE = 'ufabc-next-student';
+export const STUDENT_SESSION_CACHE_TTL = '20 minutes';
+export const INVALID_STUDENT_SESSION_CACHE_TTL = '60 seconds';
 export const BACKOFFICE_TOKEN_TTL_SECONDS = 2 * 60 * 60;
 
 export const HTTP_REDIS_KEY_PREFIX = 'http';

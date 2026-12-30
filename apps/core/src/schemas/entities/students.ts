@@ -14,12 +14,6 @@ export type UpdatedStudent = z.infer<typeof updatedStudentSchema>;
 export const updateStudentSchema = {
   tags,
   body: z.object({
-    ra: z.coerce.number().nullable().meta({
-      example: 112222332,
-    }),
-    login: z.string().meta({
-      example: 'john.doe',
-    }),
     studentId: z.number().int().optional(),
     graduationId: z.number().int().optional(),
   }),

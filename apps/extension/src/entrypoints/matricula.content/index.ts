@@ -6,7 +6,7 @@ import { VueQueryPlugin } from '@tanstack/vue-query';
 import { sendMessage } from '@/messaging';
 import { logger } from '@/utils/logger';
 import type { ContentScriptContext } from 'wxt/client';
-import { getStudent } from '@/services/next';
+import { exchangeStudentSession, getStudent } from '@/services/next';
 
 export type UFABCMatriculaStudent = {
   studentId: number;
@@ -22,6 +22,14 @@ export default defineContentScript({
     if (!login) {
       logger.error('Could not identify the logged-in student');
       return;
+    }
+
+    if (sessionId) {
+      try {
+        await exchangeStudentSession('matricula', { sessionId });
+      } catch (error) {
+        logger.error({ error }, 'Failed to authenticate matricula session');
+      }
     }
 
     const ui = await mountUFABCMatriculaFilters(ctx, sessionId, login);
@@ -46,17 +54,21 @@ export default defineContentScript({
         return;
       }
 
-      const fullStudent = await getStudent(login, sessionId);
-      await storage.setItem('local:fullStudent', fullStudent);
-      document.dispatchEvent(
-        new CustomEvent('student-info', {
-          detail: {
-            ra: fullStudent.ra,
-            login,
-            hasStudent: !!fullStudent,
-          },
-        })
-      );
+      try {
+        const fullStudent = await getStudent();
+        await storage.setItem('local:fullStudent', fullStudent);
+        document.dispatchEvent(
+          new CustomEvent('student-info', {
+            detail: {
+              ra: fullStudent.ra,
+              login,
+              hasStudent: !!fullStudent,
+            },
+          })
+        );
+      } catch (error) {
+        logger.error({ error }, 'Failed to load student data');
+      }
     }
     return;
   },

@@ -1,5 +1,8 @@
 import { Config } from '@/config.js';
-import { StudentNotFound } from '@/errors/custom-errors.js';
+import {
+  InvalidStudentSession,
+  StudentNotFound,
+} from '@/errors/custom-errors.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester } from './base-requester.js';
@@ -54,6 +57,25 @@ type UfabcParserComponent = {
     role: 'professor' | 'practice';
     isSecondary: boolean;
   }>;
+};
+
+export type ParserAuthProvider = 'sigaa' | 'matricula' | 'moodle';
+
+export type ParserAuthCredentials = {
+  sessionId: string;
+  viewId?: string;
+  sessKey?: string;
+};
+
+export type ParserAuthIdentity = {
+  login: string | null;
+  ra: string | null;
+  email: string | null;
+};
+
+export type ParserAuthSession = {
+  provider: ParserAuthProvider;
+  identity: ParserAuthIdentity;
 };
 
 type SyncStudentParams = {
@@ -187,6 +209,24 @@ export class UfabcParserConnector extends BaseRequester {
         body: teachers,
       });
     } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async validateSession(
+    provider: ParserAuthProvider,
+    credentials: ParserAuthCredentials
+  ) {
+    try {
+      return await this.request<ParserAuthSession>('/auth/session/validate', {
+        body: { credentials, provider },
+        headers: this.createHeaders(),
+        method: 'POST',
+      });
+    } catch (error: any) {
+      if (error?.data?.code === 'UFP0056') {
+        throw new InvalidStudentSession();
+      }
       throw error;
     }
   }

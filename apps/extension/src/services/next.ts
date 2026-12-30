@@ -4,8 +4,8 @@ import type {
   MatriculaStudent,
   UpdatedStudent,
 } from '@next/connectors/schemas/next-api';
-import type { Student } from './ufabc-parser';
 import { logger } from '@/utils/logger';
+import { storage } from 'wxt/storage';
 
 export type { Component, MatriculaStudent, UpdatedStudent };
 export type { Student } from './ufabc-parser';
@@ -88,26 +88,45 @@ export type TeacherReview = {
   specific: TeacherDetailedReview[];
 };
 
+const SESSION_TOKEN_KEY = 'session:studentToken' as const;
+
+export async function getStudentToken() {
+  return await storage.getItem<string>(SESSION_TOKEN_KEY);
+}
+
+export async function clearStudentToken() {
+  await storage.removeItem(SESSION_TOKEN_KEY);
+}
+
+async function storeStudentToken(token: string) {
+  await storage.setItem(SESSION_TOKEN_KEY, token);
+}
+
 const nextApiConnector = new NextApiConnector({
   baseURL: __NEXT_API_BASE_URL__,
+  getAuthToken: getStudentToken,
 });
+
+export async function exchangeStudentSession(
+  provider: 'sigaa' | 'matricula' | 'moodle',
+  credentials: { sessionId: string; viewId?: string; sessKey?: string }
+) {
+  const response = await nextApiConnector.createSession(provider, credentials);
+  await storeStudentToken(response.token);
+  return response.token;
+}
 
 type SyncHistory = {
   sessionId: string;
   viewState: string;
-  login: string;
-  ra: string;
 };
 
 export async function syncHistoryV2(data: SyncHistory) {
-  await nextApiConnector.syncSigaaStudent(
-    {
-      login: data.login,
-      ra: Number.parseInt(data.ra),
-    },
-    data.sessionId,
-    data.viewState
-  );
+  await exchangeStudentSession('sigaa', {
+    sessionId: data.sessionId,
+    viewId: data.viewState,
+  });
+  await nextApiConnector.syncSigaaStudent(data.sessionId, data.viewState);
 }
 
 export async function sendResults(results: {
@@ -123,6 +142,10 @@ export async function sendResults(results: {
   }
 
   try {
+    await exchangeStudentSession('moodle', {
+      sessKey: results.sessKey,
+      sessionId: results.sessionToken,
+    });
     return await nextApiConnector.sendResults(
       results.sessionToken,
       results.sessKey
@@ -164,47 +187,34 @@ export type KicksInfo = {
   turno: 'Matutino' | 'Noturno';
 };
 
-export async function getStudent(login: string, sessionId: string) {
-  return nextApiConnector.getStudent(login, sessionId);
+export async function getStudent() {
+  return nextApiConnector.getStudent();
 }
 
 type SyncMatriculaStudentParams = {
   studentId: number | null;
-  login: string | undefined;
   graduationId: number | null;
 };
 
-export async function syncMatriculaStudent(
-  sessionId: string,
-  { studentId, login, graduationId }: SyncMatriculaStudentParams
-) {
-  await nextApiConnector.syncMatriculaStudent(sessionId, {
-    studentId: studentId ?? undefined,
+export async function syncMatriculaStudent({
+  studentId,
+  graduationId,
+}: SyncMatriculaStudentParams) {
+  await nextApiConnector.syncMatriculaStudent({
     graduationId: graduationId ?? undefined,
-    login,
+    studentId: studentId ?? undefined,
   });
 }
 
 export async function updateStudent({
-  login,
-  ra,
   studentId,
   graduationId,
-  sessionId,
 }: {
-  login: string;
-  ra: string;
   studentId: number | null;
   graduationId: number | null;
-  sessionId: string;
 }) {
-  return nextApiConnector.updateStudent(
-    {
-      login,
-      ra,
-      studentId: studentId ?? undefined,
-      graduationId: graduationId ?? undefined,
-    },
-    sessionId
-  );
+  return nextApiConnector.updateStudent({
+    graduationId: graduationId ?? undefined,
+    studentId: studentId ?? undefined,
+  });
 }

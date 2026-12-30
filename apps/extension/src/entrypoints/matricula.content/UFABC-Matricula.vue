@@ -47,20 +47,14 @@ const sessionMutation = useMutation({
       return;
     }
 
-    await syncMatriculaStudent(sessionId, {
-      studentId,
-      login,
+    await syncMatriculaStudent({
       graduationId: Number(graduationId),
+      studentId,
     });
 
     const result = await updateStudent({
-      // @ts-ignore fix later
-      login,
-      // @ts-ignore fix later
-      ra: null,
-      studentId,
       graduationId: Number(graduationId),
-      sessionId,
+      studentId,
     });
 
     matriculaStudent.value = result;

@@ -21,6 +21,7 @@ export default defineConfig({
       EXTRACTOR_INTERNAL_TOKEN: 'test-extractor-internal-token',
       INTERNAL_TOKEN: 'test-internal-token',
       JWT_SECRET: 'test-jwt-secret',
+      STUDENT_JWT_SECRET: 'test-student-jwt-secret',
       UFABC_PARSER_WEBHOOK_SECRET: 'test-webhook-secret',
     },
     environment: 'node',

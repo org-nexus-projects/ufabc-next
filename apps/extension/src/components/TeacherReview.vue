@@ -8,9 +8,7 @@ import {
 import { type ChartProps, Chart } from 'highcharts-vue';
 import { logger } from '@/utils/logger';
 import { sortBy } from 'lodash-es';
-import { useStorage } from '@/composables/useStorage';
 import { resolveColorForConcept } from '@/utils/grades-colors';
-import { Student } from '@/services/ufabc-parser';
 
 type ChartOptions = ChartProps['options'];
 
@@ -59,7 +57,6 @@ const chartOptions = ref<ChartOptions>({
   },
   series: [],
 });
-const { state: sigStudent } = useStorage<Student>('local:student');
 const conceitos = ref<Record<string, Grade>[]>([
   { conceito: 'A' },
   { conceito: 'B' },
@@ -173,18 +170,19 @@ async function setupTeacherReviewStats() {
 }
 
 async function fetchStudent() {
-  // call next student with coefficient
-  if (!sigStudent.value) {
-    return;
-  }
-  const student = await getStudent(sigStudent.value.login, sigStudent.value.ra);
-  if (!student) {
-    return;
-  }
+  try {
+    const student = await getStudent();
 
-  // TODO: fix this - currently we don't have CR in the backend
-  studentCR.value =
-    student.graduations?.[1]?.cr || student.graduations?.[0]?.cr;
+    if (!student) {
+      return;
+    }
+
+    // TODO: fix this - currently we don't have CR in the backend
+    studentCR.value =
+      student.graduations?.[1]?.cr || student.graduations?.[0]?.cr;
+  } catch (error) {
+    logger.warn({ error }, 'Failed to fetch student coefficients');
+  }
 }
 
 function updateFilter() {

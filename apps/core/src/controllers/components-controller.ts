@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { requireAuth } from '@/hooks/auth.js';
-import { isSession, moodleSession } from '@/hooks/moodle-session.js';
+import { studentAuth } from '@/hooks/student-auth.js';
 import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
 import { ComponentModel } from '@/models/Component.js';
 import type {
@@ -17,11 +17,10 @@ import { ComponentsService } from '@/services/components-service.js';
 const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
-      const rawSession = request.requestContext.get('moodleSession');
-      const session = isSession(rawSession) ? rawSession : undefined;
-      if (!session) {
-        return await reply.unauthorized();
-      }
+      const session = {
+        sessKey: request.headers['sess-key'],
+        sessionId: request.headers['session-id'],
+      };
 
       const hasLock = await request.acquireLock(session.sessionId, '24h');
       const isDevelopment = app.config.NODE_ENV !== 'prod';
@@ -44,13 +43,12 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
     },
     method: 'POST',
     onError: async (request) => {
-      const rawSession = request.requestContext.get('moodleSession');
-      const session = isSession(rawSession) ? rawSession : undefined;
-      if (session !== undefined) {
-        await request.releaseLock(session.sessionId);
+      const sessionId = request.headers['session-id'];
+      if (sessionId !== undefined && sessionId.length > 0) {
+        await request.releaseLock(sessionId);
       }
     },
-    preHandler: [moodleSession],
+    preHandler: [studentAuth],
     schema: {
       headers: z.object({
         'sess-key': z.string(),

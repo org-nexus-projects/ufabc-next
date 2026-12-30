@@ -3,8 +3,8 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
-import { matriculaSession } from '@/hooks/matricula-session.js';
-import { sigaaSession } from '@/hooks/sigaa-session.js';
+import { studentAuth } from '@/hooks/student-auth.js';
+import { Unauthenticated } from '@/errors/custom-errors.js';
 import { StudentModel } from '@/models/Student.js';
 import { findRaByLogin } from '@/utils/resolve-student-ra.js';
 
@@ -14,11 +14,15 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const season = currentQuad();
-      const { login, studentId, graduationId } = request.body;
+      const { studentId, graduationId } = request.body;
+      const tokenRa =
+        request.student.ra !== null ? Number(request.student.ra) : Number.NaN;
+      const ra =
+        Number.isFinite(tokenRa) && tokenRa > 0
+          ? tokenRa
+          : await findRaByLogin(request.student.login);
 
-      const ra = await findRaByLogin(login);
-
-      if (!ra) {
+      if (ra === null) {
         return await reply.notFound();
       }
 
@@ -38,15 +42,11 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
       return await reply.send({ message: 'Student updated successfully' });
     },
     method: 'PUT',
-    preHandler: [matriculaSession],
+    preHandler: [studentAuth],
     schema: {
       body: z.object({
         graduationId: z.number(),
-        login: z.string(),
         studentId: z.number(),
-      }),
-      headers: z.object({
-        'session-id': z.string(),
       }),
       response: {
         200: z.object({
@@ -61,11 +61,11 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
     handler: async (request, reply) => {
       const season = currentQuad();
       const [student] = await StudentModel.find({
-        login: request.headers.login,
+        login: request.student.login,
         season,
       });
 
-      if (!student) {
+      if (student === undefined) {
         return await reply.notFound();
       }
 
@@ -84,12 +84,8 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
       });
     },
     method: 'GET',
-    preHandler: [matriculaSession],
+    preHandler: [studentAuth],
     schema: {
-      headers: z.object({
-        login: z.string(),
-        'session-id': z.string(),
-      }),
       response: {
         200: z.object({
           graduations: z
@@ -118,13 +114,19 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
 
   app.route({
     handler: async (request, reply) => {
+      if (request.student.ra === null) {
+        throw new Unauthenticated();
+      }
+
       const connector = new UfabcParserConnector(request.context);
-      const { ra, login } = request.body;
-      const { sessionId, viewId } = request.sigaaSession;
+      const login = request.student.login;
+      const ra = Number(request.student.ra);
+      const sessionId = request.headers['session-id'] ?? '';
+      const viewId = request.headers['view-id'] ?? '';
       const cacheKey = `http:students:sigaa:${ra}`;
 
       const cached = await app.redis.get(cacheKey);
-      if (cached) {
+      if (cached !== null && cached !== undefined) {
         app.log.debug({ cacheKey }, 'Student already synced');
         return await reply.status(202).send({
           status: 'cached',
@@ -132,7 +134,8 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
       }
 
       let studentSync = await app.db.StudentSync.findOne({ ra: String(ra) });
-      if (!studentSync) {
+
+      if (studentSync === null) {
         studentSync = await app.db.StudentSync.create({
           ra: String(ra),
           status: 'created',
@@ -163,12 +166,8 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
       });
     },
     method: 'POST',
-    preHandler: [sigaaSession],
+    preHandler: [studentAuth],
     schema: {
-      body: z.object({
-        login: z.string(),
-        ra: z.number(),
-      }),
       headers: z.object({
         'session-id': z.string(),
         'view-id': z.string(),

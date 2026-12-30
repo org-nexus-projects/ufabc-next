@@ -5,15 +5,15 @@ const PUBLIC_ROUTES = [
   '/login',
   '/backoffice/token',
   '/entities/components',
-  '/entities/subjects/reviews/',
-  '/entities/teachers/reviews/',
   '/public/stats/components',
   '/help/form',
   '/v2/users/recover',
   '/v2/auth/whatsapp-token',
 ];
 
-const EXTENSION_ROUTES = ['/histories', '/entities/students', '/components'];
+const EXTENSION_ROUTES = ['/histories', '/components'];
+
+const STUDENT_AUTH_ROUTES = ['/entities/students'];
 
 const isPublicRoute = (url: string): boolean => {
   return PUBLIC_ROUTES.some((route) => url.startsWith(route));
@@ -28,8 +28,11 @@ export default async function (app: FastifyInstance) {
   app.addHook('onRequest', async (request, reply) => {
     const isPublic = isPublicRoute(request.url);
     const isExtension = isExtensionRoute(request.url);
+    const isStudentAuth = STUDENT_AUTH_ROUTES.some((route) =>
+      request.url.startsWith(route)
+    );
 
-    if (isPublic) {
+    if (isPublic || isStudentAuth) {
       return;
     }
 
