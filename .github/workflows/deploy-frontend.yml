@@ -26,9 +26,9 @@ jobs:
       WEB_PRODUCTION_MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
       VITE_AXIOM_TOKEN: ${{ secrets.WEB_AXIOM_INGEST_TOKEN }}
       VITE_AXIOM_DATASET: ${{ secrets.WEB_AXIOM_DATASET }}
-      AWS_ROLE_ARN: ${{ github.ref == 'refs/heads/main' && 'arn:aws:iam::222634361357:role/github-frontend-deploy-prod' || 'arn:aws:iam::222634361357:role/github-frontend-deploy-dev' }}
-      AWS_S3_BUCKET_NAME: ${{ github.ref == 'refs/heads/main' && 'ufabcnext-frontend-prod' || 'ufabcnext-frontend-dev' }}
-      AWS_DISTRIBUTION_ID: ${{ github.ref == 'refs/heads/main' && 'E15Q1VX8LYBAR9' || 'E1XMIW8RKWG6TP' }}
+      AWS_ROLE_ARN: ${{ github.ref == 'refs/heads/main' && secrets.FRONTEND_AWS_ROLE_ARN_PRD || secrets.FRONTEND_AWS_ROLE_ARN_HOM }}
+      AWS_S3_BUCKET_NAME: ${{ github.ref == 'refs/heads/main' && secrets.FRONTEND_S3_BUCKET_NAME_PRD || secrets.FRONTEND_S3_BUCKET_NAME_HOM }}
+      AWS_DISTRIBUTION_ID: ${{ github.ref == 'refs/heads/main' && secrets.FRONTEND_DISTRIBUTION_ID_PRD || secrets.FRONTEND_DISTRIBUTION_ID_HOM }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -48,7 +48,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
-          aws-region: us-east-1
+          aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Sync static with S3
         run: aws s3 sync apps/static s3://$AWS_S3_BUCKET_NAME --exclude '.gitkeep'
