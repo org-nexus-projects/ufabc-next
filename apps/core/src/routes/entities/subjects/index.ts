@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { Types } from 'mongoose';
 
+import { requireAuth } from '@/hooks/auth.js';
 import { SubjectModel, type Subject } from '@/models/Subject.js';
 import { TeacherModel } from '@/models/Teacher.js';
 import { searchSubjectSchema } from '@/schemas/entities/subjects.js';
@@ -8,6 +9,7 @@ import { searchSubjectSchema } from '@/schemas/entities/subjects.js';
 import { rawSubjectsReviews, type Distribution } from './service.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
+  app.addHook('preHandler', requireAuth);
   const subjectsCache = app.cache<{}>();
   app.get('/search', { schema: searchSubjectSchema }, async (request) => {
     const { q } = request.query;

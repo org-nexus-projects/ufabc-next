@@ -3,7 +3,7 @@ import type { preHandlerAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { orderBy as LodashOrderBy } from 'lodash-es';
 
-import { validateInternalTokenAuthHook } from '@/hooks/validate-token.js';
+import { validateInternalTokenAuthHook } from '@/hooks/auth.js';
 import { type Component, ComponentModel } from '@/models/Component.js';
 import { StudentModel } from '@/models/Student.js';
 import type { SubjectDocument } from '@/models/Subject.js';

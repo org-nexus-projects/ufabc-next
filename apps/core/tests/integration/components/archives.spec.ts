@@ -20,6 +20,10 @@ import {
 } from 'vitest';
 
 import { buildApp } from '@/app.js';
+import {
+  STUDENT_SESSION_AUDIENCE,
+  STUDENT_SESSION_SCOPE,
+} from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import { SubjectModel } from '@/models/Subject.js';
 import { UserModel } from '@/models/User.js';
@@ -101,10 +105,19 @@ describe('Archive Flow Integration', () => {
 
     moodleMock.setupArchiveFlow(101, componentName, userEmail);
 
+    const studentToken = app.jwt.student.sign({
+      aud: STUDENT_SESSION_AUDIENCE,
+      ra: String(user.ra),
+      scope: STUDENT_SESSION_SCOPE,
+      src: 'moodle',
+      sub: userEmail.split('@')[0] ?? userEmail,
+    });
+
     const res = await app.inject({
       method: 'POST',
       url: '/v2/components/archives',
       headers: {
+        authorization: `Bearer ${studentToken}`,
         'global-trace-id': globalTraceId,
         'sess-key': 'mock-key',
         'session-id': 'mock-id',
@@ -112,9 +125,9 @@ describe('Archive Flow Integration', () => {
     });
     expect(res.statusCode).toBe(202);
 
-    const summaryQueue = jobManager.get().getQueue(
-      JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY
-    );
+    const summaryQueue = jobManager
+      .get()
+      .getQueue(JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY);
     await vi.waitFor(
       async () => {
         const summaryTraceIds = [];

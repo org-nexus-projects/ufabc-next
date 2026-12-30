@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { UfabcParserConnector } from '../../src/connectors/ufabc-parser.js';
 import { Config } from '@/config.js';
+import { InvalidStudentSession } from '@/errors/custom-errors.js';
 import { AppContext } from '@/utils/context.js';
 
 function captureRequest() {
@@ -37,6 +38,47 @@ describe('UfabcParserConnector', () => {
     expect(headers.get('x-api-key')).toBe(Config.UFABC_PARSER_API_KEY);
     expect(headers.get('session-id')).toBe('session');
     expect(headers.get('view-state')).toBe('view');
+  });
+
+  it('validates a UFABC session with the unified parser contract', async () => {
+    const { connector, request } = captureRequest();
+    request.mockResolvedValue({
+      identity: { email: null, login: 'aluno.teste', ra: '11202332364' },
+      provider: 'sigaa',
+    } as never);
+
+    const session = await connector.validateSession('sigaa', {
+      sessionId: 'session',
+      viewId: 'view',
+    });
+
+    expect(session).toMatchObject({ provider: 'sigaa' });
+    const [url, options] = request.mock.calls[0] as unknown as [
+      string,
+      { body: unknown; headers: Headers; method: string },
+    ];
+    expect(url).toBe('/auth/session/validate');
+    expect(options.method).toBe('POST');
+    expect(options.body).toEqual({
+      credentials: { sessionId: 'session', viewId: 'view' },
+      provider: 'sigaa',
+    });
+    expect(options.headers.get('requester-key')).toBe(
+      Config.UFABC_PARSER_REQUESTER_KEY
+    );
+  });
+
+  it('maps the parser invalid-session error to InvalidStudentSession', async () => {
+    const { connector, request } = captureRequest();
+    request.mockRejectedValue(
+      Object.assign(new Error('invalid session'), {
+        data: { code: 'UFP0056' },
+      })
+    );
+
+    await expect(
+      connector.validateSession('matricula', { sessionId: 'session' })
+    ).rejects.toBeInstanceOf(InvalidStudentSession);
   });
 
   it('sends the client credentials when reading student courses', async () => {

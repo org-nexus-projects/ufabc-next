@@ -7,6 +7,7 @@ import { JobManager } from '@next/queues/manager';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import type { Mongoose } from 'mongoose';
 
+import { authSessionController } from './controllers/auth-session-controller.js';
 import { commentsController } from './controllers/comments-controller.js';
 import { subjectsController } from './controllers/subjects-controller.js';
 import { teachersController } from './controllers/teachers-controller.js';
@@ -39,6 +40,7 @@ declare module 'fastify' {
 }
 
 const routesV2 = [
+  authSessionController,
   commentsController,
   subjectsController,
   teachersController,
@@ -108,8 +110,6 @@ export async function buildApp(
   });
 
   app.register(fastifyAutoload, {
-    autoHooks: true,
-    cascadeHooks: true,
     dir: join(import.meta.dirname, 'routes'),
     ignorePattern: /^.*(?:test|spec|service|sync).(ts|js)$/,
     options: { ...opts },

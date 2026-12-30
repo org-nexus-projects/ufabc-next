@@ -44,8 +44,6 @@ export default defineContentScript({
         processingToast.showToast();
         await storage.setItem('local:student', sigStudent.data);
         await syncHistoryV2({
-          login: sigStudent.data.login,
-          ra: sigStudent.data.ra,
           sessionId,
           viewState: viewStateID.value,
         });

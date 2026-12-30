@@ -1,6 +1,7 @@
 import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
+import { requireAuth } from '@/hooks/auth.js';
 import { listUserEnrollments } from '@/schemas/entities/enrollments.js';
 
 import {
@@ -11,6 +12,7 @@ import {
 } from './service.js';
 
 const plugin: FastifyPluginAsyncZod = async (app) => {
+  app.addHook('preHandler', requireAuth);
   app.get('/', { schema: listUserEnrollments }, async ({ user }) => {
     const userEnrollments = await listByRa(user.ra);
     return userEnrollments;

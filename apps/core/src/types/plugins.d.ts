@@ -1,6 +1,12 @@
 import type { Config } from '@/config.js';
 import type { Redis } from 'ioredis';
 
+declare module '@fastify/jwt' {
+  interface JWT {
+    student: JWT;
+  }
+}
+
 declare module 'fastify' {
   interface FastifySchema {
     tags?: readonly string[];
@@ -15,6 +21,11 @@ declare module 'fastify' {
       sign(payload: object, options?: object): string;
       verify(token: string, options?: object): object;
       decode(token: string, options?: object): object;
+      student: {
+        sign(payload: object, options?: object): string;
+        verify(token: string, options?: object): object;
+        decode(token: string, options?: object): object;
+      };
     };
     redis: Redis;
     config: Config;
@@ -22,6 +33,12 @@ declare module 'fastify' {
 
   interface FastifyRequest {
     jwtVerify<T = object>(options?: object): Promise<T>;
+    studentJwtVerify<T = object>(options?: object): Promise<T>;
+    student: {
+      login: string;
+      provider: 'sigaa' | 'matricula' | 'moodle';
+      ra: string | null;
+    };
     user: {
       _id: string;
       ra: number;

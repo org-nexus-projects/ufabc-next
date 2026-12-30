@@ -1,4 +1,5 @@
 import { StudentModel } from '@/models/Student.js';
+import type { StudentCourse } from '@/models/Student.js';
 
 import { BaseRepository } from './base-repository.js';
 
@@ -33,5 +34,67 @@ export class StudentsRepository extends BaseRepository {
 
     const student = await StudentModel.exists({ ra, season });
     return student !== null;
+  }
+
+  async findByRaAndSeason(ra: number, season: string) {
+    this.logger.debug({ ra, season }, 'Finding student by ra and season');
+
+    return await StudentModel.findOne({ ra, season });
+  }
+
+  async findLeanByLoginAndSeason(login: string, season: string) {
+    this.logger.debug({ login, season }, 'Finding student by login and season');
+
+    return await StudentModel.findOne({ login, season }).lean();
+  }
+
+  async updateMatriculaByRaAndSeason(
+    ra: number,
+    season: string,
+    studentId: number,
+    graduationId: number
+  ) {
+    this.logger.debug(
+      { graduationId, ra, season, studentId },
+      'Updating student matricula data'
+    );
+
+    await StudentModel.updateOne(
+      { ra, season },
+      {
+        $set: {
+          aluno_id: studentId,
+          'cursos.$[].id_curso': graduationId,
+        },
+      }
+    );
+  }
+
+  async findCourseRowsBySeasonAndAlunoIds(season: string, alunoIds: number[]) {
+    this.logger.debug(
+      { count: alunoIds.length, season },
+      'Finding student course rows'
+    );
+
+    return await StudentModel.aggregate<{
+      aluno_id: number | null;
+      cursos: {
+        ca?: number | null;
+        cp?: number | null;
+        cr?: number | null;
+        id_curso?: number | null;
+        ind_afinidade?: number | null;
+        nome_curso: string;
+        turno: StudentCourse['turno'];
+      };
+    }>([
+      {
+        $match: {
+          aluno_id: { $in: alunoIds },
+          season,
+        },
+      },
+      { $unwind: '$cursos' },
+    ]);
   }
 }

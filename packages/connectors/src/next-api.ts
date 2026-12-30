@@ -34,11 +34,22 @@ export type NextApiConnectorOptions = {
   globalTraceId?: string;
   defaultHeaders?: Record<string, string>;
   validateResponses?: boolean;
+  getAuthToken?: () => Promise<string | null> | string | null;
 };
 
 export class NextApiConnector extends BaseRequester {
   constructor(options: NextApiConnectorOptions) {
     super({ ...options, component: 'next-api' });
+  }
+
+  async createSession(
+    provider: 'sigaa' | 'matricula' | 'moodle',
+    credentials: { sessionId: string; viewId?: string; sessKey?: string }
+  ) {
+    return await this.request<{ token: string }>('/v2/auth/session', {
+      body: { credentials, provider },
+      method: 'POST',
+    });
   }
 
   async signUp(ra: string) {
@@ -151,50 +162,22 @@ export class NextApiConnector extends BaseRequester {
     });
   }
 
-  async getStudent(login: string, sessionId: string) {
-    return await this.request<MatriculaStudent>('/v2/students', {
-      headers: { login, 'session-id': sessionId },
-    });
+  async getStudent() {
+    return await this.request<MatriculaStudent>('/v2/students');
   }
 
-  async syncMatriculaStudent(
-    sessionId: string,
-    data: {
-      login?: string;
-      studentId?: number;
-      graduationId?: number;
-    }
-  ) {
-    return await this.request('/v2/students', {
+  async syncMatriculaStudent(data: {
+    studentId?: number;
+    graduationId?: number;
+  }) {
+    return await this.request<UpdatedStudent>('/v2/students', {
       body: data,
-      headers: { 'session-id': sessionId },
       method: 'PUT',
     });
   }
 
-  async updateStudent(
-    data: {
-      login: string;
-      ra: string;
-      studentId?: number;
-      graduationId?: number;
-    },
-    sessionId: string
-  ) {
-    return await this.request<UpdatedStudent>('/entities/students', {
-      body: data,
-      headers: { 'session-id': sessionId },
-      method: 'PUT',
-    });
-  }
-
-  async syncSigaaStudent(
-    data: { login: string; ra: number },
-    sessionId: string,
-    viewId: string
-  ) {
+  async syncSigaaStudent(sessionId: string, viewId: string) {
     return await this.request('/v2/students/sigaa', {
-      body: data,
       headers: { 'session-id': sessionId, 'view-id': viewId },
       method: 'POST',
     });
@@ -238,7 +221,7 @@ export class NextApiConnector extends BaseRequester {
 
   async getTeacherReviews(teacherId: string) {
     return await this.request<TeacherReview>(
-      `/v2/teachers/${teacherId}/reviews`
+      `/v2/student/teachers/${teacherId}/reviews`
     );
   }
 
@@ -249,7 +232,9 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async getSubjectReviews(subjectId: string) {
-    return await this.request<SubjectInfo>(`/v2/subjects/${subjectId}/reviews`);
+    return await this.request<SubjectInfo>(
+      `/v2/student/subjects/${subjectId}/reviews`
+    );
   }
 
   async getStatsClasses(params: {

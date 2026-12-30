@@ -233,7 +233,7 @@ export class ExternalServiceFailed extends NextError {
     super(
       'External Service Failed',
       'NEX0018',
-      502,
+      424,
       'Um serviço externo falhou. Tente novamente mais tarde.',
       'Um serviço externo falhou. Tente novamente mais tarde.'
     );
@@ -440,6 +440,42 @@ export class InvalidHelpForm extends NextError {
       400,
       'Invalid help form. Check the fields and image.',
       'Formulário inválido. Confira os campos e a imagem.'
+    );
+  }
+}
+
+export class InvalidStudentSession extends NextError {
+  constructor() {
+    super(
+      'Invalid Student Session',
+      'NEX0037',
+      401,
+      'The UFABC session is invalid or expired',
+      'A sessão da UFABC é inválida ou expirou'
+    );
+  }
+}
+
+export class StudentRecordNotFound extends NextError {
+  constructor() {
+    super(
+      'Student Record Not Found',
+      'NEX0038',
+      404,
+      'Could not find student',
+      'Não foi possível encontrar os dados do aluno'
+    );
+  }
+}
+
+export class InvalidWhatsappToken extends NextError {
+  constructor() {
+    super(
+      'Invalid WhatsApp Token',
+      'NEX0039',
+      401,
+      'Invalid or expired WhatsApp token',
+      'Token do WhatsApp inválido ou expirado'
     );
   }
 }

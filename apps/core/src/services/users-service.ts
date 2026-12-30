@@ -8,7 +8,9 @@ import {
   UFABC_EMAIL_DOMAINS,
 } from '@/constants.js';
 import { AccountTokenDomain } from '@/domains/account-token-domain.js';
-import { SessionDomain } from '@/domains/session-domain.js';
+import type { AuthJwt } from '@/engines/auth/auth-engine.js';
+import type { WebAuthEngine } from '@/engines/auth/web-auth-engine.js';
+import { AuthFactory } from '@/engines/auth-factory.js';
 import {
   InvalidConfirmationToken,
   StudentAlreadyRegistered,
@@ -30,16 +32,17 @@ export class UsersService extends BaseService {
   private readonly mapper = new UserMapper();
   private readonly parserConnector: UfabcParserConnector;
   private readonly queueConnector: QueueConnector;
-  private readonly sessionDomain = new SessionDomain();
+  private readonly webAuthEngine: WebAuthEngine;
   private readonly studentsRepository: StudentsRepository;
   private readonly usersRepository: UsersRepository;
 
-  constructor(context: AppContext) {
+  constructor(context: AppContext, jwt: AuthJwt) {
     super(context);
     this.parserConnector = new UfabcParserConnector(context);
     this.queueConnector = new QueueConnector(context);
     this.studentsRepository = new StudentsRepository(context);
     this.usersRepository = new UsersRepository(context);
+    this.webAuthEngine = new AuthFactory(context, jwt).getEngine('web');
   }
 
   async signUp(userId: string, ra: string) {
@@ -79,7 +82,7 @@ export class UsersService extends BaseService {
     await this.usersRepository.save(user);
 
     if (ownsEmail) {
-      return { token: this.sessionDomain.createToken(user) };
+      return { token: this.webAuthEngine.issueToken(user) };
     }
 
     await this.queueConnector.dispatch(JOB_NAMES.SEND_EMAIL, {
@@ -188,7 +191,7 @@ export class UsersService extends BaseService {
     const confirmedUser = await this.usersRepository.save(user);
 
     return this.mapper.toSessionResponse(
-      this.sessionDomain.createToken(confirmedUser)
+      this.webAuthEngine.issueToken(confirmedUser)
     );
   }
 

@@ -3,12 +3,6 @@ import type { AppContext } from '@/utils/context.js';
 
 import { BaseRequester, type FileDownload } from './base-requester.js';
 
-type MoodleResponse = {
-  error: boolean;
-  exception?: Record<string, unknown>;
-  data: Record<string, unknown>;
-};
-
 type MoodleComponentData = {
   id: number;
   fullname: string;
@@ -43,37 +37,6 @@ export type MoodleComponent = {
 export class MoodleConnector extends BaseRequester {
   constructor(context: AppContext) {
     super({ context, baseURL: Config.MOODLE_URL });
-  }
-
-  async validateToken(sessionId: string, sessKey: string) {
-    const body = [
-      {
-        args: { classification: 'all', limit: 1, offset: 0 },
-        index: 0,
-        methodname:
-          'core_course_get_enrolled_courses_by_timeline_classification',
-      },
-    ];
-
-    const headers = new Headers();
-    headers.set('Cookie', `MoodleSession=${sessionId}`);
-    headers.set('Content-Type', 'application/json');
-    headers.set('X-Requested-With', 'XMLHttpRequest');
-
-    const response = await this.request<MoodleResponse[]>(
-      '/lib/ajax/service.php?',
-      {
-        body,
-        headers,
-        method: 'POST',
-        query: {
-          sesskey: sessKey,
-        },
-        timeout: 5000,
-      }
-    );
-
-    return response;
   }
 
   async getComponents(sessionId: string, sessKey: string) {
