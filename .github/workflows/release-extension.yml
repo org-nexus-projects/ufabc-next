@@ -33,7 +33,7 @@ concurrency:
 permissions:
   actions: write
   contents: write
-  pull-requests: read
+  pull-requests: write
 
 env:
   CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
@@ -121,13 +121,13 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
 
-      - name: Commit, verify CI and push release
+      - name: Commit, verify CI and merge release
         if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
         env:
           EXT_VERSION: ${{ steps.ext_version.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          RELEASE_BRANCH="chore/extension-release-v${EXT_VERSION}"
+          RELEASE_BRANCH="chore/extension-release-v${EXT_VERSION}-${GITHUB_RUN_ID}"
           git checkout -b "$RELEASE_BRANCH"
           git add apps/extension/package.json apps/extension/CHANGELOG.md .changeset
           git commit -m "chore(extension): release v${EXT_VERSION}"
@@ -148,10 +148,19 @@ jobs:
           fi
           gh run watch "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
 
-          git push origin "HEAD:main"
-          git tag "extension-v${EXT_VERSION}"
+          PR_URL=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$RELEASE_BRANCH" --title "chore(extension): release v${EXT_VERSION}" --body "Automated release for extension v${EXT_VERSION}.")
+          for attempt in $(seq 1 30); do
+            MERGEABLE=$(gh pr view "$PR_URL" --repo "$GITHUB_REPOSITORY" --json mergeable --jq '.mergeable')
+            if [ "$MERGEABLE" = "MERGEABLE" ]; then
+              break
+            fi
+            sleep 5
+          done
+          gh pr merge "$PR_URL" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
+
+          git fetch origin main
+          git tag "extension-v${EXT_VERSION}" origin/main
           git push origin "extension-v${EXT_VERSION}"
-          git push origin --delete "$RELEASE_BRANCH"
 
       - name: Create GitHub Release
         if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
