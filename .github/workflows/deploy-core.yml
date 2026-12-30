@@ -43,7 +43,7 @@ jobs:
 
       - name: Build, tag and push Image to Amazon ECR
         env:
-          IMAGE: ${{ steps.login-ecr.outputs.registry }}/unext-backend-ecr:${{ github.sha }}
+          IMAGE: ${{ steps.login-ecr.outputs.registry }}/${{ secrets.ECR_REPOSITORY }}:${{ github.sha }}
         run: |
           docker build -t "$IMAGE" --no-cache --progress=plain .
           docker push "$IMAGE"
@@ -108,11 +108,11 @@ jobs:
             (umask 077 && printf '%s' "$CORE_ENV" | base64 -d > ~/core.env)
             test -s ~/core.env
             aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | docker login --username AWS --password-stdin ${{ secrets.ECR_REGISTRY }}
-            docker pull ${{ secrets.ECR_REGISTRY }}/unext-backend-ecr:${{ github.sha }}
+            docker pull ${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ github.sha }}
             docker stop unext-backend || true
             docker rm unext-backend || true
             # The host has 2 GB of RAM and 2 GB of swap: without limits a memory spike takes it down
-            docker run --memory 1400m --memory-swap 2400m -e "NODE_OPTIONS=--enable-source-maps --max-old-space-size=1536" --restart unless-stopped -d --name unext-backend -p ${{ secrets.PORT }}:${{ secrets.PORT }} -v ~/core.env:/workspace/.env:ro ${{ secrets.ECR_REGISTRY }}/unext-backend-ecr:${{ github.sha }}
+            docker run --memory 1400m --memory-swap 2400m -e "NODE_OPTIONS=--enable-source-maps --max-old-space-size=1536" --restart unless-stopped -d --name unext-backend -p ${{ secrets.PORT }}:${{ secrets.PORT }} -v ~/core.env:/workspace/.env:ro ${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ github.sha }}
             docker container prune -f
             docker image prune -af
             docker builder prune -af
