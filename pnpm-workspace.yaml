@@ -51,7 +51,7 @@ overrides:
   "postcss-selector-parser@<6.1.6": 6.1.6
   "fast-copy@>=4.0.0 <4.1.0": 4.1.0
   "esbuild@>=0.28.0 <0.28.1": 0.28.1
-  "@grpc/grpc-js@>=1.14.0 <1.14.5": 1.14.5
+  "@grpc/grpc-js@>=1.14.0 <1.14.5": 1.14.6
   "hono@<4.13.26": 4.13.26
   "@hono/node-server@>=2.0.0 <2.1.6": 2.1.6
   "body-parser@>=2.0.0 <2.4.0": 2.4.0

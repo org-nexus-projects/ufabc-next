@@ -368,7 +368,7 @@ overrides:
   postcss-selector-parser@<6.1.6: 6.1.6
   fast-copy@>=4.0.0 <4.1.0: 4.1.0
   esbuild@>=0.28.0 <0.28.1: 0.28.1
-  '@grpc/grpc-js@>=1.14.0 <1.14.5': 1.14.5
+  '@grpc/grpc-js@>=1.14.0 <1.14.5': 1.14.6
   hono@<4.13.26: 4.13.26
   '@hono/node-server@>=2.0.0 <2.1.6': 2.1.6
   body-parser@>=2.0.0 <2.4.0: 2.4.0
@@ -1868,8 +1868,8 @@ packages:
   '@foliojs-fork/restructure@2.0.2':
     resolution: {integrity: sha512-59SgoZ3EXbkfSX7b63tsou/SDGzwUEK6MuB5sKqgVK1/XE0fxmpsOb9DQI8LXW3KfGnAjImCGhhEb7uPPAUVNA==}
 
-  '@grpc/grpc-js@1.14.5':
-    resolution: {integrity: sha512-7VZM+SVdEcUUqSQeNI3zM8Qs/BhQKZndPo2h5VkYkAM8Iz0wJIa8mKV5ekQGqG8UUsnkQ0NMxIxwkIHYvj0qOw==}
+  '@grpc/grpc-js@1.14.6':
+    resolution: {integrity: sha512-SgC/B3/VZ8lTyOZ4Cwk6f1skWhmkNAaVfiX90qd5u1rRXGKk1//8FTUEN9GvOUq7rfWIqAYkA3CoyumYVpOS6g==}
     engines: {node: '>=12.10.0'}
 
   '@grpc/proto-loader@0.7.15':
@@ -9041,7 +9041,7 @@ snapshots:
 
   '@foliojs-fork/restructure@2.0.2': {}
 
-  '@grpc/grpc-js@1.14.5':
+  '@grpc/grpc-js@1.14.6':
     dependencies:
       '@grpc/proto-loader': 0.8.1
       '@js-sdsl/ordered-map': 4.4.2
@@ -11566,7 +11566,7 @@ snapshots:
   dockerode@4.0.12:
     dependencies:
       '@balena/dockerignore': 1.0.2
-      '@grpc/grpc-js': 1.14.5
+      '@grpc/grpc-js': 1.14.6
       '@grpc/proto-loader': 0.7.15
       docker-modem: 5.0.7
       protobufjs: 7.6.6
