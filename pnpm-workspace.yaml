@@ -56,6 +56,11 @@ overrides:
   "@hono/node-server@>=2.0.0 <2.1.6": 2.1.6
   "body-parser@>=2.0.0 <2.4.0": 2.4.0
   "joi@>=17.0.0 <17.13.9": 17.13.9
+  "@fastify/static@<10.1.2": 10.1.2
+  "domutils@<4.1.0": 4.1.0
+  "parse5@>=7.0.0 <8.1.1": 8.1.1
+patchedDependencies:
+  domutils@4.1.0: patches/domutils@4.1.0.patch
 onlyBuiltDependencies:
   - "@parcel/watcher"
   - esbuild
