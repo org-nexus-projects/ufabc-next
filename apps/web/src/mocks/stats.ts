@@ -11,8 +11,6 @@ export const classes: PageableReturn<StatsClass> = {
   total: 1022,
   data: [
     {
-      _id: '64a742867aaf22650c3dc2e3',
-      codigo: 'BCN0405-15',
       disciplina: 'Introdução às Equações Diferenciais Ordinárias',
       turma: 'B2',
       turno: 'noturno',
@@ -22,8 +20,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 3.1,
     },
     {
-      _id: '64a742867aaf22650c3dc31c',
-      codigo: 'NHI2049-13',
       disciplina: 'Lógica Básica',
       turma: 'A',
       turno: 'noturno',
@@ -33,8 +29,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.888888888888889,
     },
     {
-      _id: '64a742857aaf22650c3dc273',
-      codigo: 'MCTA014-15',
       disciplina: 'Inteligência Artificial',
       turma: 'A',
       turno: 'noturno',
@@ -44,8 +38,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.7222222222222223,
     },
     {
-      _id: '64a742867aaf22650c3dc2d9',
-      codigo: 'BCN0405-15',
       disciplina: 'Introdução às Equações Diferenciais Ordinárias',
       turma: 'B1',
       turno: 'diurno',
@@ -55,8 +47,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.7111111111111112,
     },
     {
-      _id: '64a742827aaf22650c3dbe33',
-      codigo: 'MCTA004-17',
       disciplina: 'Arquitetura de Computadores',
       turma: 'A',
       turno: 'noturno',
@@ -66,8 +56,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.566666666666667,
     },
     {
-      _id: '64a742847aaf22650c3dc059',
-      codigo: 'BIQ0602-15',
       disciplina: 'Estrutura e Dinâmica Social',
       turma: 'B1',
       turno: 'diurno',
@@ -77,8 +65,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.511111111111111,
     },
     {
-      _id: '64a742827aaf22650c3dbe55',
-      codigo: 'BIR0004-15',
       disciplina: 'Bases Epistemológicas da Ciência Moderna',
       turma: 'A1',
       turno: 'noturno',
@@ -88,8 +74,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.422222222222222,
     },
     {
-      _id: '64a742837aaf22650c3dbf82',
-      codigo: 'ESHC030-17',
       disciplina: 'Desigualdades de Raça, Gênero e Renda',
       turma: 'A1',
       turno: 'noturno',
@@ -99,8 +83,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.422222222222222,
     },
     {
-      _id: '64a742837aaf22650c3dbf5b',
-      codigo: 'BCM0506-15',
       disciplina: 'Comunicação e Redes',
       turma: 'B1',
       turno: 'diurno',
@@ -110,8 +92,6 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.1515151515151514,
     },
     {
-      _id: '64a742887aaf22650c3dc5d6',
-      codigo: 'MCTA027-17',
       disciplina: 'Teoria dos Grafos',
       turma: 'A',
       turno: 'noturno',
@@ -121,15 +101,12 @@ export const classes: PageableReturn<StatsClass> = {
       ratio: 2.2111111111111112,
     },
   ],
-  page: 0,
 };
 
 export const classesPage1: PageableReturn<StatsClass> = {
   total: 1022,
   data: [
     {
-      _id: '64a742877aaf22650c3dc3f8',
-      codigo: 'ESTG023-17',
       disciplina: 'Organização do Trabalho',
       turma: 'A1',
       turno: 'noturno',
@@ -139,8 +116,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 2.3125,
     },
     {
-      _id: '64a742847aaf22650c3dc176',
-      codigo: 'BCN0402-15',
       disciplina: 'Funções de Uma Variável',
       turma: 'A1',
       turno: 'noturno',
@@ -150,8 +125,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 2.1666666666666665,
     },
     {
-      _id: '64a742887aaf22650c3dc576',
-      codigo: 'ESTG022-17',
       disciplina: 'Sistemas CAM',
       turma: 'B1',
       turno: 'noturno',
@@ -161,8 +134,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 4.4,
     },
     {
-      _id: '64a742827aaf22650c3dbe65',
-      codigo: 'BIR0004-15',
       disciplina: 'Bases Epistemológicas da Ciência Moderna',
       turma: 'B1',
       turno: 'noturno',
@@ -172,8 +143,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 2.1222222222222222,
     },
     {
-      _id: '64a742847aaf22650c3dc0b5',
-      codigo: 'BCJ0203-15',
       disciplina: 'Fenômenos Eletromagnéticos',
       turma: 'C1',
       turno: 'noturno',
@@ -183,8 +152,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 3.787878787878788,
     },
     {
-      _id: '64a742867aaf22650c3dc328',
-      codigo: 'ESHC031-17',
       disciplina: 'Macroeconomia Pós-Keynesiana',
       turma: 'A1',
       turno: 'noturno',
@@ -194,8 +161,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 1.988888888888889,
     },
     {
-      _id: '64a742837aaf22650c3dbf06',
-      codigo: 'BIR0603-15',
       disciplina: 'Ciência, Tecnologia e Sociedade',
       turma: 'B1',
       turno: 'noturno',
@@ -205,8 +170,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 1.9555555555555555,
     },
     {
-      _id: '64a742847aaf22650c3dc17c',
-      codigo: 'BCN0402-15',
       disciplina: 'Funções de Uma Variável',
       turma: 'A2',
       turno: 'noturno',
@@ -216,8 +179,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 1.9555555555555555,
     },
     {
-      _id: '64a742847aaf22650c3dc16a',
-      codigo: 'ESHC018-17',
       disciplina: 'Formação Econômica do Brasil',
       turma: 'A1',
       turno: 'noturno',
@@ -227,8 +188,6 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 1.9333333333333333,
     },
     {
-      _id: '64a742867aaf22650c3dc2d7',
-      codigo: 'BCN0405-15',
       disciplina: 'Introdução às Equações Diferenciais Ordinárias',
       turma: 'A2',
       turno: 'noturno',
@@ -238,13 +197,10 @@ export const classesPage1: PageableReturn<StatsClass> = {
       ratio: 1.9333333333333333,
     },
   ],
-  page: 1,
 };
 
 export const overview: StatsOverview = {
-  total: 1,
-  data: [{ _id: 1, vagas: 52906, requisicoes: 46843, deficit: -6063 }],
-  page: 0,
+  deficit: -6063,
 };
 
 export const usage = {
@@ -331,7 +287,6 @@ export const courses: PageableReturn<StatsCourse> = {
       ratio: 0.972571050892267,
     },
   ],
-  page: 0,
 };
 
 export const courseNames: CourseName[] = [
@@ -381,7 +336,6 @@ export const subjects: PageableReturn<StatsSubject> = {
   total: 396,
   data: [
     {
-      _id: 'BCN0402-15',
       disciplina: 'Funções de Uma Variável',
       vagas: 1620,
       requisicoes: 1964,
@@ -389,7 +343,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 1.2123456790123457,
     },
     {
-      _id: 'BCN0405-15',
       disciplina: 'Introdução às Equações Diferenciais Ordinárias',
       vagas: 1080,
       requisicoes: 1357,
@@ -397,7 +350,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 1.2564814814814815,
     },
     {
-      _id: 'NHI2049-13',
       disciplina: 'Lógica Básica',
       vagas: 180,
       requisicoes: 428,
@@ -405,7 +357,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 2.3777777777777778,
     },
     {
-      _id: 'MCTA037-17',
       disciplina: 'Banco de Dados',
       vagas: 180,
       requisicoes: 412,
@@ -413,7 +364,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 2.2888888888888888,
     },
     {
-      _id: 'BCM0506-15',
       disciplina: 'Comunicação e Redes',
       vagas: 1152,
       requisicoes: 1359,
@@ -421,7 +371,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 1.1796875,
     },
     {
-      _id: 'MCTA004-17',
       disciplina: 'Arquitetura de Computadores',
       vagas: 180,
       requisicoes: 381,
@@ -429,7 +378,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 2.1166666666666667,
     },
     {
-      _id: 'MCTA014-15',
       disciplina: 'Inteligência Artificial',
       vagas: 180,
       requisicoes: 379,
@@ -437,7 +385,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 2.1055555555555556,
     },
     {
-      _id: 'MCTA008-17',
       disciplina: 'Computação Gráfica',
       vagas: 160,
       requisicoes: 351,
@@ -445,7 +392,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 2.19375,
     },
     {
-      _id: 'BHQ0004-19',
       disciplina: 'Estudos de Gênero',
       vagas: 360,
       requisicoes: 536,
@@ -453,7 +399,6 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 1.488888888888889,
     },
     {
-      _id: 'MCTA028-15',
       disciplina: 'Programação Estruturada',
       vagas: 342,
       requisicoes: 509,
@@ -461,48 +406,47 @@ export const subjects: PageableReturn<StatsSubject> = {
       ratio: 1.4883040935672514,
     },
   ],
-  page: 0,
 };
 
 export const grades = [
-  { _id: '0.10', total: 14, point: '0.00' },
-  { _id: '0.20', total: 2, point: '0.15' },
-  { _id: '0.30', total: 2, point: '0.27' },
-  { _id: '0.40', total: 8, point: '0.35' },
-  { _id: '0.50', total: 6, point: '0.45' },
-  { _id: '0.60', total: 16, point: '0.56' },
-  { _id: '0.70', total: 19, point: '0.65' },
-  { _id: '0.80', total: 31, point: '0.76' },
-  { _id: '0.90', total: 43, point: '0.85' },
-  { _id: '1.00', total: 58, point: '0.94' },
-  { _id: '1.10', total: 101, point: '1.05' },
-  { _id: '1.20', total: 112, point: '1.15' },
-  { _id: '1.30', total: 136, point: '1.25' },
-  { _id: '1.40', total: 177, point: '1.35' },
-  { _id: '1.50', total: 209, point: '1.45' },
-  { _id: '1.60', total: 228, point: '1.55' },
-  { _id: '1.70', total: 278, point: '1.65' },
-  { _id: '1.80', total: 260, point: '1.75' },
-  { _id: '1.90', total: 281, point: '1.85' },
-  { _id: '2.00', total: 266, point: '1.95' },
-  { _id: '2.10', total: 298, point: '2.05' },
-  { _id: '2.20', total: 278, point: '2.15' },
-  { _id: '2.30', total: 306, point: '2.25' },
-  { _id: '2.40', total: 300, point: '2.35' },
-  { _id: '2.50', total: 269, point: '2.45' },
-  { _id: '2.60', total: 278, point: '2.54' },
-  { _id: '2.70', total: 261, point: '2.65' },
-  { _id: '2.80', total: 247, point: '2.75' },
-  { _id: '2.90', total: 217, point: '2.85' },
-  { _id: '3.00', total: 196, point: '2.94' },
-  { _id: '3.10', total: 243, point: '3.05' },
-  { _id: '3.20', total: 184, point: '3.15' },
-  { _id: '3.30', total: 162, point: '3.25' },
-  { _id: '3.40', total: 138, point: '3.35' },
-  { _id: '3.50', total: 125, point: '3.45' },
-  { _id: '3.60', total: 103, point: '3.55' },
-  { _id: '3.70', total: 73, point: '3.65' },
-  { _id: '3.80', total: 59, point: '3.74' },
-  { _id: '3.90', total: 26, point: '3.84' },
-  { _id: '4.00', total: 11, point: '3.94' },
+  { _id: '0.10', total: 14 },
+  { _id: '0.20', total: 2 },
+  { _id: '0.30', total: 2 },
+  { _id: '0.40', total: 8 },
+  { _id: '0.50', total: 6 },
+  { _id: '0.60', total: 16 },
+  { _id: '0.70', total: 19 },
+  { _id: '0.80', total: 31 },
+  { _id: '0.90', total: 43 },
+  { _id: '1.00', total: 58 },
+  { _id: '1.10', total: 101 },
+  { _id: '1.20', total: 112 },
+  { _id: '1.30', total: 136 },
+  { _id: '1.40', total: 177 },
+  { _id: '1.50', total: 209 },
+  { _id: '1.60', total: 228 },
+  { _id: '1.70', total: 278 },
+  { _id: '1.80', total: 260 },
+  { _id: '1.90', total: 281 },
+  { _id: '2.00', total: 266 },
+  { _id: '2.10', total: 298 },
+  { _id: '2.20', total: 278 },
+  { _id: '2.30', total: 306 },
+  { _id: '2.40', total: 300 },
+  { _id: '2.50', total: 269 },
+  { _id: '2.60', total: 278 },
+  { _id: '2.70', total: 261 },
+  { _id: '2.80', total: 247 },
+  { _id: '2.90', total: 217 },
+  { _id: '3.00', total: 196 },
+  { _id: '3.10', total: 243 },
+  { _id: '3.20', total: 184 },
+  { _id: '3.30', total: 162 },
+  { _id: '3.40', total: 138 },
+  { _id: '3.50', total: 125 },
+  { _id: '3.60', total: 103 },
+  { _id: '3.70', total: 73 },
+  { _id: '3.80', total: 59 },
+  { _id: '3.90', total: 26 },
+  { _id: '4.00', total: 11 },
 ];

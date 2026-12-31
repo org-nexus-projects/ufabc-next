@@ -14,65 +14,56 @@ type QuadInformation = {
   year: number;
 };
 
-type CrDistributionData = {
-  point: string;
-  total: number;
-  _id: string;
+type TermCoefficients = {
+  accumulated_credits: number;
+  ca_acumulado: number;
+  ca_quad: number;
+  cp_acumulado?: number | null;
+  cr_acumulado: number;
+  cr_quad: number;
+  percentage_approved: number;
+  period_credits: number;
 };
 
-type Disciplina = {
-  codigo: string;
-  categoria: string;
-  conceito: string;
-  creditos: number;
-  periodo: string;
-  ano: number;
-  situacao: string;
-  disciplina: string;
+type CrDistributionData = {
+  total: number;
+  _id: string;
 };
 
 type Quads = 1 | 2 | 3;
 
 type CoefficientsByYear = {
-  [year: string]: Record<Quads, QuadInformation>;
+  [year: string]: Record<Quads, TermCoefficients>;
 };
 
 export type CourseInformation = {
-  _id: string;
-  curso: string;
-  grade: string;
-  shift?: string;
-  entryPeriod?: string;
-  ra: number;
-  __v: number;
   coefficients: CoefficientsByYear;
-  createdAt: string;
-  disciplinas: Disciplina[];
-  graduation: string;
-  updatedAt: string;
-  id: string;
+  curso: string;
+  entryPeriod?: string | null;
+  grade: string;
+  shift?: string | null;
 };
 
 type HistoriesGraduations = {
   docs: CourseInformation[];
-  total: number;
-  page: number;
-  limit: number;
-  pages: number;
 };
 
 export const Performance = {
   getCrHistory: async () => {
-    const { data } = await api.get<QuadInformation[]>('courseStats/history');
+    const { data } = await api.get<QuadInformation[]>(
+      '/v2/performance/coefficients'
+    );
     return data;
   },
   getCrDistribution: async () => {
-    const { data } = await api.get<CrDistributionData[]>('courseStats/grades');
+    const { data } = await api.get<CrDistributionData[]>(
+      '/v2/performance/cr-distribution'
+    );
     return data;
   },
   getHistoriesGraduations: async () => {
     const { data } = await api.get<HistoriesGraduations>(
-      '/courseStats/user/grades'
+      '/v2/performance/graduations'
     );
     return data;
   },

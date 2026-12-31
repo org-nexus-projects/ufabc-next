@@ -1,11 +1,10 @@
 import { Types } from 'mongoose';
 
+import { GRADED_CONCEPTS } from '@/constants.js';
 import type { CommentSummary } from '@/models/Comment.js';
 import { EnrollmentModel, type Enrollment } from '@/models/Enrollment.js';
 
 import { BaseRepository } from './base-repository.js';
-
-const GRADED_CONCEPTS = ['A', 'B', 'C', 'D', 'O', 'F'];
 
 export type EnrollmentTeacher = {
   _id: Types.ObjectId;

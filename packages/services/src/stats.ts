@@ -10,45 +10,51 @@ import type {
 
 import { api } from './api';
 
+export type StatsSort = 'deficit' | 'ratio' | 'vagas' | 'requisicoes';
+
 export type StatsParams = {
   page: number;
-  deficit?: 1;
-  vagas?: 1;
-  ratio?: 1;
-  requisicoes?: 1;
-  turno?: 'diurno' | 'noturno';
+  limit?: number;
   season: string;
+  turno?: 'diurno' | 'noturno';
+  courseId?: number;
+  sort?: StatsSort;
 };
 
 export const StatsSubjects = {
   getAllClasses: async (params: StatsParams) => {
-    const { data } = await api.get('public/stats/components', { params });
-    return data as PageableReturn<StatsClass>;
+    const { data } = await api.get<PageableReturn<StatsClass>>(
+      '/v2/stats/classes',
+      { params }
+    );
+    return data;
   },
   getAllCourses: async (params: StatsParams) => {
-    const { data } = await api.get('public/stats/components/courses', {
-      params,
-    });
-    return data as PageableReturn<StatsCourse>;
+    const { data } = await api.get<PageableReturn<StatsCourse>>(
+      '/v2/stats/courses',
+      { params }
+    );
+    return data;
   },
   getAllSubjects: async (params: StatsParams) => {
-    const { data } = await api.get('public/stats/components/component', {
-      params,
-    });
-    return data as PageableReturn<StatsSubject>;
+    const { data } = await api.get<PageableReturn<StatsSubject>>(
+      '/v2/stats/subjects',
+      { params }
+    );
+    return data;
   },
   getAllCoursesNames: async () => {
-    const { data } = await api.get('/v2/courses');
-    return data as CourseName[];
+    const { data } = await api.get<CourseName[]>('/v2/courses');
+    return data;
   },
   getOverview: async (params: Pick<StatsParams, 'season'>) => {
-    const { data } = await api.get('public/stats/components/overview', {
+    const { data } = await api.get<StatsOverview>('/v2/stats/overview', {
       params,
     });
-    return data as StatsOverview;
+    return data;
   },
   getUsage: async (params: Pick<StatsParams, 'season'>) => {
-    const { data } = await api.get('public/stats/usage', { params });
-    return data as StatsUsage;
+    const { data } = await api.get<StatsUsage>('/v2/stats/usage', { params });
+    return data;
   },
 };
