@@ -74,16 +74,14 @@ export class HistoriesRepository extends BaseRepository {
 
     const coefficientsKey = `coefficients.${year}.${quad}`;
     const valueKey = `${coefficientsKey}.${DISTRIBUTION_FIELD_BY_TYPE[type]}`;
-    const branches = [];
-
-    for (let bucket = 0; bucket < points; bucket++) {
-      branches.push({
-        case: {
-          $lt: ['$value', interval * bucket],
-        },
-        then: interval * bucket,
-      });
-    }
+    const bucketIndex = { $ceil: { $divide: ['$value', interval] } };
+    const bucketBoundary = {
+      $cond: [
+        { $gt: [{ $multiply: [bucketIndex, interval] }, '$value'] },
+        bucketIndex,
+        { $add: [bucketIndex, 1] },
+      ],
+    };
 
     return await HistoryModel.aggregate<CoefficientDistributionRow>([
       {
@@ -96,10 +94,10 @@ export class HistoriesRepository extends BaseRepository {
       {
         $group: {
           _id: {
-            $switch: {
-              branches,
-              default: interval * points,
-            },
+            $min: [
+              interval * points,
+              { $multiply: [bucketBoundary, interval] },
+            ],
           },
           total: { $sum: 1 },
         },

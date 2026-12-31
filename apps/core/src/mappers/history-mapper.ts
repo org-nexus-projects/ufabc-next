@@ -1,3 +1,4 @@
+import type { HistoryTermCoefficients } from '@/domains/coefficients-domain.js';
 import type { HistoryCoefficients } from '@/models/History.js';
 import type {
   CoefficientDistributionRow,
@@ -29,6 +30,33 @@ export class HistoryMapper {
           year,
         });
       }
+    }
+
+    return data;
+  }
+
+  toComputedCoefficientHistoryResponse(
+    coefficients: Record<string, HistoryTermCoefficients>
+  ) {
+    const data = [];
+
+    for (const season of Object.keys(coefficients)) {
+      const term = coefficients[season];
+      const [year, quad] = season.split(':');
+
+      data.push({
+        accumulated_credits: term.accumulatedCredits,
+        ca_acumulado: term.caAccumulated,
+        ca_quad: term.caTerm,
+        cp_acumulado: term.cpAccumulated,
+        cr_acumulado: term.crAccumulated,
+        cr_quad: term.crTerm,
+        percentage_approved: term.approvedPercentage,
+        period_credits: term.periodCredits,
+        quad: Number.parseInt(quad, 10),
+        season,
+        year: Number.parseInt(year, 10),
+      });
     }
 
     return data;
