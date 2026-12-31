@@ -62,6 +62,14 @@ export class EnrollmentsRepository extends BaseRepository {
     return await EnrollmentModel.findById(enrollmentId);
   }
 
+  async countGraded() {
+    this.logger.debug('Counting graded enrollments');
+
+    return await EnrollmentModel.countDocuments({
+      conceito: { $in: GRADED_CONCEPTS },
+    });
+  }
+
   async findGradedByRa(ra: number) {
     this.logger.debug({ ra }, 'Finding graded enrollments by ra');
 

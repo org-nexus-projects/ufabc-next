@@ -1,10 +1,10 @@
 import type { HistoryCoefficients } from '@/models/History.js';
 import type {
   CrDistributionRow,
-  PerformanceGraduationHistoryRow,
-} from '@/repositories/performance-repository.js';
+  GraduationHistoryRow,
+} from '@/repositories/histories-repository.js';
 
-export class PerformanceMapper {
+export class HistoryMapper {
   toCoefficientHistoryResponse(coefficients: HistoryCoefficients) {
     const data = [];
 
@@ -47,7 +47,7 @@ export class PerformanceMapper {
     return data;
   }
 
-  toGraduationHistoriesResponse(histories: PerformanceGraduationHistoryRow[]) {
+  toGraduationHistoriesResponse(histories: GraduationHistoryRow[]) {
     const docs = [];
 
     for (const history of histories) {

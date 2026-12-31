@@ -51,19 +51,19 @@ type HistoriesGraduations = {
 export const Performance = {
   getCrHistory: async () => {
     const { data } = await api.get<QuadInformation[]>(
-      '/v2/performance/coefficients'
+      '/v2/histories/coefficients'
     );
     return data;
   },
   getCrDistribution: async () => {
     const { data } = await api.get<CrDistributionData[]>(
-      '/v2/performance/cr-distribution'
+      '/v2/histories/cr-distribution'
     );
     return data;
   },
   getHistoriesGraduations: async () => {
     const { data } = await api.get<HistoriesGraduations>(
-      '/v2/performance/graduations'
+      '/v2/histories/graduations'
     );
     return data;
   },

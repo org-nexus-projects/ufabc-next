@@ -31,7 +31,7 @@ function signToken(ra: number) {
   return app.jwt.sign({ _id: randomUUID(), permissions: [], ra });
 }
 
-describe('Performance v2', () => {
+describe('Histories v2', () => {
   beforeAll(async () => {
     stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
@@ -49,7 +49,7 @@ describe('Performance v2', () => {
   it('requires authentication', async () => {
     const response = await app.inject({
       method: 'GET',
-      url: '/v2/performance/coefficients',
+      url: '/v2/histories/coefficients',
     });
 
     expect(response.statusCode).toBe(401);
@@ -85,7 +85,7 @@ describe('Performance v2', () => {
     const response = await app.inject({
       headers: { authorization: `Bearer ${signToken(ra)}` },
       method: 'GET',
-      url: '/v2/performance/coefficients',
+      url: '/v2/histories/coefficients',
     });
 
     expect(response.statusCode).toBe(200);
@@ -127,7 +127,7 @@ describe('Performance v2', () => {
     const response = await app.inject({
       headers: { authorization: `Bearer ${signToken(ra)}` },
       method: 'GET',
-      url: '/v2/performance/coefficients',
+      url: '/v2/histories/coefficients',
     });
 
     expect(response.statusCode).toBe(200);
@@ -154,7 +154,7 @@ describe('Performance v2', () => {
         authorization: `Bearer ${signToken(randomInt(1, 1_000_000))}`,
       },
       method: 'GET',
-      url: '/v2/performance/coefficients',
+      url: '/v2/histories/coefficients',
     });
 
     expect(response.statusCode).toBe(404);
@@ -190,7 +190,7 @@ describe('Performance v2', () => {
     const response = await app.inject({
       headers: { authorization: `Bearer ${signToken(ra)}` },
       method: 'GET',
-      url: '/v2/performance/cr-distribution',
+      url: '/v2/histories/cr-distribution',
     });
 
     expect(response.statusCode).toBe(200);
@@ -231,7 +231,7 @@ describe('Performance v2', () => {
     const response = await app.inject({
       headers: { authorization: `Bearer ${signToken(ra)}` },
       method: 'GET',
-      url: '/v2/performance/graduations',
+      url: '/v2/histories/graduations',
     });
 
     expect(response.statusCode).toBe(200);
@@ -254,7 +254,7 @@ describe('Performance v2', () => {
         authorization: `Bearer ${signToken(randomInt(1, 1_000_000))}`,
       },
       method: 'GET',
-      url: '/v2/performance/graduations',
+      url: '/v2/histories/graduations',
     });
 
     expect(response.statusCode).toBe(200);

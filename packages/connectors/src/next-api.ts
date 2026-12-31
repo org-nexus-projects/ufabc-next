@@ -249,7 +249,7 @@ export class NextApiConnector extends BaseRequester {
     courseId?: number;
     turno?: string;
   }) {
-    return await this.request<StatsClasses>('/v2/stats/classes', {
+    return await this.request<StatsClasses>('/v2/components/stats/classes', {
       query: params,
     });
   }
@@ -262,7 +262,7 @@ export class NextApiConnector extends BaseRequester {
     courseId?: number;
     turno?: string;
   }) {
-    return await this.request<StatsCourses>('/v2/stats/courses', {
+    return await this.request<StatsCourses>('/v2/components/stats/courses', {
       query: params,
     });
   }
@@ -275,7 +275,7 @@ export class NextApiConnector extends BaseRequester {
     courseId?: number;
     turno?: string;
   }) {
-    return await this.request<StatsSubjects>('/v2/stats/subjects', {
+    return await this.request<StatsSubjects>('/v2/components/stats/subjects', {
       query: params,
     });
   }
@@ -285,32 +285,30 @@ export class NextApiConnector extends BaseRequester {
   }
 
   async getStatsOverview(params: { season: string }) {
-    return await this.request<StatsOverview>('/v2/stats/overview', {
+    return await this.request<StatsOverview>('/v2/components/stats/overview', {
       query: params,
     });
   }
 
   async getStatsUsage(params: { season: string }) {
-    return await this.request<StatsUsage>('/v2/stats/usage', {
+    return await this.request<StatsUsage>('/v2/components/stats/usage', {
       query: params,
     });
   }
 
   async getCrHistory() {
-    return await this.request<QuadInformation[]>(
-      '/v2/performance/coefficients'
-    );
+    return await this.request<QuadInformation[]>('/v2/histories/coefficients');
   }
 
   async getCrDistribution() {
     return await this.request<CrDistributionData[]>(
-      '/v2/performance/cr-distribution'
+      '/v2/histories/cr-distribution'
     );
   }
 
   async getHistoriesGraduations() {
     return await this.request<HistoriesGraduations>(
-      '/v2/performance/graduations'
+      '/v2/histories/graduations'
     );
   }
 

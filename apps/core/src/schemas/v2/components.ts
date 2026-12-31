@@ -126,3 +126,75 @@ export const componentKickListSchema = z.array(componentKickItemSchema);
 
 export type ComponentKick = z.infer<typeof componentKickItemSchema>;
 export type KickCriterion = z.infer<typeof kickCriterionSchema>;
+
+export const componentStatsSeasonQuerySchema = z.object({
+  season: z.string().default(() => currentQuad()),
+});
+
+export const componentStatsListQuerySchema = z.object({
+  season: z.string().default(() => currentQuad()),
+  turno: z.enum(['diurno', 'noturno']).optional(),
+  courseId: z.coerce.number().int().optional(),
+  sort: z.enum(['deficit', 'ratio', 'vagas', 'requisicoes']).default('deficit'),
+  page: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+export type ComponentStatsListQuery = z.infer<
+  typeof componentStatsListQuerySchema
+>;
+
+const componentClassStatsSchema = z.object({
+  deficit: z.number(),
+  disciplina: z.string(),
+  ratio: z.number(),
+  requisicoes: z.number(),
+  turma: z.string(),
+  turno: z.enum(['diurno', 'noturno']),
+  vagas: z.number(),
+});
+
+export const componentClassStatsResponseSchema = z.object({
+  data: z.array(componentClassStatsSchema),
+  total: z.number(),
+});
+
+const componentSubjectStatsSchema = z.object({
+  deficit: z.number(),
+  disciplina: z.string(),
+  ratio: z.number(),
+  requisicoes: z.number(),
+  vagas: z.number(),
+});
+
+export const componentSubjectStatsResponseSchema = z.object({
+  data: z.array(componentSubjectStatsSchema),
+  total: z.number(),
+});
+
+const componentCourseStatsSchema = z.object({
+  _id: z.number(),
+  deficit: z.number(),
+  ratio: z.number(),
+  requisicoes: z.number(),
+  vagas: z.number(),
+});
+
+export const componentCourseStatsResponseSchema = z.object({
+  data: z.array(componentCourseStatsSchema),
+  total: z.number(),
+});
+
+export const componentStatsOverviewResponseSchema = z.object({
+  deficit: z.number(),
+});
+
+export const componentStatsUsageResponseSchema = z.object({
+  comments: z.number(),
+  currentAlunos: z.number(),
+  enrollments: z.number(),
+  subjects: z.number(),
+  teachers: z.number(),
+  totalAlunos: z.number(),
+  users: z.number(),
+});

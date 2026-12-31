@@ -1,8 +1,8 @@
 import { calculateCoefficients, lastQuad } from '@next/utils';
 
 import { HistoryNotFound } from '@/errors/custom-errors.js';
-import { PerformanceMapper } from '@/mappers/performance-mapper.js';
-import { PerformanceRepository } from '@/repositories/performance-repository.js';
+import { HistoryMapper } from '@/mappers/history-mapper.js';
+import { HistoriesRepository } from '@/repositories/histories-repository.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
@@ -10,18 +10,18 @@ import { BaseService } from './base-service.js';
 const CR_DISTRIBUTION_POINTS = 40;
 const CR_DISTRIBUTION_INTERVAL = 4 / CR_DISTRIBUTION_POINTS;
 
-export class PerformanceService extends BaseService {
-  private readonly mapper: PerformanceMapper;
-  private readonly performanceRepository: PerformanceRepository;
+export class HistoriesService extends BaseService {
+  private readonly historiesRepository: HistoriesRepository;
+  private readonly mapper: HistoryMapper;
 
   constructor(context: AppContext) {
     super(context);
-    this.mapper = new PerformanceMapper();
-    this.performanceRepository = new PerformanceRepository(context);
+    this.historiesRepository = new HistoriesRepository(context);
+    this.mapper = new HistoryMapper();
   }
 
   async listCoefficients(ra: number) {
-    const history = await this.performanceRepository.findLatestHistoryByRa(ra);
+    const history = await this.historiesRepository.findLatestByRa(ra);
 
     if (history === null) {
       throw new HistoryNotFound();
@@ -31,7 +31,7 @@ export class PerformanceService extends BaseService {
     if (!coefficients) {
       let graduation = null;
       if (history.curso && history.grade) {
-        graduation = await this.performanceRepository.findGraduation(
+        graduation = await this.historiesRepository.findGraduation(
           history.curso,
           history.grade
         );
@@ -54,7 +54,7 @@ export class PerformanceService extends BaseService {
 
   async getCrDistribution() {
     const { year, quad } = lastQuad();
-    const rows = await this.performanceRepository.findCrDistribution(
+    const rows = await this.historiesRepository.findCrDistribution(
       year,
       quad,
       CR_DISTRIBUTION_POINTS,
@@ -66,7 +66,7 @@ export class PerformanceService extends BaseService {
 
   async listGraduations(ra: number) {
     const histories =
-      await this.performanceRepository.findGraduationHistoriesByRa(ra);
+      await this.historiesRepository.findGraduationHistoriesByRa(ra);
 
     return this.mapper.toGraduationHistoriesResponse(histories);
   }

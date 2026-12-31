@@ -5,14 +5,14 @@ import {
   coefficientHistoryResponseSchema,
   crDistributionResponseSchema,
   graduationHistoryListResponseSchema,
-} from '@/schemas/v2/performance.js';
-import { PerformanceService } from '@/services/performance-service.js';
+} from '@/schemas/v2/histories.js';
+import { HistoriesService } from '@/services/histories-service.js';
 
-export const performanceController: FastifyPluginAsyncZod = async (app) => {
+export const historiesController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
-      const performanceService = new PerformanceService(request.context);
-      const result = await performanceService.listCoefficients(request.user.ra);
+      const historiesService = new HistoriesService(request.context);
+      const result = await historiesService.listCoefficients(request.user.ra);
 
       return await reply.status(200).send(result);
     },
@@ -21,13 +21,13 @@ export const performanceController: FastifyPluginAsyncZod = async (app) => {
     schema: {
       response: { 200: coefficientHistoryResponseSchema },
     },
-    url: '/performance/coefficients',
+    url: '/histories/coefficients',
   });
 
   app.route({
     handler: async (request, reply) => {
-      const performanceService = new PerformanceService(request.context);
-      const result = await performanceService.getCrDistribution();
+      const historiesService = new HistoriesService(request.context);
+      const result = await historiesService.getCrDistribution();
 
       return await reply.status(200).send(result);
     },
@@ -36,13 +36,13 @@ export const performanceController: FastifyPluginAsyncZod = async (app) => {
     schema: {
       response: { 200: crDistributionResponseSchema },
     },
-    url: '/performance/cr-distribution',
+    url: '/histories/cr-distribution',
   });
 
   app.route({
     handler: async (request, reply) => {
-      const performanceService = new PerformanceService(request.context);
-      const result = await performanceService.listGraduations(request.user.ra);
+      const historiesService = new HistoriesService(request.context);
+      const result = await historiesService.listGraduations(request.user.ra);
 
       return await reply.status(200).send(result);
     },
@@ -51,6 +51,6 @@ export const performanceController: FastifyPluginAsyncZod = async (app) => {
     schema: {
       response: { 200: graduationHistoryListResponseSchema },
     },
-    url: '/performance/graduations',
+    url: '/histories/graduations',
   });
 };

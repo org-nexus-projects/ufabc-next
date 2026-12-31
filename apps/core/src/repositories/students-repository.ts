@@ -51,6 +51,12 @@ export class StudentsRepository extends BaseRepository {
     return student !== null;
   }
 
+  async countBySeason(season: string) {
+    this.logger.debug({ season }, 'Counting students by season');
+
+    return await StudentModel.countDocuments({ season });
+  }
+
   async existsByStudentIdAndSeason(studentId: number, season: string) {
     this.logger.debug({ season, studentId }, 'Checking if student id exists');
 

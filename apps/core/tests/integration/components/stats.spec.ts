@@ -32,7 +32,7 @@ function buildComponentData(overrides: Record<string, unknown>) {
   };
 }
 
-describe('Public stats', () => {
+describe('Component stats', () => {
   beforeAll(async () => {
     stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
@@ -152,7 +152,7 @@ describe('Public stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { season },
-      url: '/v2/stats/usage',
+      url: '/v2/components/stats/usage',
     });
 
     expect(response.statusCode).toBe(200);
@@ -171,7 +171,7 @@ describe('Public stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { season },
-      url: '/v2/stats/overview',
+      url: '/v2/components/stats/overview',
     });
 
     expect(response.statusCode).toBe(200);
@@ -182,7 +182,7 @@ describe('Public stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { limit: '2', season, sort: 'ratio' },
-      url: '/v2/stats/classes',
+      url: '/v2/components/stats/classes',
     });
 
     expect(response.statusCode).toBe(200);
@@ -213,7 +213,7 @@ describe('Public stats', () => {
     const secondPage = await app.inject({
       method: 'GET',
       query: { limit: '2', page: '1', season, sort: 'ratio' },
-      url: '/v2/stats/classes',
+      url: '/v2/components/stats/classes',
     });
 
     expect(secondPage.statusCode).toBe(200);
@@ -226,7 +226,7 @@ describe('Public stats', () => {
     const shiftResponse = await app.inject({
       method: 'GET',
       query: { season, turno: 'noturno' },
-      url: '/v2/stats/classes',
+      url: '/v2/components/stats/classes',
     });
 
     expect(shiftResponse.statusCode).toBe(200);
@@ -236,7 +236,7 @@ describe('Public stats', () => {
     const interCourseResponse = await app.inject({
       method: 'GET',
       query: { courseId: '11', season },
-      url: '/v2/stats/classes',
+      url: '/v2/components/stats/classes',
     });
 
     expect(interCourseResponse.statusCode).toBe(200);
@@ -245,7 +245,7 @@ describe('Public stats', () => {
     const specificCourseResponse = await app.inject({
       method: 'GET',
       query: { courseId: String(csCourseId), season },
-      url: '/v2/stats/classes',
+      url: '/v2/components/stats/classes',
     });
 
     expect(specificCourseResponse.statusCode).toBe(200);
@@ -257,7 +257,7 @@ describe('Public stats', () => {
     const subjectsResponse = await app.inject({
       method: 'GET',
       query: { season },
-      url: '/v2/stats/subjects',
+      url: '/v2/components/stats/subjects',
     });
 
     expect(subjectsResponse.statusCode).toBe(200);
@@ -284,7 +284,7 @@ describe('Public stats', () => {
     const coursesResponse = await app.inject({
       method: 'GET',
       query: { season },
-      url: '/v2/stats/courses',
+      url: '/v2/components/stats/courses',
     });
 
     expect(coursesResponse.statusCode).toBe(200);
@@ -340,7 +340,7 @@ describe('Public stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { season: kickedSeason },
-      url: '/v2/stats/classes',
+      url: '/v2/components/stats/classes',
     });
 
     expect(response.statusCode).toBe(200);
@@ -356,7 +356,7 @@ describe('Public stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { season, sort: 'invalid' },
-      url: '/v2/stats/classes',
+      url: '/v2/components/stats/classes',
     });
 
     expect(response.statusCode).toBe(400);

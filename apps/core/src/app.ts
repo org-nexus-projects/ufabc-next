@@ -19,8 +19,7 @@ import { authenticationController } from './controllers/authentication-controlle
 import { componentPlansController } from './controllers/component-plans-controller.js';
 import componentsController from './controllers/components-controller.js';
 import { helpController } from './controllers/help-controller.js';
-import { performanceController } from './controllers/performance-controller.js';
-import { statsController } from './controllers/stats-controller.js';
+import { historiesController } from './controllers/histories-controller.js';
 import studentsController from './controllers/students-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
 import { UfabcParserIncomingWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
@@ -57,8 +56,7 @@ const routesV2 = [
   authenticationController,
   teacherSummaryController,
   helpController,
-  statsController,
-  performanceController,
+  historiesController,
 ];
 
 export async function buildApp(
