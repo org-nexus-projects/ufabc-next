@@ -188,7 +188,6 @@ const headers = ref<Headers[]>([]);
 const { state: matriculaStudent } =
   useStorage<MatriculaStudent>('local:fullStudent');
 const matriculas = inject<typeof window.matriculas>('matriculas');
-const sessionId = inject<string | null>('sessionId');
 
 const component = ref({} as UfabcParserComponent);
 
@@ -208,7 +207,7 @@ const {
   error,
 } = useQuery({
   queryKey: ['kicks', props.corteId, studentId],
-  queryFn: () => getKicksInfo(props.corteId!, studentId, sessionId),
+  queryFn: () => getKicksInfo(props.corteId!, studentId),
   enabled: computed(() => Boolean(props.corteId && props.isOpen)),
 });
 
