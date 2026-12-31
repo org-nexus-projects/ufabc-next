@@ -127,6 +127,29 @@ export const PENDING_ACCOUNT_TTL_MS = 60 * 60 * 1000;
 
 export const UFABC_EMAIL_DOMAINS = ['aluno.ufabc.edu.br', 'ufabc.edu.br'];
 
+export const OLD_KICK_RULE_SEASONS = [
+  '2020:2',
+  '2020:3',
+  '2021:1',
+  '2021:2',
+  '2021:3',
+  '2022:1',
+  '2022:2',
+  '2022:3',
+  '2023:1',
+  '2023:2',
+  '2023:3',
+  '2024:1',
+  '2024:2',
+  '2024:3',
+  '2025:1',
+];
+
+export const INTER_COURSES = [
+  'Bacharelado em Ciência e Tecnologia',
+  'Bacharelado em Ciências e Humanidades',
+];
+
 // accent-insensitive character classes used to build disciplina-name regexes
 export const ACCENT_MAP: Record<string, string> = {
   a: '[aáàâãAÁÀÂÃ]',

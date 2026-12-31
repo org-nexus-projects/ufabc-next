@@ -1,7 +1,11 @@
 import { orderBy as LodashOrderBy } from 'lodash-es';
 
 import { QueueConnector } from '@/connectors/queue-connector.js';
-import { JOB_NAMES } from '@/constants.js';
+import {
+  INTER_COURSES,
+  JOB_NAMES,
+  OLD_KICK_RULE_SEASONS,
+} from '@/constants.js';
 import {
   ComponentNotFound,
   EmailVerificationFailed,
@@ -22,29 +26,6 @@ import type { AppContext } from '@/utils/context.js';
 import { ArchiveEngine } from './archive-engine.js';
 import type { MoodleSession } from './archive-engine.js';
 import { BaseService } from './base-service.js';
-
-const OLD_KICK_RULE_SEASONS = [
-  '2020:2',
-  '2020:3',
-  '2021:1',
-  '2021:2',
-  '2021:3',
-  '2022:1',
-  '2022:2',
-  '2022:3',
-  '2023:1',
-  '2023:2',
-  '2023:3',
-  '2024:1',
-  '2024:2',
-  '2024:3',
-  '2025:1',
-];
-
-const INTER_COURSES = [
-  'Bacharelado em Ciência e Tecnologia',
-  'Bacharelado em Ciências e Humanidades',
-];
 
 export class ComponentsService extends BaseService {
   private readonly componentMapper: ComponentMapper;
@@ -167,7 +148,10 @@ export class ComponentsService extends BaseService {
     }
 
     const studentExists =
-      await this.studentsRepository.existsByAlunoIdAndSeason(studentId, season);
+      await this.studentsRepository.existsByStudentIdAndSeason(
+        studentId,
+        season
+      );
     if (!studentExists) {
       throw new Forbidden();
     }

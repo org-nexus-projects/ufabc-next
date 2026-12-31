@@ -1,4 +1,5 @@
 import { currentQuad } from '@next/utils';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
@@ -7,10 +8,6 @@ import {
   studentAuth,
   validateInternalTokenAuthHook,
 } from '@/hooks/auth.js';
-import type {
-  ListComponent,
-  StudentComponent,
-} from '@/schemas/v2/components.js';
 import {
   componentKickListSchema,
   componentKicksParamsSchema,
@@ -22,6 +19,30 @@ import {
 } from '@/schemas/v2/components.js';
 import { ComponentPlanChatService } from '@/services/component-plan-chat-service.js';
 import { ComponentsService } from '@/services/components-service.js';
+
+type SeasonQuery = { Querystring: { season: string } };
+
+async function sendCachedComponents<T>(
+  request: FastifyRequest<SeasonQuery>,
+  reply: FastifyReply,
+  cachePrefix: string,
+  loadComponents: (service: ComponentsService, season: string) => Promise<T>
+) {
+  const { season } = request.query;
+  const cacheKey = `${cachePrefix}:${season}`;
+  const cached = await request.redisService.getJSON<T>(cacheKey);
+
+  if (cached) {
+    return await reply.status(200).send(cached);
+  }
+
+  const componentsService = new ComponentsService(request.context);
+  const components = await loadComponents(componentsService, season);
+
+  await request.redisService.setJSON(cacheKey, components, '1h');
+
+  return await reply.status(200).send(components);
+}
 
 const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
@@ -95,23 +116,13 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.route({
-    handler: async (request, reply) => {
-      const { season } = request.query;
-      const cacheKey = `list:components:${season}`;
-
-      const cached =
-        await request.redisService.getJSON<ListComponent[]>(cacheKey);
-      if (cached) {
-        return await reply.status(200).send(cached);
-      }
-
-      const componentsService = new ComponentsService(request.context);
-      const mappedComponents = await componentsService.listComponents(season);
-
-      await request.redisService.setJSON(cacheKey, mappedComponents, '1h');
-
-      return await reply.status(200).send(mappedComponents);
-    },
+    handler: async (request, reply) =>
+      await sendCachedComponents(
+        request,
+        reply,
+        'list:components',
+        (service, season) => service.listComponents(season)
+      ),
     method: 'GET',
     preHandler: [requireAuth],
     schema: {
@@ -126,24 +137,13 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.route({
-    handler: async (request, reply) => {
-      const { season } = request.query;
-      const cacheKey = `list:student-components:${season}`;
-
-      const cached =
-        await request.redisService.getJSON<StudentComponent[]>(cacheKey);
-      if (cached) {
-        return await reply.status(200).send(cached);
-      }
-
-      const componentsService = new ComponentsService(request.context);
-      const mappedComponents =
-        await componentsService.listStudentComponents(season);
-
-      await request.redisService.setJSON(cacheKey, mappedComponents, '1h');
-
-      return await reply.status(200).send(mappedComponents);
-    },
+    handler: async (request, reply) =>
+      await sendCachedComponents(
+        request,
+        reply,
+        'list:student-components',
+        (service, season) => service.listStudentComponents(season)
+      ),
     method: 'GET',
     preHandler: [studentAuth],
     schema: {
