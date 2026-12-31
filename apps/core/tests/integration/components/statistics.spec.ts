@@ -361,4 +361,23 @@ describe('Component statistics', () => {
 
     expect(response.statusCode).toBe(400);
   });
+
+  it('rate limits public statistics requests', async () => {
+    let rateLimited = false;
+
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const response = await app.inject({
+        method: 'GET',
+        query: { season },
+        url: '/v2/components/statistics/usage',
+      });
+
+      if (response.statusCode === 429) {
+        rateLimited = true;
+        break;
+      }
+    }
+
+    expect(rateLimited).toBe(true);
+  });
 });

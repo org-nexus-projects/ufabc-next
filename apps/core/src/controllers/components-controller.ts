@@ -30,6 +30,12 @@ import {
 import { ComponentPlanChatService } from '@/services/component-plan-chat-service.js';
 import { ComponentsService } from '@/services/components-service.js';
 
+const PUBLIC_STATISTICS_RATE_LIMIT = {
+  groupId: 'public-statistics',
+  max: 20,
+  timeWindow: '1 minute',
+};
+
 const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
@@ -165,6 +171,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
       const result = await componentsService.getUsageStatistics(
@@ -183,6 +190,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
       const result = await componentsService.getStatisticsOverview(
@@ -201,6 +209,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
       const result = await componentsService.listClassStatistics(request.query);
@@ -217,6 +226,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
       const result = await componentsService.listSubjectStatistics(
@@ -235,6 +245,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
       const result = await componentsService.listCourseStatistics(
