@@ -21,18 +21,13 @@ Backend: https://github.com/ufabc-next/ufabc-next-backend
 
 O deploy é automatizado via GitHub Actions (`.github/workflows/release-extension.yml`).
 
-1. **Criar um changeset** — dentro de `apps/extension/`:
-   ```
-   cd apps/extension && pnpm changeset
-   ```
-   Selecione `@next/extension`, escolha o bump (`major`/`minor`/`patch`), escreva o changelog. Commit o arquivo gerado em `.changeset/`.
+1. Faça o merge das mudanças na `main`.
+2. Em https://github.com/org-nexus-projects/ufabc-next/actions/workflows/release-extension.yml, clique em "Run workflow" e escolha `patch`, `minor` ou `major`.
 
-2. **Validar com dry-run** — em https://github.com/org-nexus-projects/ufabc-next/actions/workflows/release-extension.yml, clique "Run workflow" e marque `dryRun`. Isso vai buildar, zipar, rodar `wxt submit --dry-run` e subir o artifact — sem publicar de verdade.
+O workflow calcula a próxima versão a partir da última tag `extension-vX.Y.Z`, faz o build, cria a tag e a GitHub Release com o zip e envia para a Chrome Web Store.
 
-3. **Publicar** — repita o dispatch **sem** marcar `dryRun`. O pipeline vai:
-   - Bump da versão + CHANGELOG
-   - Commit + tag (`extension-vX.Y.Z`) + push
-   - Criar uma GitHub Release com o zip
-   - Enviar para a Chrome Web Store (`wxt submit`)
+Marque `dryRun` para fazer o build e validar as credenciais da loja sem publicar.
 
-   Após o submit, a nova versão aparece como **rascunho** no CWS Dashboard — pode ser que precise clicar em "Publish" manualmente, dependendo das permissões da conta.
+A versão publicada fica na tag. O `version` do `package.json` é sempre `0.0.0`.
+
+Se o envio para a loja falhar, use "Re-run failed jobs" para tentar de novo com a mesma versão.
