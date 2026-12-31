@@ -107,6 +107,13 @@ export class ComponentsService extends BaseService {
     return this.componentMapper.toListResponse(components);
   }
 
+  async listStudentComponents(season: string) {
+    const components =
+      await this.componentsRepository.findPopulatedBySeason(season);
+
+    return this.componentMapper.toStudentListResponse(components);
+  }
+
   async listPendingGroupUrl(season: string, originKey?: string) {
     if (originKey !== undefined) {
       const component =

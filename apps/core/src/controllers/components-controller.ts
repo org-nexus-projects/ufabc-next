@@ -7,7 +7,10 @@ import {
   studentAuth,
   validateInternalTokenAuthHook,
 } from '@/hooks/auth.js';
-import type { ListComponent } from '@/schemas/v2/components.js';
+import type {
+  ListComponent,
+  StudentComponent,
+} from '@/schemas/v2/components.js';
 import {
   componentKickListSchema,
   componentKicksParamsSchema,
@@ -15,6 +18,7 @@ import {
   listComponentsSchema,
   pendingGroupUrlQuerySchema,
   pendingGroupUrlResponseSchema,
+  studentComponentListSchema,
 } from '@/schemas/v2/components.js';
 import { ComponentPlanChatService } from '@/services/component-plan-chat-service.js';
 import { ComponentsService } from '@/services/components-service.js';
@@ -124,16 +128,17 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const { season } = request.query;
-      const cacheKey = `list:components:${season}`;
+      const cacheKey = `list:student-components:${season}`;
 
       const cached =
-        await request.redisService.getJSON<ListComponent[]>(cacheKey);
+        await request.redisService.getJSON<StudentComponent[]>(cacheKey);
       if (cached) {
         return await reply.status(200).send(cached);
       }
 
       const componentsService = new ComponentsService(request.context);
-      const mappedComponents = await componentsService.listComponents(season);
+      const mappedComponents =
+        await componentsService.listStudentComponents(season);
 
       await request.redisService.setJSON(cacheKey, mappedComponents, '1h');
 
@@ -146,7 +151,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
         season: z.string().default(currentQuad()),
       }),
       response: {
-        200: listComponentsSchema,
+        200: studentComponentListSchema,
       },
     },
     url: '/student/components',

@@ -170,23 +170,12 @@ describe('Student components v2', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual([
       {
-        campus: 'sbc',
-        codigo: 'STU001-A',
         disciplina_id: disciplinaId,
-        groupURL: 'https://chat.whatsapp.com/student-test',
-        identifier: null,
         pratica: 'practice teacher',
         praticaId: teacherIds[1],
-        requisicoes: 3,
-        season: SEASON,
-        subject: 'Student Components Subject',
         subjectId: subjectIds[0],
         teoria: 'theory teacher',
         teoriaId: teacherIds[0],
-        turma: 'A',
-        turno: 'noturno',
-        uf_cod_turma: 'STU001-A',
-        vagas: 40,
       },
     ]);
   });

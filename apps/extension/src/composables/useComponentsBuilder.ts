@@ -22,7 +22,7 @@ function setupSubjectElement(subjectEl: HTMLSpanElement, subjectId: string) {
 
 function appendTeacherComponent(
   el: HTMLTableColElement | null,
-  component: any
+  component: Component
 ) {
   if (!el) return;
 
@@ -83,9 +83,6 @@ export function useComponentsBuilder() {
 
     const componentsMap = new Map<string, Component>();
     for (const component of components.value ?? []) {
-      if (component.disciplina_id === null) {
-        continue;
-      }
       componentsMap.set(component.disciplina_id.toString(), component);
     }
 
@@ -101,7 +98,7 @@ export function useComponentsBuilder() {
       const component = componentsMap.get(componentId);
       if (!component) return;
 
-      if (component.subject && subjectEl) {
+      if (component.subjectId && subjectEl) {
         setupSubjectElement(subjectEl, component.subjectId);
       }
 

@@ -49,6 +49,19 @@ export const listComponentsSchema = z.array(listComponentItemSchema);
 
 export type ListComponent = z.infer<typeof listComponentItemSchema>;
 
+export const studentComponentItemSchema = z.object({
+  disciplina_id: z.number(),
+  pratica: z.string().nullable(),
+  praticaId: z.string().nullable(),
+  subjectId: z.string(),
+  teoria: z.string().nullable(),
+  teoriaId: z.string().nullable(),
+});
+
+export const studentComponentListSchema = z.array(studentComponentItemSchema);
+
+export type StudentComponent = z.infer<typeof studentComponentItemSchema>;
+
 export const getComponentSchema = z.object({
   _id: z.string(),
   origin_key: z.string().nullable(),

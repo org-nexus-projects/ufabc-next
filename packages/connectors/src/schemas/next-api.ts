@@ -405,23 +405,12 @@ export const updatedStudentSchema = z.object({
 export type UpdatedStudent = z.infer<typeof updatedStudentSchema>;
 
 export const componentSchema = z.object({
-  campus: z.enum(['sao bernardo', 'santo andre', 'sbc', 'sa']),
-  codigo: z.string().nullable(),
-  disciplina_id: z.number().nullable(),
-  groupURL: z.string().nullable(),
-  identifier: z.string().nullable(),
+  disciplina_id: z.number(),
   pratica: z.string().nullable(),
   praticaId: z.string().nullable(),
-  requisicoes: z.number(),
-  season: z.string(),
-  subject: z.string(),
   subjectId: z.string(),
   teoria: z.string().nullable(),
   teoriaId: z.string().nullable(),
-  turma: z.string(),
-  turno: z.enum(['diurno', 'noturno']),
-  uf_cod_turma: z.string(),
-  vagas: z.number(),
 });
 export type Component = z.infer<typeof componentSchema>;
 
