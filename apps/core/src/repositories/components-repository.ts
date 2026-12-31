@@ -8,7 +8,7 @@ import { ACCENT_MAP, INTERDISCIPLINARY_COURSE_NAMES } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import type { Component, ComponentDocument } from '@/models/Component.js';
 import { StudentModel } from '@/models/Student.js';
-import type { ComponentStatsListQuery } from '@/schemas/v2/components.js';
+import type { ComponentStatisticsListQuery } from '@/schemas/v2/components.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 import { resolveStep } from '@/utils/resolve-stats-steps.js';
 
@@ -47,7 +47,7 @@ export type LeanComponentForEnrollment = {
   uf_cod_turma: string;
 };
 
-export type ComponentClassStatsRow = {
+export type ComponentClassStatisticsRow = {
   deficit: number;
   disciplina: string;
   ratio: number;
@@ -57,7 +57,7 @@ export type ComponentClassStatsRow = {
   vagas: number;
 };
 
-export type ComponentSubjectStatsRow = {
+export type ComponentSubjectStatisticsRow = {
   deficit: number;
   disciplina: string;
   ratio: number;
@@ -65,7 +65,7 @@ export type ComponentSubjectStatsRow = {
   vagas: number;
 };
 
-export type ComponentCourseStatsRow = {
+export type ComponentCourseStatisticsRow = {
   _id: number;
   deficit: number;
   ratio: number;
@@ -73,28 +73,28 @@ export type ComponentCourseStatsRow = {
   vagas: number;
 };
 
-export type ComponentUsageMetrics = {
+export type ComponentUsageStatistics = {
   subjects: number;
   teachers: number;
   totalAlunos: number;
 };
 
-export type ComponentOverviewStats = {
+export type ComponentOverviewStatistics = {
   deficit: number;
 };
 
-export type ComponentStatsListResult<T> = {
+export type ComponentStatisticsListResult<T> = {
   data: T[];
   total: number;
 };
 
-type ComponentStatsBaseQuery = Pick<
-  ComponentStatsListQuery,
+type ComponentStatisticsBaseQuery = Pick<
+  ComponentStatisticsListQuery,
   'courseId' | 'season' | 'turno'
 >;
 
-function buildStatsPageStages(
-  query: ComponentStatsListQuery,
+function buildStatisticsPageStages(
+  query: ComponentStatisticsListQuery,
   projection: Record<string, 1 | 0>
 ): PipelineStage[] {
   return [
@@ -361,14 +361,14 @@ export class ComponentsRepository extends BaseRepository {
     ]);
   }
 
-  async findUsageMetrics(season: string): Promise<ComponentUsageMetrics> {
+  async findUsageStatistics(season: string): Promise<ComponentUsageStatistics> {
     this.logger.debug({ season }, 'Finding component usage metrics');
 
     const isPrevious = await this.isPreviousSeason(season);
     const dataKey = isPrevious ? '$before_kick' : '$alunos_matriculados';
 
     const [componentMetrics] =
-      await ComponentModel.aggregate<ComponentUsageMetrics>([
+      await ComponentModel.aggregate<ComponentUsageStatistics>([
         { $match: { season } },
         {
           $facet: {
@@ -425,22 +425,25 @@ export class ComponentsRepository extends BaseRepository {
     };
   }
 
-  async findStatsOverview(season: string): Promise<ComponentOverviewStats> {
-    this.logger.debug({ season }, 'Finding component stats overview');
+  async findStatisticsOverview(
+    season: string
+  ): Promise<ComponentOverviewStatistics> {
+    this.logger.debug({ season }, 'Finding component statistics overview');
 
-    const baseStages = await this.buildStatsBaseStages({ season });
-    const [result] = await ComponentModel.aggregate<ComponentOverviewStats>([
-      ...baseStages,
-      ...resolveStep('overview'),
-      { $project: { _id: 0, deficit: 1 } },
-    ]);
+    const baseStages = await this.buildStatisticsBaseStages({ season });
+    const [result] =
+      await ComponentModel.aggregate<ComponentOverviewStatistics>([
+        ...baseStages,
+        ...resolveStep('overview'),
+        { $project: { _id: 0, deficit: 1 } },
+      ]);
 
     return { deficit: result?.deficit ?? 0 };
   }
 
-  async findClassStatsPage(
-    query: ComponentStatsListQuery
-  ): Promise<ComponentStatsListResult<ComponentClassStatsRow>> {
+  async findClassStatisticsPage(
+    query: ComponentStatisticsListQuery
+  ): Promise<ComponentStatisticsListResult<ComponentClassStatisticsRow>> {
     this.logger.debug(
       {
         courseId: query.courseId,
@@ -450,15 +453,15 @@ export class ComponentsRepository extends BaseRepository {
         sort: query.sort,
         turno: query.turno,
       },
-      'Finding class stats page'
+      'Finding class statistics page'
     );
 
-    const baseStages = await this.buildStatsBaseStages(query);
+    const baseStages = await this.buildStatisticsBaseStages(query);
     const [result] = await ComponentModel.aggregate<
-      ComponentStatsListResult<ComponentClassStatsRow>
+      ComponentStatisticsListResult<ComponentClassStatisticsRow>
     >([
       ...baseStages,
-      ...buildStatsPageStages(query, {
+      ...buildStatisticsPageStages(query, {
         _id: 0,
         deficit: 1,
         disciplina: 1,
@@ -477,9 +480,9 @@ export class ComponentsRepository extends BaseRepository {
     return result;
   }
 
-  async findSubjectStatsPage(
-    query: ComponentStatsListQuery
-  ): Promise<ComponentStatsListResult<ComponentSubjectStatsRow>> {
+  async findSubjectStatisticsPage(
+    query: ComponentStatisticsListQuery
+  ): Promise<ComponentStatisticsListResult<ComponentSubjectStatisticsRow>> {
     this.logger.debug(
       {
         courseId: query.courseId,
@@ -489,16 +492,16 @@ export class ComponentsRepository extends BaseRepository {
         sort: query.sort,
         turno: query.turno,
       },
-      'Finding subject stats page'
+      'Finding subject statistics page'
     );
 
-    const baseStages = await this.buildStatsBaseStages(query);
+    const baseStages = await this.buildStatisticsBaseStages(query);
     const [result] = await ComponentModel.aggregate<
-      ComponentStatsListResult<ComponentSubjectStatsRow>
+      ComponentStatisticsListResult<ComponentSubjectStatisticsRow>
     >([
       ...baseStages,
       ...resolveStep('component'),
-      ...buildStatsPageStages(query, {
+      ...buildStatisticsPageStages(query, {
         _id: 0,
         deficit: 1,
         disciplina: 1,
@@ -515,9 +518,9 @@ export class ComponentsRepository extends BaseRepository {
     return result;
   }
 
-  async findCourseStatsPage(
-    query: ComponentStatsListQuery
-  ): Promise<ComponentStatsListResult<ComponentCourseStatsRow>> {
+  async findCourseStatisticsPage(
+    query: ComponentStatisticsListQuery
+  ): Promise<ComponentStatisticsListResult<ComponentCourseStatisticsRow>> {
     this.logger.debug(
       {
         courseId: query.courseId,
@@ -527,16 +530,16 @@ export class ComponentsRepository extends BaseRepository {
         sort: query.sort,
         turno: query.turno,
       },
-      'Finding course stats page'
+      'Finding course statistics page'
     );
 
-    const baseStages = await this.buildStatsBaseStages(query);
+    const baseStages = await this.buildStatisticsBaseStages(query);
     const [result] = await ComponentModel.aggregate<
-      ComponentStatsListResult<ComponentCourseStatsRow>
+      ComponentStatisticsListResult<ComponentCourseStatisticsRow>
     >([
       ...baseStages,
       ...resolveStep('courses', query.turno, query.courseId),
-      ...buildStatsPageStages(query, {
+      ...buildStatisticsPageStages(query, {
         _id: 1,
         deficit: 1,
         ratio: 1,
@@ -552,7 +555,7 @@ export class ComponentsRepository extends BaseRepository {
     return result;
   }
 
-  private async buildStatsBaseStages(query: ComponentStatsBaseQuery) {
+  private async buildStatisticsBaseStages(query: ComponentStatisticsBaseQuery) {
     const match: FilterQuery<Component> = { season: query.season };
 
     if (query.turno) {

@@ -26,7 +26,7 @@ import {
 } from '@/repositories/students-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
 import type {
-  ComponentStatsListQuery,
+  ComponentStatisticsListQuery,
   KickCriterion,
 } from '@/schemas/v2/components.js';
 import type { ComponentEnrollments } from '@/schemas/v2/webhook/ufabc-parser.js';
@@ -108,8 +108,8 @@ export class ComponentsService extends BaseService {
     return this.componentMapper.toStudentListResponse(components);
   }
 
-  async getStatsUsage(season: string) {
-    const metrics = await this.componentsRepository.findUsageMetrics(season);
+  async getUsageStatistics(season: string) {
+    const metrics = await this.componentsRepository.findUsageStatistics(season);
     const [users, currentAlunos, comments, enrollments] = await Promise.all([
       this.usersRepository.countWithRa(),
       this.studentsRepository.countBySeason(season),
@@ -128,20 +128,20 @@ export class ComponentsService extends BaseService {
     };
   }
 
-  async getStatsOverview(season: string) {
-    return await this.componentsRepository.findStatsOverview(season);
+  async getStatisticsOverview(season: string) {
+    return await this.componentsRepository.findStatisticsOverview(season);
   }
 
-  async listClassStats(query: ComponentStatsListQuery) {
-    return await this.componentsRepository.findClassStatsPage(query);
+  async listClassStatistics(query: ComponentStatisticsListQuery) {
+    return await this.componentsRepository.findClassStatisticsPage(query);
   }
 
-  async listSubjectStats(query: ComponentStatsListQuery) {
-    return await this.componentsRepository.findSubjectStatsPage(query);
+  async listSubjectStatistics(query: ComponentStatisticsListQuery) {
+    return await this.componentsRepository.findSubjectStatisticsPage(query);
   }
 
-  async listCourseStats(query: ComponentStatsListQuery) {
-    return await this.componentsRepository.findCourseStatsPage(query);
+  async listCourseStatistics(query: ComponentStatisticsListQuery) {
+    return await this.componentsRepository.findCourseStatisticsPage(query);
   }
 
   async listPendingGroupUrl(season: string, originKey?: string) {

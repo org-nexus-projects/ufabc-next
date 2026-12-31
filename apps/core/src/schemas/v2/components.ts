@@ -127,11 +127,11 @@ export const componentKickListSchema = z.array(componentKickItemSchema);
 export type ComponentKick = z.infer<typeof componentKickItemSchema>;
 export type KickCriterion = z.infer<typeof kickCriterionSchema>;
 
-export const componentStatsSeasonQuerySchema = z.object({
+export const componentStatisticsSeasonQuerySchema = z.object({
   season: z.string().default(() => currentQuad()),
 });
 
-export const componentStatsListQuerySchema = z.object({
+export const componentStatisticsListQuerySchema = z.object({
   season: z.string().default(() => currentQuad()),
   turno: z.enum(['diurno', 'noturno']).optional(),
   courseId: z.coerce.number().int().optional(),
@@ -140,11 +140,11 @@ export const componentStatsListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
-export type ComponentStatsListQuery = z.infer<
-  typeof componentStatsListQuerySchema
+export type ComponentStatisticsListQuery = z.infer<
+  typeof componentStatisticsListQuerySchema
 >;
 
-const componentClassStatsSchema = z.object({
+const componentClassStatisticsSchema = z.object({
   deficit: z.number(),
   disciplina: z.string(),
   ratio: z.number(),
@@ -154,12 +154,12 @@ const componentClassStatsSchema = z.object({
   vagas: z.number(),
 });
 
-export const componentClassStatsResponseSchema = z.object({
-  data: z.array(componentClassStatsSchema),
+export const componentClassStatisticsResponseSchema = z.object({
+  data: z.array(componentClassStatisticsSchema),
   total: z.number(),
 });
 
-const componentSubjectStatsSchema = z.object({
+const componentSubjectStatisticsSchema = z.object({
   deficit: z.number(),
   disciplina: z.string(),
   ratio: z.number(),
@@ -167,12 +167,12 @@ const componentSubjectStatsSchema = z.object({
   vagas: z.number(),
 });
 
-export const componentSubjectStatsResponseSchema = z.object({
-  data: z.array(componentSubjectStatsSchema),
+export const componentSubjectStatisticsResponseSchema = z.object({
+  data: z.array(componentSubjectStatisticsSchema),
   total: z.number(),
 });
 
-const componentCourseStatsSchema = z.object({
+const componentCourseStatisticsSchema = z.object({
   _id: z.number(),
   deficit: z.number(),
   ratio: z.number(),
@@ -180,16 +180,16 @@ const componentCourseStatsSchema = z.object({
   vagas: z.number(),
 });
 
-export const componentCourseStatsResponseSchema = z.object({
-  data: z.array(componentCourseStatsSchema),
+export const componentCourseStatisticsResponseSchema = z.object({
+  data: z.array(componentCourseStatisticsSchema),
   total: z.number(),
 });
 
-export const componentStatsOverviewResponseSchema = z.object({
+export const componentStatisticsOverviewResponseSchema = z.object({
   deficit: z.number(),
 });
 
-export const componentStatsUsageResponseSchema = z.object({
+export const componentStatisticsUsageResponseSchema = z.object({
   comments: z.number(),
   currentAlunos: z.number(),
   enrollments: z.number(),

@@ -2,9 +2,10 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { requireAuth } from '@/hooks/auth.js';
 import {
+  coefficientDistributionResponseSchema,
   coefficientHistoryResponseSchema,
-  crDistributionResponseSchema,
   graduationHistoryListResponseSchema,
+  historyDistributionQuerySchema,
 } from '@/schemas/v2/histories.js';
 import { HistoriesService } from '@/services/histories-service.js';
 
@@ -27,16 +28,17 @@ export const historiesController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const historiesService = new HistoriesService(request.context);
-      const result = await historiesService.getCrDistribution();
+      const result = await historiesService.getDistribution(request.query.type);
 
       return await reply.status(200).send(result);
     },
     method: 'GET',
     preHandler: [requireAuth],
     schema: {
-      response: { 200: crDistributionResponseSchema },
+      querystring: historyDistributionQuerySchema,
+      response: { 200: coefficientDistributionResponseSchema },
     },
-    url: '/histories/cr-distribution',
+    url: '/histories/distribution',
   });
 
   app.route({

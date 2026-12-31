@@ -25,7 +25,9 @@ type TermCoefficients = {
   period_credits: number;
 };
 
-type CrDistributionData = {
+export type CoefficientDistributionType = 'cr' | 'ca' | 'cp';
+
+type CoefficientDistributionData = {
   total: number;
   _id: string;
 };
@@ -55,9 +57,10 @@ export const Performance = {
     );
     return data;
   },
-  getCrDistribution: async () => {
-    const { data } = await api.get<CrDistributionData[]>(
-      '/v2/histories/cr-distribution'
+  getDistribution: async (type: CoefficientDistributionType) => {
+    const { data } = await api.get<CoefficientDistributionData[]>(
+      '/v2/histories/distribution',
+      { params: { type } }
     );
     return data;
   },

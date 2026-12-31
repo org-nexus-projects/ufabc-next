@@ -12,16 +12,16 @@ import type {
   StudentComponent,
 } from '@/schemas/v2/components.js';
 import {
-  componentClassStatsResponseSchema,
-  componentCourseStatsResponseSchema,
+  componentClassStatisticsResponseSchema,
+  componentCourseStatisticsResponseSchema,
   componentKickListSchema,
   componentKicksParamsSchema,
   componentKicksQuerySchema,
-  componentStatsListQuerySchema,
-  componentStatsOverviewResponseSchema,
-  componentStatsSeasonQuerySchema,
-  componentStatsUsageResponseSchema,
-  componentSubjectStatsResponseSchema,
+  componentStatisticsListQuerySchema,
+  componentStatisticsOverviewResponseSchema,
+  componentStatisticsSeasonQuerySchema,
+  componentStatisticsUsageResponseSchema,
+  componentSubjectStatisticsResponseSchema,
   listComponentsSchema,
   pendingGroupUrlQuerySchema,
   pendingGroupUrlResponseSchema,
@@ -167,7 +167,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
-      const result = await componentsService.getStatsUsage(
+      const result = await componentsService.getUsageStatistics(
         request.query.season
       );
 
@@ -176,16 +176,16 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
     logLevel: 'silent',
     method: 'GET',
     schema: {
-      querystring: componentStatsSeasonQuerySchema,
-      response: { 200: componentStatsUsageResponseSchema },
+      querystring: componentStatisticsSeasonQuerySchema,
+      response: { 200: componentStatisticsUsageResponseSchema },
     },
-    url: '/components/stats/usage',
+    url: '/components/statistics/usage',
   });
 
   app.route({
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
-      const result = await componentsService.getStatsOverview(
+      const result = await componentsService.getStatisticsOverview(
         request.query.season
       );
 
@@ -194,58 +194,62 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
     logLevel: 'silent',
     method: 'GET',
     schema: {
-      querystring: componentStatsSeasonQuerySchema,
-      response: { 200: componentStatsOverviewResponseSchema },
+      querystring: componentStatisticsSeasonQuerySchema,
+      response: { 200: componentStatisticsOverviewResponseSchema },
     },
-    url: '/components/stats/overview',
+    url: '/components/statistics/overview',
   });
 
   app.route({
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
-      const result = await componentsService.listClassStats(request.query);
+      const result = await componentsService.listClassStatistics(request.query);
 
       return await reply.status(200).send(result);
     },
     logLevel: 'silent',
     method: 'GET',
     schema: {
-      querystring: componentStatsListQuerySchema,
-      response: { 200: componentClassStatsResponseSchema },
+      querystring: componentStatisticsListQuerySchema,
+      response: { 200: componentClassStatisticsResponseSchema },
     },
-    url: '/components/stats/classes',
+    url: '/components/statistics/classes',
   });
 
   app.route({
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
-      const result = await componentsService.listSubjectStats(request.query);
+      const result = await componentsService.listSubjectStatistics(
+        request.query
+      );
 
       return await reply.status(200).send(result);
     },
     logLevel: 'silent',
     method: 'GET',
     schema: {
-      querystring: componentStatsListQuerySchema,
-      response: { 200: componentSubjectStatsResponseSchema },
+      querystring: componentStatisticsListQuerySchema,
+      response: { 200: componentSubjectStatisticsResponseSchema },
     },
-    url: '/components/stats/subjects',
+    url: '/components/statistics/subjects',
   });
 
   app.route({
     handler: async (request, reply) => {
       const componentsService = new ComponentsService(request.context);
-      const result = await componentsService.listCourseStats(request.query);
+      const result = await componentsService.listCourseStatistics(
+        request.query
+      );
 
       return await reply.status(200).send(result);
     },
     logLevel: 'silent',
     method: 'GET',
     schema: {
-      querystring: componentStatsListQuerySchema,
-      response: { 200: componentCourseStatsResponseSchema },
+      querystring: componentStatisticsListQuerySchema,
+      response: { 200: componentCourseStatisticsResponseSchema },
     },
-    url: '/components/stats/courses',
+    url: '/components/statistics/courses',
   });
 
   app.route({

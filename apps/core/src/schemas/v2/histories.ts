@@ -19,12 +19,24 @@ export const coefficientTermSchema = termCoefficientsSchema.extend({
 
 export const coefficientHistoryResponseSchema = z.array(coefficientTermSchema);
 
-export const crDistributionItemSchema = z.object({
+export const historyDistributionTypeSchema = z.enum(['cr', 'ca', 'cp']);
+
+export type HistoryDistributionType = z.infer<
+  typeof historyDistributionTypeSchema
+>;
+
+export const historyDistributionQuerySchema = z.object({
+  type: historyDistributionTypeSchema,
+});
+
+export const coefficientDistributionItemSchema = z.object({
   _id: z.string(),
   total: z.number(),
 });
 
-export const crDistributionResponseSchema = z.array(crDistributionItemSchema);
+export const coefficientDistributionResponseSchema = z.array(
+  coefficientDistributionItemSchema
+);
 
 const graduationCoefficientsSchema = z.record(
   z.string(),

@@ -7,7 +7,7 @@
     'https://chrome.google.com/webstore/detail/ufabc-matricula/gphjopenfpnlnffmhhhhdiecgdcopmhk';
   var FIREFOX_EXTENSION_URL =
     'https://addons.mozilla.org/pt-BR/firefox/addon/ufabc-next/';
-  var STATS_URL = 'https://api.v2.ufabcnext.com/v2/components/stats/usage';
+  var STATS_URL = 'https://api.v2.ufabcnext.com/v2/components/statistics/usage';
 
   function isLocalEnvironment() {
     var l = window.location;

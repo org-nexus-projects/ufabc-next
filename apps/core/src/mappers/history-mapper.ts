@@ -1,6 +1,6 @@
 import type { HistoryCoefficients } from '@/models/History.js';
 import type {
-  CrDistributionRow,
+  CoefficientDistributionRow,
   GraduationHistoryRow,
 } from '@/repositories/histories-repository.js';
 
@@ -34,7 +34,7 @@ export class HistoryMapper {
     return data;
   }
 
-  toCrDistributionResponse(rows: CrDistributionRow[]) {
+  toDistributionResponse(rows: CoefficientDistributionRow[]) {
     const data = [];
 
     for (const row of rows) {

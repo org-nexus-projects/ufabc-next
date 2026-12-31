@@ -3,12 +3,13 @@ import { calculateCoefficients, lastQuad } from '@next/utils';
 import { HistoryNotFound } from '@/errors/custom-errors.js';
 import { HistoryMapper } from '@/mappers/history-mapper.js';
 import { HistoriesRepository } from '@/repositories/histories-repository.js';
+import type { HistoryDistributionType } from '@/schemas/v2/histories.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';
 
-const CR_DISTRIBUTION_POINTS = 40;
-const CR_DISTRIBUTION_INTERVAL = 4 / CR_DISTRIBUTION_POINTS;
+const DISTRIBUTION_POINTS = 40;
+const DISTRIBUTION_INTERVAL = 4 / DISTRIBUTION_POINTS;
 
 export class HistoriesService extends BaseService {
   private readonly historiesRepository: HistoriesRepository;
@@ -52,16 +53,17 @@ export class HistoriesService extends BaseService {
     return this.mapper.toCoefficientHistoryResponse(coefficients);
   }
 
-  async getCrDistribution() {
+  async getDistribution(type: HistoryDistributionType) {
     const { year, quad } = lastQuad();
-    const rows = await this.historiesRepository.findCrDistribution(
+    const rows = await this.historiesRepository.findDistribution(
+      type,
       year,
       quad,
-      CR_DISTRIBUTION_POINTS,
-      CR_DISTRIBUTION_INTERVAL
+      DISTRIBUTION_POINTS,
+      DISTRIBUTION_INTERVAL
     );
 
-    return this.mapper.toCrDistributionResponse(rows);
+    return this.mapper.toDistributionResponse(rows);
   }
 
   async listGraduations(ra: number) {

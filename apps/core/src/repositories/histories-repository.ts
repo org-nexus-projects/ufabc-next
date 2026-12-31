@@ -4,8 +4,15 @@ import { GraduationModel } from '@/models/Graduation.js';
 import type { Graduation } from '@/models/Graduation.js';
 import { HistoryModel } from '@/models/History.js';
 import type { History } from '@/models/History.js';
+import type { HistoryDistributionType } from '@/schemas/v2/histories.js';
 
 import { BaseRepository } from './base-repository.js';
+
+const DISTRIBUTION_FIELD_BY_TYPE: Record<HistoryDistributionType, string> = {
+  ca: 'ca_acumulado',
+  cp: 'cp_acumulado',
+  cr: 'cr_acumulado',
+};
 
 export type HistoryRow = {
   coefficients?: History['coefficients'] | null;
@@ -22,7 +29,7 @@ export type GraduationHistoryRow = {
   shift?: string | null;
 };
 
-export type CrDistributionRow = {
+export type CoefficientDistributionRow = {
   _id: number;
   total: number;
 };
@@ -56,31 +63,36 @@ export class HistoriesRepository extends BaseRepository {
     }).lean<Graduation | null>();
   }
 
-  async findCrDistribution(
+  async findDistribution(
+    type: HistoryDistributionType,
     year: number,
     quad: number,
     points: number,
     interval: number
   ) {
-    this.logger.debug({ quad, year }, 'Finding CR distribution');
+    this.logger.debug({ quad, type, year }, 'Finding coefficient distribution');
 
     const coefficientsKey = `coefficients.${year}.${quad}`;
+    const valueKey = `${coefficientsKey}.${DISTRIBUTION_FIELD_BY_TYPE[type]}`;
     const branches = [];
 
     for (let bucket = 0; bucket < points; bucket++) {
       branches.push({
         case: {
-          $lt: ['$value.cr_acumulado', interval * bucket],
+          $lt: ['$value', interval * bucket],
         },
         then: interval * bucket,
       });
     }
 
-    return await HistoryModel.aggregate<CrDistributionRow>([
+    return await HistoryModel.aggregate<CoefficientDistributionRow>([
       {
-        $match: { [coefficientsKey]: { $exists: true } },
+        $match: {
+          [coefficientsKey]: { $exists: true },
+          [valueKey]: { $type: 'number' },
+        },
       },
-      { $project: { value: `$${coefficientsKey}` } },
+      { $project: { value: `$${valueKey}` } },
       {
         $group: {
           _id: {

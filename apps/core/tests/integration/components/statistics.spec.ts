@@ -32,7 +32,7 @@ function buildComponentData(overrides: Record<string, unknown>) {
   };
 }
 
-describe('Component stats', () => {
+describe('Component statistics', () => {
   beforeAll(async () => {
     stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
@@ -43,8 +43,8 @@ describe('Component stats', () => {
 
     const subject = await SubjectModel.create({
       creditos: 4,
-      name: `Stats Subject ${randomUUID()}`,
-      search: `Stats Subject ${randomUUID()}`,
+      name: `Statistics Subject ${randomUUID()}`,
+      search: `Statistics Subject ${randomUUID()}`,
       uf_subject_code: [`STAT${randomInt(1, 999_999)}`],
     });
     const theoryTeacher = await TeacherModel.create({
@@ -148,11 +148,11 @@ describe('Component stats', () => {
     await stack.stop();
   });
 
-  it('returns usage stats for the season', async () => {
+  it('returns usage statistics for the season', async () => {
     const response = await app.inject({
       method: 'GET',
       query: { season },
-      url: '/v2/components/stats/usage',
+      url: '/v2/components/statistics/usage',
     });
 
     expect(response.statusCode).toBe(200);
@@ -171,7 +171,7 @@ describe('Component stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { season },
-      url: '/v2/components/stats/overview',
+      url: '/v2/components/statistics/overview',
     });
 
     expect(response.statusCode).toBe(200);
@@ -182,7 +182,7 @@ describe('Component stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { limit: '2', season, sort: 'ratio' },
-      url: '/v2/components/stats/classes',
+      url: '/v2/components/statistics/classes',
     });
 
     expect(response.statusCode).toBe(200);
@@ -213,7 +213,7 @@ describe('Component stats', () => {
     const secondPage = await app.inject({
       method: 'GET',
       query: { limit: '2', page: '1', season, sort: 'ratio' },
-      url: '/v2/components/stats/classes',
+      url: '/v2/components/statistics/classes',
     });
 
     expect(secondPage.statusCode).toBe(200);
@@ -226,7 +226,7 @@ describe('Component stats', () => {
     const shiftResponse = await app.inject({
       method: 'GET',
       query: { season, turno: 'noturno' },
-      url: '/v2/components/stats/classes',
+      url: '/v2/components/statistics/classes',
     });
 
     expect(shiftResponse.statusCode).toBe(200);
@@ -236,7 +236,7 @@ describe('Component stats', () => {
     const interCourseResponse = await app.inject({
       method: 'GET',
       query: { courseId: '11', season },
-      url: '/v2/components/stats/classes',
+      url: '/v2/components/statistics/classes',
     });
 
     expect(interCourseResponse.statusCode).toBe(200);
@@ -245,7 +245,7 @@ describe('Component stats', () => {
     const specificCourseResponse = await app.inject({
       method: 'GET',
       query: { courseId: String(csCourseId), season },
-      url: '/v2/components/stats/classes',
+      url: '/v2/components/statistics/classes',
     });
 
     expect(specificCourseResponse.statusCode).toBe(200);
@@ -257,7 +257,7 @@ describe('Component stats', () => {
     const subjectsResponse = await app.inject({
       method: 'GET',
       query: { season },
-      url: '/v2/components/stats/subjects',
+      url: '/v2/components/statistics/subjects',
     });
 
     expect(subjectsResponse.statusCode).toBe(200);
@@ -284,7 +284,7 @@ describe('Component stats', () => {
     const coursesResponse = await app.inject({
       method: 'GET',
       query: { season },
-      url: '/v2/components/stats/courses',
+      url: '/v2/components/statistics/courses',
     });
 
     expect(coursesResponse.statusCode).toBe(200);
@@ -340,7 +340,7 @@ describe('Component stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { season: kickedSeason },
-      url: '/v2/components/stats/classes',
+      url: '/v2/components/statistics/classes',
     });
 
     expect(response.statusCode).toBe(200);
@@ -356,7 +356,7 @@ describe('Component stats', () => {
     const response = await app.inject({
       method: 'GET',
       query: { season, sort: 'invalid' },
-      url: '/v2/components/stats/classes',
+      url: '/v2/components/statistics/classes',
     });
 
     expect(response.statusCode).toBe(400);

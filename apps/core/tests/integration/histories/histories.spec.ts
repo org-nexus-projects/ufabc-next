@@ -160,13 +160,14 @@ describe('Histories v2', () => {
     expect(response.statusCode).toBe(404);
   });
 
-  it('returns the current CR distribution buckets', async () => {
+  it('returns coefficient distribution buckets by type', async () => {
     const { year, quad } = lastQuad();
     const ra = randomInt(1, 1_000_000_000);
+    const distributionTerm = { ...term, cp_acumulado: 0.5 };
     await HistoryModel.create({
       coefficients: {
         [year]: {
-          [quad]: term,
+          [quad]: distributionTerm,
         },
       },
       curso: 'Course Test',
@@ -187,14 +188,15 @@ describe('Histories v2', () => {
       ra,
     });
 
-    const response = await app.inject({
+    const crResponse = await app.inject({
       headers: { authorization: `Bearer ${signToken(ra)}` },
       method: 'GET',
-      url: '/v2/histories/cr-distribution',
+      query: { type: 'cr' },
+      url: '/v2/histories/distribution',
     });
 
-    expect(response.statusCode).toBe(200);
-    const buckets = response.json();
+    expect(crResponse.statusCode).toBe(200);
+    const buckets = crResponse.json();
     expect(Array.isArray(buckets)).toBe(true);
     expect(buckets[0]).toEqual({
       _id: expect.any(String),
@@ -204,6 +206,39 @@ describe('Histories v2', () => {
     expect(
       buckets.find((bucket: { _id: string }) => bucket._id === '2.60')
     ).toBeDefined();
+
+    const cpResponse = await app.inject({
+      headers: { authorization: `Bearer ${signToken(ra)}` },
+      method: 'GET',
+      query: { type: 'cp' },
+      url: '/v2/histories/distribution',
+    });
+
+    expect(cpResponse.statusCode).toBe(200);
+    expect(
+      cpResponse.json().find((bucket: { _id: string }) => bucket._id === '0.60')
+    ).toBeDefined();
+
+    const caResponse = await app.inject({
+      headers: { authorization: `Bearer ${signToken(ra)}` },
+      method: 'GET',
+      query: { type: 'ca' },
+      url: '/v2/histories/distribution',
+    });
+
+    expect(caResponse.statusCode).toBe(200);
+    expect(
+      caResponse.json().find((bucket: { _id: string }) => bucket._id === '3.10')
+    ).toBeDefined();
+
+    const invalidResponse = await app.inject({
+      headers: { authorization: `Bearer ${signToken(ra)}` },
+      method: 'GET',
+      query: { type: 'invalid' },
+      url: '/v2/histories/distribution',
+    });
+
+    expect(invalidResponse.statusCode).toBe(400);
   });
 
   it('returns trimmed graduation histories', async () => {

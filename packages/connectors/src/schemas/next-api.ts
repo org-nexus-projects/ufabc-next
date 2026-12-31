@@ -332,11 +332,18 @@ export const quadInformationSchema = termCoefficientsSchema.extend({
 });
 export type QuadInformation = z.infer<typeof quadInformationSchema>;
 
-export const crDistributionDataSchema = z.object({
+export const coefficientDistributionTypeSchema = z.enum(['cr', 'ca', 'cp']);
+export type CoefficientDistributionType = z.infer<
+  typeof coefficientDistributionTypeSchema
+>;
+
+export const coefficientDistributionDataSchema = z.object({
   _id: z.string(),
   total: z.number(),
 });
-export type CrDistributionData = z.infer<typeof crDistributionDataSchema>;
+export type CoefficientDistributionData = z.infer<
+  typeof coefficientDistributionDataSchema
+>;
 
 export const courseInformationSchema = z.object({
   coefficients: z.record(

@@ -1,10 +1,11 @@
 import { BaseRequester } from './base-requester.ts';
 import type {
+  CoefficientDistributionData,
+  CoefficientDistributionType,
   Comment,
   Component,
   ComponentKick,
   CourseName,
-  CrDistributionData,
   Enrollment,
   GetCommentResponse,
   HelpFormResult,
@@ -249,9 +250,12 @@ export class NextApiConnector extends BaseRequester {
     courseId?: number;
     turno?: string;
   }) {
-    return await this.request<StatsClasses>('/v2/components/stats/classes', {
-      query: params,
-    });
+    return await this.request<StatsClasses>(
+      '/v2/components/statistics/classes',
+      {
+        query: params,
+      }
+    );
   }
 
   async getStatsCourses(params: {
@@ -262,9 +266,12 @@ export class NextApiConnector extends BaseRequester {
     courseId?: number;
     turno?: string;
   }) {
-    return await this.request<StatsCourses>('/v2/components/stats/courses', {
-      query: params,
-    });
+    return await this.request<StatsCourses>(
+      '/v2/components/statistics/courses',
+      {
+        query: params,
+      }
+    );
   }
 
   async getStatsSubjects(params: {
@@ -275,23 +282,29 @@ export class NextApiConnector extends BaseRequester {
     courseId?: number;
     turno?: string;
   }) {
-    return await this.request<StatsSubjects>('/v2/components/stats/subjects', {
-      query: params,
-    });
+    return await this.request<StatsSubjects>(
+      '/v2/components/statistics/subjects',
+      {
+        query: params,
+      }
+    );
   }
 
   async getStatsCourseNames() {
     return await this.request<CourseName[]>('/v2/courses');
   }
 
-  async getStatsOverview(params: { season: string }) {
-    return await this.request<StatsOverview>('/v2/components/stats/overview', {
-      query: params,
-    });
+  async getStatisticsOverview(params: { season: string }) {
+    return await this.request<StatsOverview>(
+      '/v2/components/statistics/overview',
+      {
+        query: params,
+      }
+    );
   }
 
-  async getStatsUsage(params: { season: string }) {
-    return await this.request<StatsUsage>('/v2/components/stats/usage', {
+  async getUsageStatistics(params: { season: string }) {
+    return await this.request<StatsUsage>('/v2/components/statistics/usage', {
       query: params,
     });
   }
@@ -300,9 +313,10 @@ export class NextApiConnector extends BaseRequester {
     return await this.request<QuadInformation[]>('/v2/histories/coefficients');
   }
 
-  async getCrDistribution() {
-    return await this.request<CrDistributionData[]>(
-      '/v2/histories/cr-distribution'
+  async getDistribution(type: CoefficientDistributionType = 'cr') {
+    return await this.request<CoefficientDistributionData[]>(
+      '/v2/histories/distribution',
+      { query: { type } }
     );
   }
 

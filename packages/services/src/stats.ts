@@ -24,21 +24,21 @@ export type StatsParams = {
 export const StatsSubjects = {
   getAllClasses: async (params: StatsParams) => {
     const { data } = await api.get<PageableReturn<StatsClass>>(
-      '/v2/components/stats/classes',
+      '/v2/components/statistics/classes',
       { params }
     );
     return data;
   },
   getAllCourses: async (params: StatsParams) => {
     const { data } = await api.get<PageableReturn<StatsCourse>>(
-      '/v2/components/stats/courses',
+      '/v2/components/statistics/courses',
       { params }
     );
     return data;
   },
   getAllSubjects: async (params: StatsParams) => {
     const { data } = await api.get<PageableReturn<StatsSubject>>(
-      '/v2/components/stats/subjects',
+      '/v2/components/statistics/subjects',
       { params }
     );
     return data;
@@ -49,7 +49,7 @@ export const StatsSubjects = {
   },
   getOverview: async (params: Pick<StatsParams, 'season'>) => {
     const { data } = await api.get<StatsOverview>(
-      '/v2/components/stats/overview',
+      '/v2/components/statistics/overview',
       {
         params,
       }
@@ -57,9 +57,12 @@ export const StatsSubjects = {
     return data;
   },
   getUsage: async (params: Pick<StatsParams, 'season'>) => {
-    const { data } = await api.get<StatsUsage>('/v2/components/stats/usage', {
-      params,
-    });
+    const { data } = await api.get<StatsUsage>(
+      '/v2/components/statistics/usage',
+      {
+        params,
+      }
+    );
     return data;
   },
 };
