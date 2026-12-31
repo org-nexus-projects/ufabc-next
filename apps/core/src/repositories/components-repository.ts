@@ -10,6 +10,7 @@ import type { Component, ComponentDocument } from '@/models/Component.js';
 import { StudentModel } from '@/models/Student.js';
 import type { ComponentStatsListQuery } from '@/schemas/v2/components.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
+import { resolveStep } from '@/utils/resolve-stats-steps.js';
 
 import { BaseRepository } from './base-repository.js';
 
@@ -91,6 +92,31 @@ type ComponentStatsBaseQuery = Pick<
   ComponentStatsListQuery,
   'courseId' | 'season' | 'turno'
 >;
+
+function buildStatsPageStages(
+  query: ComponentStatsListQuery,
+  projection: Record<string, 1 | 0>
+): PipelineStage[] {
+  return [
+    {
+      $facet: {
+        data: [
+          { $sort: { [query.sort]: -1 } },
+          { $skip: query.page * query.limit },
+          { $limit: query.limit },
+          { $project: projection },
+        ],
+        total: [{ $count: 'total' }],
+      },
+    },
+    {
+      $addFields: {
+        total: { $ifNull: [{ $arrayElemAt: ['$total.total', 0] }, 0] },
+      },
+    },
+    { $project: { data: 1, total: 1 } },
+  ];
+}
 
 export class ComponentsRepository extends BaseRepository {
   async findByCodigo(
@@ -405,12 +431,7 @@ export class ComponentsRepository extends BaseRepository {
     const baseStages = await this.buildStatsBaseStages({ season });
     const [result] = await ComponentModel.aggregate<ComponentOverviewStats>([
       ...baseStages,
-      {
-        $group: {
-          _id: null,
-          deficit: { $sum: '$deficit' },
-        },
-      },
+      ...resolveStep('overview'),
       { $project: { _id: 0, deficit: 1 } },
     ]);
 
@@ -437,33 +458,16 @@ export class ComponentsRepository extends BaseRepository {
       ComponentStatsListResult<ComponentClassStatsRow>
     >([
       ...baseStages,
-      {
-        $facet: {
-          data: [
-            { $sort: { [query.sort]: -1 } },
-            { $skip: query.page * query.limit },
-            { $limit: query.limit },
-            {
-              $project: {
-                deficit: 1,
-                disciplina: 1,
-                ratio: 1,
-                requisicoes: 1,
-                turma: 1,
-                turno: 1,
-                vagas: 1,
-              },
-            },
-          ],
-          total: [{ $count: 'total' }],
-        },
-      },
-      {
-        $addFields: {
-          total: { $ifNull: [{ $arrayElemAt: ['$total.total', 0] }, 0] },
-        },
-      },
-      { $project: { data: 1, total: 1 } },
+      ...buildStatsPageStages(query, {
+        _id: 0,
+        deficit: 1,
+        disciplina: 1,
+        ratio: 1,
+        requisicoes: 1,
+        turma: 1,
+        turno: 1,
+        vagas: 1,
+      }),
     ]);
 
     if (result === undefined) {
@@ -493,49 +497,15 @@ export class ComponentsRepository extends BaseRepository {
       ComponentStatsListResult<ComponentSubjectStatsRow>
     >([
       ...baseStages,
-      {
-        $group: {
-          _id: '$codigo',
-          disciplina: { $first: '$disciplina' },
-          requisicoes: { $sum: '$requisicoes' },
-          vagas: { $sum: '$vagas' },
-        },
-      },
-      {
-        $project: {
-          _id: 0,
-          deficit: { $subtract: ['$requisicoes', '$vagas'] },
-          disciplina: 1,
-          ratio: { $divide: ['$requisicoes', '$vagas'] },
-          requisicoes: 1,
-          vagas: 1,
-        },
-      },
-      {
-        $facet: {
-          data: [
-            { $sort: { [query.sort]: -1 } },
-            { $skip: query.page * query.limit },
-            { $limit: query.limit },
-            {
-              $project: {
-                deficit: 1,
-                disciplina: 1,
-                ratio: 1,
-                requisicoes: 1,
-                vagas: 1,
-              },
-            },
-          ],
-          total: [{ $count: 'total' }],
-        },
-      },
-      {
-        $addFields: {
-          total: { $ifNull: [{ $arrayElemAt: ['$total.total', 0] }, 0] },
-        },
-      },
-      { $project: { data: 1, total: 1 } },
+      ...resolveStep('component'),
+      ...buildStatsPageStages(query, {
+        _id: 0,
+        deficit: 1,
+        disciplina: 1,
+        ratio: 1,
+        requisicoes: 1,
+        vagas: 1,
+      }),
     ]);
 
     if (result === undefined) {
@@ -561,61 +531,18 @@ export class ComponentsRepository extends BaseRepository {
     );
 
     const baseStages = await this.buildStatsBaseStages(query);
-    const courseMatch: FilterQuery<Component> = {};
-    if (query.turno) {
-      courseMatch.turno = query.turno;
-    }
-    if (query.courseId !== undefined) {
-      courseMatch.obrigatorias = query.courseId;
-    }
-
     const [result] = await ComponentModel.aggregate<
       ComponentStatsListResult<ComponentCourseStatsRow>
     >([
       ...baseStages,
-      { $unwind: '$obrigatorias' },
-      { $match: courseMatch },
-      {
-        $group: {
-          _id: '$obrigatorias',
-          requisicoes: { $sum: '$requisicoes' },
-          vagas: { $sum: '$vagas' },
-        },
-      },
-      {
-        $project: {
-          _id: 1,
-          deficit: { $subtract: ['$requisicoes', '$vagas'] },
-          ratio: { $divide: ['$requisicoes', '$vagas'] },
-          requisicoes: 1,
-          vagas: 1,
-        },
-      },
-      {
-        $facet: {
-          data: [
-            { $sort: { [query.sort]: -1 } },
-            { $skip: query.page * query.limit },
-            { $limit: query.limit },
-            {
-              $project: {
-                _id: 1,
-                deficit: 1,
-                ratio: 1,
-                requisicoes: 1,
-                vagas: 1,
-              },
-            },
-          ],
-          total: [{ $count: 'total' }],
-        },
-      },
-      {
-        $addFields: {
-          total: { $ifNull: [{ $arrayElemAt: ['$total.total', 0] }, 0] },
-        },
-      },
-      { $project: { data: 1, total: 1 } },
+      ...resolveStep('courses', query.turno, query.courseId),
+      ...buildStatsPageStages(query, {
+        _id: 1,
+        deficit: 1,
+        ratio: 1,
+        requisicoes: 1,
+        vagas: 1,
+      }),
     ]);
 
     if (result === undefined) {

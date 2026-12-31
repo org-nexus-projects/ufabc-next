@@ -117,33 +117,31 @@ export class ComponentsService extends BaseService {
       this.enrollmentsRepository.countGraded(),
     ]);
 
-    return this.componentMapper.toStatsUsageResponse(metrics, {
+    return {
       comments,
       currentAlunos,
       enrollments,
+      subjects: metrics.subjects,
+      teachers: metrics.teachers,
+      totalAlunos: metrics.totalAlunos,
       users,
-    });
+    };
   }
 
   async getStatsOverview(season: string) {
-    const overview = await this.componentsRepository.findStatsOverview(season);
-
-    return this.componentMapper.toStatsOverviewResponse(overview);
+    return await this.componentsRepository.findStatsOverview(season);
   }
 
   async listClassStats(query: ComponentStatsListQuery) {
-    const result = await this.componentsRepository.findClassStatsPage(query);
-    return this.componentMapper.toClassStatsResponse(result);
+    return await this.componentsRepository.findClassStatsPage(query);
   }
 
   async listSubjectStats(query: ComponentStatsListQuery) {
-    const result = await this.componentsRepository.findSubjectStatsPage(query);
-    return this.componentMapper.toSubjectStatsResponse(result);
+    return await this.componentsRepository.findSubjectStatsPage(query);
   }
 
   async listCourseStats(query: ComponentStatsListQuery) {
-    const result = await this.componentsRepository.findCourseStatsPage(query);
-    return this.componentMapper.toCourseStatsResponse(result);
+    return await this.componentsRepository.findCourseStatsPage(query);
   }
 
   async listPendingGroupUrl(season: string, originKey?: string) {

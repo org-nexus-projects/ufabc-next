@@ -2,15 +2,7 @@ import type { Types } from 'mongoose';
 
 import type { Component } from '@/models/Component.js';
 import type { StudentCourse } from '@/models/Student.js';
-import type {
-  ComponentClassStatsRow,
-  ComponentCourseStatsRow,
-  ComponentOverviewStats,
-  ComponentStatsListResult,
-  ComponentSubjectStatsRow,
-  ComponentUsageMetrics,
-  LeanPopulatedComponent,
-} from '@/repositories/components-repository.js';
+import type { LeanPopulatedComponent } from '@/repositories/components-repository.js';
 import type {
   ComponentKick,
   ListComponent,
@@ -130,85 +122,5 @@ export class ComponentMapper {
     }
 
     return kicks;
-  }
-
-  toClassStatsResponse(
-    result: ComponentStatsListResult<ComponentClassStatsRow>
-  ) {
-    const data = [];
-
-    for (const item of result.data) {
-      data.push({
-        deficit: item.deficit,
-        disciplina: item.disciplina,
-        ratio: item.ratio,
-        requisicoes: item.requisicoes,
-        turma: item.turma,
-        turno: item.turno,
-        vagas: item.vagas,
-      });
-    }
-
-    return { data, total: result.total };
-  }
-
-  toSubjectStatsResponse(
-    result: ComponentStatsListResult<ComponentSubjectStatsRow>
-  ) {
-    const data = [];
-
-    for (const item of result.data) {
-      data.push({
-        deficit: item.deficit,
-        disciplina: item.disciplina,
-        ratio: item.ratio,
-        requisicoes: item.requisicoes,
-        vagas: item.vagas,
-      });
-    }
-
-    return { data, total: result.total };
-  }
-
-  toCourseStatsResponse(
-    result: ComponentStatsListResult<ComponentCourseStatsRow>
-  ) {
-    const data = [];
-
-    for (const item of result.data) {
-      data.push({
-        _id: item._id,
-        deficit: item.deficit,
-        ratio: item.ratio,
-        requisicoes: item.requisicoes,
-        vagas: item.vagas,
-      });
-    }
-
-    return { data, total: result.total };
-  }
-
-  toStatsOverviewResponse(overview: ComponentOverviewStats) {
-    return { deficit: overview.deficit };
-  }
-
-  toStatsUsageResponse(
-    metrics: ComponentUsageMetrics,
-    usage: {
-      comments: number;
-      currentAlunos: number;
-      enrollments: number;
-      users: number;
-    }
-  ) {
-    return {
-      comments: usage.comments,
-      currentAlunos: usage.currentAlunos,
-      enrollments: usage.enrollments,
-      subjects: metrics.subjects,
-      teachers: metrics.teachers,
-      totalAlunos: metrics.totalAlunos,
-      users: usage.users,
-    };
   }
 }
