@@ -17,7 +17,11 @@ import {
   type KickStudent,
 } from '@/mappers/component-mapper.js';
 import { CommentsRepository } from '@/repositories/comments-repository.js';
-import { ComponentsRepository } from '@/repositories/components-repository.js';
+import {
+  type ComponentCountField,
+  type ComponentStatisticsOptions,
+  ComponentsRepository,
+} from '@/repositories/components-repository.js';
 import { EnrollmentsRepository } from '@/repositories/enrollments-repository.js';
 import {
   StudentsRepository,
@@ -109,7 +113,11 @@ export class ComponentsService extends BaseService {
   }
 
   async getUsageStatistics(season: string) {
-    const metrics = await this.componentsRepository.findUsageStatistics(season);
+    const options = await this.resolveStatisticsOptions({ season });
+    const metrics = await this.componentsRepository.findUsageStatistics(
+      season,
+      options.countField
+    );
     const [users, currentAlunos, comments, enrollments] = await Promise.all([
       this.usersRepository.countWithRa(),
       this.studentsRepository.countBySeason(season),
@@ -129,19 +137,65 @@ export class ComponentsService extends BaseService {
   }
 
   async getStatisticsOverview(season: string) {
-    return await this.componentsRepository.findStatisticsOverview(season);
+    const options = await this.resolveStatisticsOptions({ season });
+    return await this.componentsRepository.findStatisticsOverview(
+      season,
+      options
+    );
   }
 
   async listClassStatistics(query: ComponentStatisticsListQuery) {
-    return await this.componentsRepository.findClassStatisticsPage(query);
+    const options = await this.resolveStatisticsOptions(query);
+    return await this.componentsRepository.findClassStatisticsPage(
+      query,
+      options
+    );
   }
 
   async listSubjectStatistics(query: ComponentStatisticsListQuery) {
-    return await this.componentsRepository.findSubjectStatisticsPage(query);
+    const options = await this.resolveStatisticsOptions(query);
+    return await this.componentsRepository.findSubjectStatisticsPage(
+      query,
+      options
+    );
   }
 
   async listCourseStatistics(query: ComponentStatisticsListQuery) {
-    return await this.componentsRepository.findCourseStatisticsPage(query);
+    const options = await this.resolveStatisticsOptions(query);
+    return await this.componentsRepository.findCourseStatisticsPage(
+      query,
+      options
+    );
+  }
+
+  private async resolveStatisticsOptions({
+    courseId,
+    season,
+  }: {
+    courseId?: number;
+    season: string;
+  }): Promise<ComponentStatisticsOptions> {
+    const hasKickedComponents =
+      await this.componentsRepository.hasKickedComponents(season);
+    const countField: ComponentCountField = hasKickedComponents
+      ? 'before_kick'
+      : 'alunos_matriculados';
+
+    const excludedCourseIds: number[] = [];
+    if (courseId !== undefined) {
+      const interdisciplinaryCourseIds =
+        await this.studentsRepository.findCourseIdsByNames(
+          INTERDISCIPLINARY_COURSE_NAMES
+        );
+
+      if (!interdisciplinaryCourseIds.includes(courseId)) {
+        for (const id of interdisciplinaryCourseIds) {
+          excludedCourseIds.push(id);
+        }
+      }
+    }
+
+    return { countField, excludedCourseIds };
   }
 
   async listPendingGroupUrl(season: string, originKey?: string) {

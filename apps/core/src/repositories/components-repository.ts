@@ -4,13 +4,11 @@ import type {
   Types,
 } from 'mongoose';
 
-import { ACCENT_MAP, INTERDISCIPLINARY_COURSE_NAMES } from '@/constants.js';
+import { ACCENT_MAP } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import type { Component, ComponentDocument } from '@/models/Component.js';
-import { StudentModel } from '@/models/Student.js';
 import type { ComponentStatisticsListQuery } from '@/schemas/v2/components.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
-import { resolveStep } from '@/utils/resolve-stats-steps.js';
 
 import { BaseRepository } from './base-repository.js';
 
@@ -93,30 +91,12 @@ type ComponentStatisticsBaseQuery = Pick<
   'courseId' | 'season' | 'turno'
 >;
 
-function buildStatisticsPageStages(
-  query: ComponentStatisticsListQuery,
-  projection: Record<string, 1 | 0>
-): PipelineStage[] {
-  return [
-    {
-      $facet: {
-        data: [
-          { $sort: { [query.sort]: -1 } },
-          { $skip: query.page * query.limit },
-          { $limit: query.limit },
-          { $project: projection },
-        ],
-        total: [{ $count: 'total' }],
-      },
-    },
-    {
-      $addFields: {
-        total: { $ifNull: [{ $arrayElemAt: ['$total.total', 0] }, 0] },
-      },
-    },
-    { $project: { data: 1, total: 1 } },
-  ];
-}
+export type ComponentCountField = 'before_kick' | 'alunos_matriculados';
+
+export type ComponentStatisticsOptions = {
+  countField: ComponentCountField;
+  excludedCourseIds: number[];
+};
 
 export class ComponentsRepository extends BaseRepository {
   async findByCodigo(
@@ -361,62 +341,79 @@ export class ComponentsRepository extends BaseRepository {
     ]);
   }
 
-  async findUsageStatistics(season: string): Promise<ComponentUsageStatistics> {
-    this.logger.debug({ season }, 'Finding component usage metrics');
+  async hasKickedComponents(season: string) {
+    this.logger.debug({ season }, 'Checking if season has kicked components');
 
-    const isPrevious = await this.isPreviousSeason(season);
-    const dataKey = isPrevious ? '$before_kick' : '$alunos_matriculados';
+    const count = await ComponentModel.countDocuments({
+      before_kick: { $exists: true, $ne: [] },
+      season,
+    });
+
+    return count > 0;
+  }
+
+  async findUsageStatistics(
+    season: string,
+    countField: ComponentCountField
+  ): Promise<ComponentUsageStatistics> {
+    this.logger.debug(
+      { countField, season },
+      'Finding component usage metrics'
+    );
+
+    const dataPath = `$${countField}`;
+    const pipeline: PipelineStage[] = [
+      { $match: { season } },
+      {
+        $facet: {
+          subjects: [
+            { $group: { _id: null, total: { $sum: 1 } } },
+            { $project: { _id: 0 } },
+          ],
+          teachers: [
+            {
+              $group: {
+                _id: null,
+                pratica: { $addToSet: '$pratica' },
+                teoria: { $addToSet: '$teoria' },
+              },
+            },
+            {
+              $project: {
+                teachers: { $setUnion: ['$teoria', '$pratica'] },
+              },
+            },
+            { $unwind: '$teachers' },
+            { $match: { teachers: { $ne: null } } },
+            { $group: { _id: null, total: { $sum: 1 } } },
+            { $project: { _id: 0 } },
+          ],
+          totalAlunos: [
+            { $unwind: dataPath },
+            { $group: { _id: null, alunos: { $addToSet: dataPath } } },
+            { $unwind: '$alunos' },
+            { $group: { _id: null, total: { $sum: 1 } } },
+          ],
+        },
+      },
+      {
+        $addFields: {
+          subjects: {
+            $ifNull: [{ $arrayElemAt: ['$subjects.total', 0] }, 0],
+          },
+          teachers: {
+            $ifNull: [{ $arrayElemAt: ['$teachers.total', 0] }, 0],
+          },
+          totalAlunos: {
+            $ifNull: [{ $arrayElemAt: ['$totalAlunos.total', 0] }, 0],
+          },
+        },
+      },
+      { $project: { _id: 0, subjects: 1, teachers: 1, totalAlunos: 1 } },
+    ];
 
     const [componentMetrics] =
-      await ComponentModel.aggregate<ComponentUsageStatistics>([
-        { $match: { season } },
-        {
-          $facet: {
-            subjects: [
-              { $group: { _id: null, total: { $sum: 1 } } },
-              { $project: { _id: 0 } },
-            ],
-            teachers: [
-              {
-                $group: {
-                  _id: null,
-                  pratica: { $addToSet: '$pratica' },
-                  teoria: { $addToSet: '$teoria' },
-                },
-              },
-              {
-                $project: {
-                  teachers: { $setUnion: ['$teoria', '$pratica'] },
-                },
-              },
-              { $unwind: '$teachers' },
-              { $match: { teachers: { $ne: null } } },
-              { $group: { _id: null, total: { $sum: 1 } } },
-              { $project: { _id: 0 } },
-            ],
-            totalAlunos: [
-              { $unwind: dataKey },
-              { $group: { _id: null, alunos: { $addToSet: dataKey } } },
-              { $unwind: '$alunos' },
-              { $group: { _id: null, total: { $sum: 1 } } },
-            ],
-          },
-        },
-        {
-          $addFields: {
-            subjects: {
-              $ifNull: [{ $arrayElemAt: ['$subjects.total', 0] }, 0],
-            },
-            teachers: {
-              $ifNull: [{ $arrayElemAt: ['$teachers.total', 0] }, 0],
-            },
-            totalAlunos: {
-              $ifNull: [{ $arrayElemAt: ['$totalAlunos.total', 0] }, 0],
-            },
-          },
-        },
-        { $project: { _id: 0, subjects: 1, teachers: 1, totalAlunos: 1 } },
-      ]);
+      await ComponentModel.aggregate<ComponentUsageStatistics>(pipeline);
 
     return {
       subjects: componentMetrics?.subjects ?? 0,
@@ -426,23 +423,31 @@ export class ComponentsRepository extends BaseRepository {
   }
 
   async findStatisticsOverview(
-    season: string
+    season: string,
+    options: ComponentStatisticsOptions
   ): Promise<ComponentOverviewStatistics> {
     this.logger.debug({ season }, 'Finding component statistics overview');
 
-    const baseStages = await this.buildStatisticsBaseStages({ season });
+    const pipeline = this.buildStatisticsBaseStages({ season }, options);
+    pipeline.push(
+      {
+        $group: {
+          _id: null,
+          deficit: { $sum: '$deficit' },
+        },
+      },
+      { $project: { _id: 0, deficit: 1 } }
+    );
+
     const [result] =
-      await ComponentModel.aggregate<ComponentOverviewStatistics>([
-        ...baseStages,
-        ...resolveStep('overview'),
-        { $project: { _id: 0, deficit: 1 } },
-      ]);
+      await ComponentModel.aggregate<ComponentOverviewStatistics>(pipeline);
 
     return { deficit: result?.deficit ?? 0 };
   }
 
   async findClassStatisticsPage(
-    query: ComponentStatisticsListQuery
+    query: ComponentStatisticsListQuery,
+    options: ComponentStatisticsOptions
   ): Promise<ComponentStatisticsListResult<ComponentClassStatisticsRow>> {
     this.logger.debug(
       {
@@ -456,32 +461,26 @@ export class ComponentsRepository extends BaseRepository {
       'Finding class statistics page'
     );
 
-    const baseStages = await this.buildStatisticsBaseStages(query);
-    const [result] = await ComponentModel.aggregate<
-      ComponentStatisticsListResult<ComponentClassStatisticsRow>
-    >([
-      ...baseStages,
-      ...buildStatisticsPageStages(query, {
-        _id: 0,
-        deficit: 1,
-        disciplina: 1,
-        ratio: 1,
-        requisicoes: 1,
-        turma: 1,
-        turno: 1,
-        vagas: 1,
-      }),
-    ]);
+    const pipeline = this.buildStatisticsBaseStages(query, options);
+    this.appendStatisticsPagination(pipeline, query, {
+      _id: 0,
+      deficit: 1,
+      disciplina: 1,
+      ratio: 1,
+      requisicoes: 1,
+      turma: 1,
+      turno: 1,
+      vagas: 1,
+    });
 
-    if (result === undefined) {
-      return { data: [], total: 0 };
-    }
-
-    return result;
+    return await this.aggregateStatisticsPage<ComponentClassStatisticsRow>(
+      pipeline
+    );
   }
 
   async findSubjectStatisticsPage(
-    query: ComponentStatisticsListQuery
+    query: ComponentStatisticsListQuery,
+    options: ComponentStatisticsOptions
   ): Promise<ComponentStatisticsListResult<ComponentSubjectStatisticsRow>> {
     this.logger.debug(
       {
@@ -495,31 +494,44 @@ export class ComponentsRepository extends BaseRepository {
       'Finding subject statistics page'
     );
 
-    const baseStages = await this.buildStatisticsBaseStages(query);
-    const [result] = await ComponentModel.aggregate<
-      ComponentStatisticsListResult<ComponentSubjectStatisticsRow>
-    >([
-      ...baseStages,
-      ...resolveStep('component'),
-      ...buildStatisticsPageStages(query, {
-        _id: 0,
-        deficit: 1,
-        disciplina: 1,
-        ratio: 1,
-        requisicoes: 1,
-        vagas: 1,
-      }),
-    ]);
+    const pipeline = this.buildStatisticsBaseStages(query, options);
+    pipeline.push(
+      {
+        $group: {
+          _id: '$codigo',
+          disciplina: { $first: '$disciplina' },
+          requisicoes: { $sum: '$requisicoes' },
+          vagas: { $sum: '$vagas' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          deficit: { $subtract: ['$requisicoes', '$vagas'] },
+          disciplina: 1,
+          ratio: { $divide: ['$requisicoes', '$vagas'] },
+          requisicoes: 1,
+          vagas: 1,
+        },
+      }
+    );
+    this.appendStatisticsPagination(pipeline, query, {
+      _id: 0,
+      deficit: 1,
+      disciplina: 1,
+      ratio: 1,
+      requisicoes: 1,
+      vagas: 1,
+    });
 
-    if (result === undefined) {
-      return { data: [], total: 0 };
-    }
-
-    return result;
+    return await this.aggregateStatisticsPage<ComponentSubjectStatisticsRow>(
+      pipeline
+    );
   }
 
   async findCourseStatisticsPage(
-    query: ComponentStatisticsListQuery
+    query: ComponentStatisticsListQuery,
+    options: ComponentStatisticsOptions
   ): Promise<ComponentStatisticsListResult<ComponentCourseStatisticsRow>> {
     this.logger.debug(
       {
@@ -533,29 +545,46 @@ export class ComponentsRepository extends BaseRepository {
       'Finding course statistics page'
     );
 
-    const baseStages = await this.buildStatisticsBaseStages(query);
-    const [result] = await ComponentModel.aggregate<
-      ComponentStatisticsListResult<ComponentCourseStatisticsRow>
-    >([
-      ...baseStages,
-      ...resolveStep('courses', query.turno, query.courseId),
-      ...buildStatisticsPageStages(query, {
-        _id: 1,
-        deficit: 1,
-        ratio: 1,
-        requisicoes: 1,
-        vagas: 1,
-      }),
-    ]);
-
-    if (result === undefined) {
-      return { data: [], total: 0 };
+    const pipeline = this.buildStatisticsBaseStages(query, options);
+    pipeline.push({ $unwind: '$obrigatorias' });
+    if (query.courseId !== undefined) {
+      pipeline.push({ $match: { obrigatorias: query.courseId } });
     }
+    pipeline.push(
+      {
+        $group: {
+          _id: '$obrigatorias',
+          requisicoes: { $sum: '$requisicoes' },
+          vagas: { $sum: '$vagas' },
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          deficit: { $subtract: ['$requisicoes', '$vagas'] },
+          ratio: { $divide: ['$requisicoes', '$vagas'] },
+          requisicoes: 1,
+          vagas: 1,
+        },
+      }
+    );
+    this.appendStatisticsPagination(pipeline, query, {
+      _id: 1,
+      deficit: 1,
+      ratio: 1,
+      requisicoes: 1,
+      vagas: 1,
+    });
 
-    return result;
+    return await this.aggregateStatisticsPage<ComponentCourseStatisticsRow>(
+      pipeline
+    );
   }
 
-  private async buildStatisticsBaseStages(query: ComponentStatisticsBaseQuery) {
+  private buildStatisticsBaseStages(
+    query: ComponentStatisticsBaseQuery,
+    options: ComponentStatisticsOptions
+  ): PipelineStage[] {
     const match: FilterQuery<Component> = { season: query.season };
 
     if (query.turno) {
@@ -563,29 +592,27 @@ export class ComponentsRepository extends BaseRepository {
     }
 
     if (query.courseId !== undefined) {
-      const interCourseIds = await this.findInterCourseIds();
       const obligatoryFilter: { $in: number[]; $nin?: number[] } = {
         $in: [query.courseId],
       };
 
-      if (!interCourseIds.includes(query.courseId)) {
-        obligatoryFilter.$nin = interCourseIds;
+      if (options.excludedCourseIds.length > 0) {
+        obligatoryFilter.$nin = options.excludedCourseIds;
       }
 
       match.obrigatorias = obligatoryFilter;
     }
 
-    const isPrevious = await this.isPreviousSeason(query.season);
-    const dataKey = isPrevious ? '$before_kick' : '$alunos_matriculados';
+    const dataPath = `$${options.countField}`;
 
-    const stages: PipelineStage[] = [
+    return [
       { $match: match },
       {
         $project: {
           codigo: 1,
           disciplina: 1,
           obrigatorias: 1,
-          requisicoes: { $size: { $ifNull: [dataKey, []] } },
+          requisicoes: { $size: { $ifNull: [dataPath, []] } },
           turma: 1,
           turno: 1,
           vagas: 1,
@@ -606,41 +633,46 @@ export class ComponentsRepository extends BaseRepository {
         },
       },
     ];
-
-    return stages;
   }
 
-  private async findInterCourseIds() {
-    const rows = await StudentModel.aggregate<{ ids: number[] }>([
-      { $unwind: '$cursos' },
-      { $match: { 'cursos.id_curso': { $ne: null } } },
+  private appendStatisticsPagination(
+    pipeline: PipelineStage[],
+    query: ComponentStatisticsListQuery,
+    projection: Record<string, 1 | 0>
+  ) {
+    pipeline.push(
       {
-        $project: {
-          id_curso: '$cursos.id_curso',
-          nome_curso: { $trim: { input: '$cursos.nome_curso' } },
+        $facet: {
+          data: [
+            { $sort: { [query.sort]: -1 } },
+            { $skip: query.page * query.limit },
+            { $limit: query.limit },
+            { $project: projection },
+          ],
+          total: [{ $count: 'total' }],
         },
       },
       {
-        $match: {
-          nome_curso: { $in: INTERDISCIPLINARY_COURSE_NAMES },
+        $addFields: {
+          total: { $ifNull: [{ $arrayElemAt: ['$total.total', 0] }, 0] },
         },
       },
-      { $group: { _id: null, ids: { $addToSet: '$id_curso' } } },
-    ]);
+      { $project: { data: 1, total: 1 } }
+    );
+  }
 
-    if (rows.length === 0) {
-      return [];
+  private async aggregateStatisticsPage<T>(
+    pipeline: PipelineStage[]
+  ): Promise<ComponentStatisticsListResult<T>> {
+    const [result] =
+      await ComponentModel.aggregate<ComponentStatisticsListResult<T>>(
+        pipeline
+      );
+
+    if (result === undefined) {
+      return { data: [], total: 0 };
     }
 
-    return rows[0].ids;
-  }
-
-  private async isPreviousSeason(season: string) {
-    const count = await ComponentModel.countDocuments({
-      before_kick: { $exists: true, $ne: [] },
-      season,
-    });
-
-    return count > 0;
+    return result;
   }
 }

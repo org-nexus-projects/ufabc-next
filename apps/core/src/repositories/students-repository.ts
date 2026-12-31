@@ -51,6 +51,33 @@ export class StudentsRepository extends BaseRepository {
     return student !== null;
   }
 
+  async findCourseIdsByNames(courseNames: string[]) {
+    this.logger.debug({ courseNames }, 'Finding course ids by names');
+
+    const rows = await StudentModel.aggregate<{ ids: number[] }>([
+      { $unwind: '$cursos' },
+      { $match: { 'cursos.id_curso': { $ne: null } } },
+      {
+        $project: {
+          id_curso: '$cursos.id_curso',
+          nome_curso: { $trim: { input: '$cursos.nome_curso' } },
+        },
+      },
+      {
+        $match: {
+          nome_curso: { $in: courseNames },
+        },
+      },
+      { $group: { _id: null, ids: { $addToSet: '$id_curso' } } },
+    ]);
+
+    if (rows.length === 0) {
+      return [];
+    }
+
+    return rows[0].ids;
+  }
+
   async countBySeason(season: string) {
     this.logger.debug({ season }, 'Counting students by season');
 
