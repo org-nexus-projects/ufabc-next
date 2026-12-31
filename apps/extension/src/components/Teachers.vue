@@ -37,10 +37,10 @@
 
 <script setup lang="ts">
 type TeacherProps = {
-  teoria: string | undefined;
-  teoriaId: string | undefined;
-  pratica: string | undefined;
-  praticaId: string | undefined;
+  teoria: string | null | undefined;
+  teoriaId: string | null | undefined;
+  pratica: string | null | undefined;
+  praticaId: string | null | undefined;
 };
 
 defineProps<TeacherProps>();

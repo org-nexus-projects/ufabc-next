@@ -405,21 +405,25 @@ export const updatedStudentSchema = z.object({
 export type UpdatedStudent = z.infer<typeof updatedStudentSchema>;
 
 export const componentSchema = z.object({
-  campus: z.enum(['sbc', 'sa']),
   disciplina_id: z.number(),
-  identifier: z.string(),
-  pratica: z.string().optional(),
-  praticaId: z.string().optional(),
-  requisicoes: z.number(),
-  subject: z.string(),
+  pratica: z.string().nullable(),
+  praticaId: z.string().nullable(),
   subjectId: z.string(),
-  teoria: z.string().optional(),
-  teoriaId: z.string().optional(),
-  turma: z.string(),
-  turno: z.enum(['diurno', 'noturno']),
-  vagas: z.number(),
+  teoria: z.string().nullable(),
+  teoriaId: z.string().nullable(),
 });
 export type Component = z.infer<typeof componentSchema>;
+
+export const componentKickSchema = z.object({
+  cp: z.number().nullable(),
+  cr: z.union([z.literal('-'), z.number()]),
+  curso: z.string(),
+  ik: z.number(),
+  reserva: z.boolean(),
+  studentId: z.number(),
+  turno: z.enum(['Noturno', 'Matutino', 'noturno', 'matutino', 'n', 'm']),
+});
+export type ComponentKick = z.infer<typeof componentKickSchema>;
 
 export const helpFormResultSchema = z.object({
   success: z.boolean(),
