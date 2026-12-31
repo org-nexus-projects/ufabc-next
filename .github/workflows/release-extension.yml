@@ -36,10 +36,6 @@ permissions:
   pull-requests: write
 
 env:
-  CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-  CHROME_CLIENT_ID: ${{ secrets.CHROME_EXTENSION_CLIENT_ID }}
-  CHROME_CLIENT_SECRET: ${{ secrets.CHROME_EXTENSION_CLIENT_SECRET }}
-  CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_EXTENSION_REFRESH_TOKEN }}
   VITE_AXIOM_TOKEN: ${{ secrets.EXTENSION_AXIOM_INGEST_TOKEN }}
   VITE_AXIOM_DATASET: ${{ secrets.EXTENSION_AXIOM_DATASET }}
   VITE_UFABC_NEXT_URL: https://api.v2.ufabcnext.com
@@ -187,66 +183,36 @@ jobs:
       - name: Verify Chrome Web Store credentials (dry-run)
         if: steps.is_release.outputs.value != 'true'
         working-directory: apps/extension
+        env:
+          CHROME_API_VERSION: v2
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}
         run: |
           pnpm wxt submit --dry-run \
-            --chrome-zip .output/*-chrome.zip \
-            --chrome-extension-id "$CHROME_EXTENSION_ID" \
-            --chrome-client-id "$CHROME_CLIENT_ID" \
-            --chrome-client-secret "$CHROME_CLIENT_SECRET" \
-            --chrome-refresh-token "$CHROME_REFRESH_TOKEN"
+            --chrome-zip .output/*-chrome.zip
 
       - name: Submit to Chrome Web Store
         if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
         working-directory: apps/extension
         env:
           EXT_VERSION: ${{ steps.ext_version.outputs.version }}
+          CHROME_API_VERSION: v2
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}
         run: |
-          TOKEN_RESPONSE=$(curl -sS -X POST https://oauth2.googleapis.com/token \
-            -H 'Content-Type: application/json' \
-            -d "{\"client_id\":\"$CHROME_CLIENT_ID\",\"client_secret\":\"$CHROME_CLIENT_SECRET\",\"refresh_token\":\"$CHROME_REFRESH_TOKEN\",\"grant_type\":\"refresh_token\"}")
-          ACCESS_TOKEN=$(printf '%s' "$TOKEN_RESPONSE" | jq -r '.access_token // empty')
-          if [ -z "$ACCESS_TOKEN" ]; then
-            echo "::error::Could not obtain Chrome Web Store access token"
-            exit 1
-          fi
+          pnpm wxt submit \
+            --chrome-zip .output/*-chrome.zip
 
-          ZIP_PATH=$(ls .output/*-chrome.zip | head -n 1)
-          UPLOAD_RESPONSE=$(curl -sS -X PUT \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -H 'x-goog-api-version: 2' \
-            -F "image=@$ZIP_PATH" \
-            "https://www.googleapis.com/upload/chromewebstore/v1.1/items/$CHROME_EXTENSION_ID")
-          UPLOAD_STATE=$(printf '%s' "$UPLOAD_RESPONSE" | jq -r '.uploadState // empty')
-          if [ "$UPLOAD_STATE" != "SUCCESS" ]; then
-            echo "::error::Chrome Web Store upload failed"
-            printf '%s' "$UPLOAD_RESPONSE" | jq '{uploadState,itemError}'
-            exit 1
-          fi
-
-          DRAFT_VERSION=""
-          for attempt in $(seq 1 30); do
-            DRAFT_RESPONSE=$(curl -sS \
-              -H "Authorization: Bearer $ACCESS_TOKEN" \
-              -H 'x-goog-api-version: 2' \
-              "https://www.googleapis.com/chromewebstore/v1.1/items/$CHROME_EXTENSION_ID?projection=DRAFT")
-            DRAFT_VERSION=$(printf '%s' "$DRAFT_RESPONSE" | jq -r '.crxVersion // empty')
-            if [ "$DRAFT_VERSION" = "$EXT_VERSION" ]; then
-              break
-            fi
-            sleep 5
-          done
-          if [ "$DRAFT_VERSION" != "$EXT_VERSION" ]; then
-            echo "::error::Chrome Web Store draft version is $DRAFT_VERSION, expected $EXT_VERSION"
-            exit 1
-          fi
-
-          PUBLISH_RESPONSE=$(curl -sS -X POST \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -H 'x-goog-api-version: 2' \
-            "https://www.googleapis.com/chromewebstore/v1.1/items/$CHROME_EXTENSION_ID/publish?publishTarget=default")
-          PUBLISH_STATUS=$(printf '%s' "$PUBLISH_RESPONSE" | jq -r '.status[0] // empty')
-          if [ "$PUBLISH_STATUS" != "OK" ]; then
-            echo "::error::Chrome Web Store publish failed"
-            printf '%s' "$PUBLISH_RESPONSE" | jq '.'
-            exit 1
-          fi
+      - name: Verify Chrome Web Store version
+        if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
+        uses: org-nexus-projects/chrome-web-store-verify-action@v1
+        with:
+          publisher_id: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          extension_id: ${{ secrets.CHROME_EXTENSION_ID }}
+          expected_version: ${{ steps.ext_version.outputs.version }}
+          service_account_client_email: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          service_account_private_key: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}

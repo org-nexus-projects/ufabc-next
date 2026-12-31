@@ -28,6 +28,7 @@ export default defineConfig({
   },
   modules: ['@wxt-dev/module-vue'],
   srcDir: 'src',
+  publicDir: 'src/public',
   vite: () => ({
     define: {
       __NEXT_API_BASE_URL__: JSON.stringify(nextApiBaseUrl),
@@ -44,7 +45,7 @@ export default defineConfig({
       dedupe: ['@vue/shared'],
     },
   }),
-  runner: {
+  webExt: {
     startUrls: [
       'http://localhost:3000/app/login',
       'https://ufabcnext.com/',

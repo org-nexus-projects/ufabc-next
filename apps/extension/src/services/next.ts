@@ -5,7 +5,7 @@ import type {
   UpdatedStudent,
 } from '@next/connectors/schemas/next-api';
 import { logger } from '@/utils/logger';
-import { storage } from 'wxt/storage';
+import { storage } from '#imports';
 
 export type { Component, MatriculaStudent, UpdatedStudent };
 export type { Student } from './ufabc-parser';

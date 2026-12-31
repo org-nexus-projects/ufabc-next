@@ -5,7 +5,7 @@ import HighchartsVue from 'highcharts-vue';
 import { VueQueryPlugin } from '@tanstack/vue-query';
 import { sendMessage } from '@/messaging';
 import { logger } from '@/utils/logger';
-import type { ContentScriptContext } from 'wxt/client';
+import type { ContentScriptContext } from '#imports';
 import { exchangeStudentSession, getStudent } from '@/services/next';
 
 export type UFABCMatriculaStudent = {

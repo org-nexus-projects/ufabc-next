@@ -148,6 +148,9 @@ function changeCursadas() {
   for (const $el of trData) {
     // biome-ignore lint/style/noNonNullAssertion: <explanation>
     const [component] = $el?.textContent?.split('-')!;
+    if (!component) {
+      continue;
+    }
     const name = component.substring(0, component.lastIndexOf(' '));
     if (passed?.includes(name)) {
       $el?.parentElement?.classList.add('isCursada');
