@@ -3,14 +3,29 @@ import type { StudentCourse } from '@/models/Student.js';
 
 import { BaseRepository } from './base-repository.js';
 
+export type StudentCourseGroup = {
+  _id: string;
+  ids: Array<number | string | null>;
+};
+
+export type StudentCourseRow = {
+  aluno_id: number | null;
+  cursos: {
+    ca?: number | null;
+    cp?: number | null;
+    cr?: number | null;
+    id_curso?: number | null;
+    ind_afinidade?: number | null;
+    nome_curso: string;
+    turno: StudentCourse['turno'];
+  };
+};
+
 export class StudentsRepository extends BaseRepository {
   async findCourseGroupsBySeason(season: string) {
     this.logger.debug({ season }, 'Finding course groups by season');
 
-    return await StudentModel.aggregate<{
-      _id: string;
-      ids: Array<number | string | null>;
-    }>([
+    return await StudentModel.aggregate<StudentCourseGroup>([
       { $match: { season } },
       { $unwind: '$cursos' },
       { $match: { 'cursos.id_curso': { $ne: null } } },
@@ -77,27 +92,19 @@ export class StudentsRepository extends BaseRepository {
     );
   }
 
-  async findCourseRowsBySeasonAndAlunoIds(season: string, alunoIds: number[]) {
+  async findCourseRowsBySeasonAndAlunoIds(
+    season: string,
+    studentIds: number[]
+  ) {
     this.logger.debug(
-      { count: alunoIds.length, season },
+      { count: studentIds.length, season },
       'Finding student course rows'
     );
 
-    return await StudentModel.aggregate<{
-      aluno_id: number | null;
-      cursos: {
-        ca?: number | null;
-        cp?: number | null;
-        cr?: number | null;
-        id_curso?: number | null;
-        ind_afinidade?: number | null;
-        nome_curso: string;
-        turno: StudentCourse['turno'];
-      };
-    }>([
+    return await StudentModel.aggregate<StudentCourseRow>([
       {
         $match: {
-          aluno_id: { $in: alunoIds },
+          aluno_id: { $in: studentIds },
           season,
         },
       },

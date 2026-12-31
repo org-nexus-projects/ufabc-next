@@ -127,7 +127,7 @@ export const PENDING_ACCOUNT_TTL_MS = 60 * 60 * 1000;
 
 export const UFABC_EMAIL_DOMAINS = ['aluno.ufabc.edu.br', 'ufabc.edu.br'];
 
-export const OLD_KICK_RULE_SEASONS = [
+export const LEGACY_KICK_ORDER_SEASONS = [
   '2020:2',
   '2020:3',
   '2021:1',
@@ -145,7 +145,7 @@ export const OLD_KICK_RULE_SEASONS = [
   '2025:1',
 ];
 
-export const INTER_COURSES = [
+export const INTERDISCIPLINARY_COURSE_NAMES = [
   'Bacharelado em Ciência e Tecnologia',
   'Bacharelado em Ciências e Humanidades',
 ];

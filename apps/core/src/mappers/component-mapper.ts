@@ -14,11 +14,11 @@ type LeanComponent = Component & { _id: Types.ObjectId };
 export type KickStudent = {
   cp?: number | null;
   cr?: number | null;
-  curso: string;
+  courseName: string;
   ik: number;
-  reserva: boolean;
+  isReserved: boolean;
+  shift: StudentCourse['turno'];
   studentId: number;
-  turno: StudentCourse['turno'];
 };
 
 export class ComponentMapper {
@@ -113,11 +113,11 @@ export class ComponentMapper {
       kicks.push({
         cp: student.cp ?? null,
         cr: student.cr ?? '-',
-        curso: student.curso,
+        curso: student.courseName,
         ik: student.ik,
-        reserva: student.reserva,
+        reserva: student.isReserved,
         studentId: student.studentId,
-        turno: student.turno,
+        turno: student.shift,
       });
     }
 
