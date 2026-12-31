@@ -479,3 +479,16 @@ export class InvalidWhatsappToken extends NextError {
     );
   }
 }
+
+export class InvalidClassroomCode extends NextError {
+  constructor(classroomCode: string) {
+    super(
+      'Invalid Classroom Code',
+      'NEX0040',
+      422,
+      'Classroom code does not end with a known campus',
+      'Código de turma com campus desconhecido',
+      { classroomCode }
+    );
+  }
+}
