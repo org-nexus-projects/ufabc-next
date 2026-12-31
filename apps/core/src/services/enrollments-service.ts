@@ -2,6 +2,10 @@ import { currentQuad } from '@next/utils';
 
 import type { TermCoefficients } from '@/domains/coefficients-domain.js';
 import {
+  CAMPUS_BY_CLASSROOM_SUFFIX,
+  MISSING_CLASSROOM_CODES,
+} from '@/constants.js';
+import {
   EnrollmentNotFound,
   InvalidClassroomCode,
   UserWithoutRA,
@@ -23,14 +27,6 @@ import { BaseService } from './base-service.js';
 
 type EnrollmentData = Partial<Enrollment> &
   Pick<Enrollment, 'disciplina' | 'ra'> & { season: string };
-
-const MISSING_CLASSROOM_CODES = new Set(['', '-', '--']);
-
-const CAMPUS_BY_SUFFIX = new Map([
-  ['AA', 'sa'],
-  ['SA', 'sa'],
-  ['SB', 'sbc'],
-]);
 
 const UNGRADED_ENROLLMENT = {
   ca_acumulado: null,
@@ -342,7 +338,8 @@ export class EnrollmentsService extends BaseService {
   }
 
   private getCampus(classroomCode: string) {
-    const campus = CAMPUS_BY_SUFFIX.get(classroomCode.slice(-2).toUpperCase());
+    const suffix = classroomCode.slice(-2).toUpperCase();
+    const campus = CAMPUS_BY_CLASSROOM_SUFFIX.get(suffix);
 
     if (campus === undefined) {
       throw new InvalidClassroomCode(classroomCode);
