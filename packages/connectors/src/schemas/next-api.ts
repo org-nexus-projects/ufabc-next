@@ -317,7 +317,7 @@ export const quadInformationSchema = z.object({
   accumulated_credits: z.number(),
   ca_acumulado: z.number(),
   ca_quad: z.number(),
-  cp_acumulado: z.number(),
+  cp_acumulado: z.number().nullish(),
   cr_acumulado: z.number(),
   cr_quad: z.number(),
   percentage_approved: z.number(),

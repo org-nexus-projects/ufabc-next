@@ -14,7 +14,7 @@ export const seasonStatsSchema = z.object({
   ca_acumulado: z.number(),
   cr_quad: z.number(),
   cr_acumulado: z.number(),
-  cp_acumulado: z.number(),
+  cp_acumulado: z.number().nullish(),
   percentage_approved: z.number(),
   accumulated_credits: z.number(),
   period_credits: z.number(),
