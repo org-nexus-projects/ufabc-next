@@ -15,6 +15,7 @@ on:
       - packages/services/**
       - packages/utils/**
       - .github/workflows/release-extension.yml
+      - .github/scripts/verify-chrome-web-store-version.mjs
       - .changeset/**
   pull_request:
     branches:
@@ -24,6 +25,7 @@ on:
       - packages/services/**
       - packages/utils/**
       - .github/workflows/release-extension.yml
+      - .github/scripts/verify-chrome-web-store-version.mjs
       - .changeset/**
 
 concurrency:
@@ -36,11 +38,6 @@ permissions:
   pull-requests: write
 
 env:
-  CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-  CHROME_PUBLISHER_ID: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
-  CHROME_CLIENT_ID: ${{ secrets.CHROME_EXTENSION_CLIENT_ID }}
-  CHROME_CLIENT_SECRET: ${{ secrets.CHROME_EXTENSION_CLIENT_SECRET }}
-  CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_EXTENSION_REFRESH_TOKEN }}
   VITE_AXIOM_TOKEN: ${{ secrets.EXTENSION_AXIOM_INGEST_TOKEN }}
   VITE_AXIOM_DATASET: ${{ secrets.EXTENSION_AXIOM_DATASET }}
   VITE_UFABC_NEXT_URL: https://api.v2.ufabcnext.com
@@ -188,61 +185,28 @@ jobs:
       - name: Verify Chrome Web Store credentials (dry-run)
         if: steps.is_release.outputs.value != 'true'
         working-directory: apps/extension
+        env:
+          CHROME_API_VERSION: v2
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}
         run: |
-          TOKEN_RESPONSE=$(curl -sS -X POST https://oauth2.googleapis.com/token \
-            -H 'Content-Type: application/json' \
-            -d "{\"client_id\":\"$CHROME_CLIENT_ID\",\"client_secret\":\"$CHROME_CLIENT_SECRET\",\"refresh_token\":\"$CHROME_REFRESH_TOKEN\",\"grant_type\":\"refresh_token\"}")
-          ACCESS_TOKEN=$(printf '%s' "$TOKEN_RESPONSE" | jq -r '.access_token // empty')
-          if [ -z "$ACCESS_TOKEN" ]; then
-            echo "::error::Could not obtain Chrome Web Store access token"
-            exit 1
-          fi
-
           pnpm wxt submit --dry-run \
-            --chrome-api-version v2 \
-            --chrome-zip .output/*-chrome.zip \
-            --chrome-extension-id "$CHROME_EXTENSION_ID" \
-            --chrome-publisher-id "$CHROME_PUBLISHER_ID" \
-            --chrome-service-account-access-token "$ACCESS_TOKEN"
+            --chrome-zip .output/*-chrome.zip
 
       - name: Submit to Chrome Web Store
         if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
         working-directory: apps/extension
         env:
           EXT_VERSION: ${{ steps.ext_version.outputs.version }}
+          CHROME_API_VERSION: v2
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}
         run: |
-          TOKEN_RESPONSE=$(curl -sS -X POST https://oauth2.googleapis.com/token \
-            -H 'Content-Type: application/json' \
-            -d "{\"client_id\":\"$CHROME_CLIENT_ID\",\"client_secret\":\"$CHROME_CLIENT_SECRET\",\"refresh_token\":\"$CHROME_REFRESH_TOKEN\",\"grant_type\":\"refresh_token\"}")
-          ACCESS_TOKEN=$(printf '%s' "$TOKEN_RESPONSE" | jq -r '.access_token // empty')
-          if [ -z "$ACCESS_TOKEN" ]; then
-            echo "::error::Could not obtain Chrome Web Store access token"
-            exit 1
-          fi
-
           pnpm wxt submit \
-            --chrome-api-version v2 \
-            --chrome-zip .output/*-chrome.zip \
-            --chrome-extension-id "$CHROME_EXTENSION_ID" \
-            --chrome-publisher-id "$CHROME_PUBLISHER_ID" \
-            --chrome-service-account-access-token "$ACCESS_TOKEN"
+            --chrome-zip .output/*-chrome.zip
 
-          VERSION_FOUND="false"
-          for attempt in $(seq 1 30); do
-            STATUS_RESPONSE=$(curl -sS --fail-with-body \
-              -H "Authorization: Bearer $ACCESS_TOKEN" \
-              "https://chromewebstore.googleapis.com/v2/publishers/$CHROME_PUBLISHER_ID/items/$CHROME_EXTENSION_ID:fetchStatus")
-            VERSION_FOUND=$(printf '%s' "$STATUS_RESPONSE" | jq -r --arg version "$EXT_VERSION" '[
-              .publishedItemRevisionStatus.distributionChannels[]?.crxVersion,
-              .submittedItemRevisionStatus.distributionChannels[]?.crxVersion
-            ] | flatten | map(select(. == $version)) | length > 0')
-            if [ "$VERSION_FOUND" = "true" ]; then
-              break
-            fi
-            sleep 5
-          done
-          if [ "$VERSION_FOUND" != "true" ]; then
-            echo "::error::Chrome Web Store never reported version $EXT_VERSION"
-            printf '%s' "$STATUS_RESPONSE" | jq '.'
-            exit 1
-          fi
+          node ../../.github/scripts/verify-chrome-web-store-version.mjs
