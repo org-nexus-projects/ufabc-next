@@ -11,6 +11,17 @@ export const enrollmentsProcessingJob = defineJob(
 )
   .input(
     z.object({
+      coefficientsBySeason: z
+        .record(
+          z.string(),
+          z.object({
+            ca: z.number(),
+            cp: z.number().nullable(),
+            cr: z.number(),
+          })
+        )
+        .optional()
+        .describe('Coefficients the student had when each season started'),
       component: StudentSyncedEventSchema.shape.data.shape.components,
       historyJobId: z
         .string()
