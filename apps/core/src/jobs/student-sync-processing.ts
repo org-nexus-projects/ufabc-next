@@ -160,7 +160,6 @@ async function handleStudentSynced(
     ra: Number(data.ra),
     historyJobId: processingJob._id.toString(),
     component: data.components,
-    coefficients: data.coefficients,
   });
 
   logger.info(

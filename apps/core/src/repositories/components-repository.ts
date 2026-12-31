@@ -125,7 +125,9 @@ export class ComponentsRepository extends BaseRepository {
     this.logger.debug({ classroomCode, season }, 'Finding component by code');
 
     return await ComponentModel.findOne({ season, uf_cod_turma: classroomCode })
-      .select('_id')
+      .select(
+        'campus disciplina disciplina_id pratica subject teoria turma turno uf_cod_turma'
+      )
       .lean();
   }
 

@@ -1,3 +1,4 @@
+import { camelCase, startCase } from 'lodash-es';
 import { Types } from 'mongoose';
 
 import type { Concept } from '@/models/History.js';
@@ -55,6 +56,19 @@ export class SubjectsRepository extends BaseRepository {
     return await SubjectModel.findById(subjectId)
       .select('_id name')
       .lean<LeanSubject>();
+  }
+
+  async findByNameOrCode(name: string, code: string) {
+    this.logger.debug({ code, name }, 'Finding subjects by name or code');
+
+    return await SubjectModel.find({
+      $or: [
+        { search: startCase(camelCase(name)) },
+        { uf_subject_code: code },
+      ],
+    })
+      .select('_id name')
+      .lean<LeanSubject[]>();
   }
 
   async findReviewsBySubject(subjectId: Types.ObjectId) {

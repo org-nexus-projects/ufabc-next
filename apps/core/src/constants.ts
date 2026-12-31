@@ -123,6 +123,16 @@ export const SHIFT_BY_TURNO: Record<string, 'morning' | 'night'> = {
   noturno: 'night',
 };
 
+/** Values SIGAA sends in place of the classroom code when there is no class. */
+export const MISSING_CLASSROOM_CODES = new Set(['', '-', '--']);
+
+export const CAMPUS_BY_CLASSROOM_SUFFIX = new Map([
+  // Santo André plus an extra class letter, e.g. "NAMCTD018-18SAA"
+  ['AA', 'sa'],
+  ['SA', 'sa'],
+  ['SB', 'sbc'],
+]);
+
 export const PENDING_ACCOUNT_TTL_MS = 60 * 60 * 1000;
 
 export const UFABC_EMAIL_DOMAINS = ['aluno.ufabc.edu.br', 'ufabc.edu.br'];
