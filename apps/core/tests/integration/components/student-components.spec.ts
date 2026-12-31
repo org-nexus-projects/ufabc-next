@@ -89,6 +89,7 @@ describe('Student components v2', () => {
         cursos: [
           {
             cp: 5,
+            cr: 8,
             id_curso: 1,
             ind_afinidade: 10,
             nome_curso: 'Course A',
@@ -104,6 +105,7 @@ describe('Student components v2', () => {
         cursos: [
           {
             cp: 7,
+            cr: 6,
             id_curso: 2,
             ind_afinidade: 2,
             nome_curso: 'Course B',
@@ -119,6 +121,7 @@ describe('Student components v2', () => {
         cursos: [
           {
             cp: 9,
+            cr: 7,
             id_curso: 3,
             ind_afinidade: 5,
             nome_curso: 'Course C',
@@ -202,7 +205,7 @@ describe('Student components v2', () => {
     expect(response.json()).toEqual([
       {
         cp: 5,
-        cr: '-',
+        cr: 8,
         curso: 'Course A',
         ik: 10,
         reserva: true,
@@ -211,7 +214,7 @@ describe('Student components v2', () => {
       },
       {
         cp: 7,
-        cr: '-',
+        cr: 6,
         curso: 'Course B',
         ik: 2,
         reserva: true,
@@ -220,7 +223,7 @@ describe('Student components v2', () => {
       },
       {
         cp: 9,
-        cr: '-',
+        cr: 7,
         curso: 'Course C',
         ik: 0,
         reserva: false,

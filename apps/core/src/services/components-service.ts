@@ -225,6 +225,7 @@ export class ComponentsService extends BaseService {
 
       students.push({
         cp: row.cursos.cp ?? null,
+        cr: row.cursos.cr ?? null,
         curso: row.cursos.nome_curso,
         ik: reserva ? (row.cursos.ind_afinidade ?? 0) : 0,
         reserva,
