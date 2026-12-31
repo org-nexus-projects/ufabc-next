@@ -206,6 +206,24 @@ describe('enrollments sync', () => {
     });
   });
 
+  it('saves the coefficients the student had before each term', async () => {
+    const ra = randomInt(1, 1_000_000_000);
+
+    await syncStudent(ra, [
+      buildComponent({ grade: 'B' }),
+      buildComponent({ grade: 'D' }),
+      buildComponent({ grade: 'A', period: '2' }),
+    ]);
+
+    const [first, , second] = await waitForEnrollments(ra, ['B', 'D', 'A']);
+    expect(first.cr_acumulado).toBeNull();
+    expect(second).toMatchObject({
+      ca_acumulado: 2,
+      cp_acumulado: 0.4,
+      cr_acumulado: 2,
+    });
+  });
+
   it('saves the enrollment when the class code has no known campus', async () => {
     const ra = randomInt(1, 1_000_000_000);
 
