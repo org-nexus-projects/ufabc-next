@@ -49,6 +49,8 @@ export const STUDENT_SESSION_CACHE_TTL = '20 minutes';
 export const INVALID_STUDENT_SESSION_CACHE_TTL = '60 seconds';
 export const BACKOFFICE_TOKEN_TTL_SECONDS = 2 * 60 * 60;
 
+// Only nginx, on the private network, may set x-forwarded-for
+export const TRUSTED_PROXIES = ['loopback', 'uniquelocal'];
 export const HTTP_REDIS_KEY_PREFIX = 'http';
 export const MAX_LOG_SIZE = 600 * 1024;
 export const ARCHIVE_RECHECK_TTL_MS = 6 * 60 * 60 * 1000;
