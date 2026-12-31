@@ -33,6 +33,9 @@ export async function getUFEnrolled() {
   const result: Record<number, string[]> = {};
   for (const componentId in enrolled) {
     const studentIds = enrolled[Number(componentId)];
+    if (!studentIds) {
+      continue;
+    }
 
     for (const studentId of studentIds) {
       if (!result[studentId]) {

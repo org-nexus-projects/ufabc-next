@@ -37,6 +37,7 @@ permissions:
 
 env:
   CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+  CHROME_PUBLISHER_ID: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
   CHROME_CLIENT_ID: ${{ secrets.CHROME_EXTENSION_CLIENT_ID }}
   CHROME_CLIENT_SECRET: ${{ secrets.CHROME_EXTENSION_CLIENT_SECRET }}
   CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_EXTENSION_REFRESH_TOKEN }}
@@ -188,12 +189,21 @@ jobs:
         if: steps.is_release.outputs.value != 'true'
         working-directory: apps/extension
         run: |
+          TOKEN_RESPONSE=$(curl -sS -X POST https://oauth2.googleapis.com/token \
+            -H 'Content-Type: application/json' \
+            -d "{\"client_id\":\"$CHROME_CLIENT_ID\",\"client_secret\":\"$CHROME_CLIENT_SECRET\",\"refresh_token\":\"$CHROME_REFRESH_TOKEN\",\"grant_type\":\"refresh_token\"}")
+          ACCESS_TOKEN=$(printf '%s' "$TOKEN_RESPONSE" | jq -r '.access_token // empty')
+          if [ -z "$ACCESS_TOKEN" ]; then
+            echo "::error::Could not obtain Chrome Web Store access token"
+            exit 1
+          fi
+
           pnpm wxt submit --dry-run \
+            --chrome-api-version v2 \
             --chrome-zip .output/*-chrome.zip \
             --chrome-extension-id "$CHROME_EXTENSION_ID" \
-            --chrome-client-id "$CHROME_CLIENT_ID" \
-            --chrome-client-secret "$CHROME_CLIENT_SECRET" \
-            --chrome-refresh-token "$CHROME_REFRESH_TOKEN"
+            --chrome-publisher-id "$CHROME_PUBLISHER_ID" \
+            --chrome-service-account-access-token "$ACCESS_TOKEN"
 
       - name: Submit to Chrome Web Store
         if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
@@ -210,43 +220,29 @@ jobs:
             exit 1
           fi
 
-          ZIP_PATH=$(ls .output/*-chrome.zip | head -n 1)
-          UPLOAD_RESPONSE=$(curl -sS -X PUT \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -H 'x-goog-api-version: 2' \
-            -F "image=@$ZIP_PATH" \
-            "https://www.googleapis.com/upload/chromewebstore/v1.1/items/$CHROME_EXTENSION_ID")
-          UPLOAD_STATE=$(printf '%s' "$UPLOAD_RESPONSE" | jq -r '.uploadState // empty')
-          if [ "$UPLOAD_STATE" != "SUCCESS" ]; then
-            echo "::error::Chrome Web Store upload failed"
-            printf '%s' "$UPLOAD_RESPONSE" | jq '{uploadState,itemError}'
-            exit 1
-          fi
+          pnpm wxt submit \
+            --chrome-api-version v2 \
+            --chrome-zip .output/*-chrome.zip \
+            --chrome-extension-id "$CHROME_EXTENSION_ID" \
+            --chrome-publisher-id "$CHROME_PUBLISHER_ID" \
+            --chrome-service-account-access-token "$ACCESS_TOKEN"
 
-          DRAFT_VERSION=""
+          VERSION_FOUND="false"
           for attempt in $(seq 1 30); do
-            DRAFT_RESPONSE=$(curl -sS \
+            STATUS_RESPONSE=$(curl -sS --fail-with-body \
               -H "Authorization: Bearer $ACCESS_TOKEN" \
-              -H 'x-goog-api-version: 2' \
-              "https://www.googleapis.com/chromewebstore/v1.1/items/$CHROME_EXTENSION_ID?projection=DRAFT")
-            DRAFT_VERSION=$(printf '%s' "$DRAFT_RESPONSE" | jq -r '.crxVersion // empty')
-            if [ "$DRAFT_VERSION" = "$EXT_VERSION" ]; then
+              "https://chromewebstore.googleapis.com/v2/publishers/$CHROME_PUBLISHER_ID/items/$CHROME_EXTENSION_ID:fetchStatus")
+            VERSION_FOUND=$(printf '%s' "$STATUS_RESPONSE" | jq -r --arg version "$EXT_VERSION" '[
+              .publishedItemRevisionStatus.distributionChannels[]?.crxVersion,
+              .submittedItemRevisionStatus.distributionChannels[]?.crxVersion
+            ] | flatten | map(select(. == $version)) | length > 0')
+            if [ "$VERSION_FOUND" = "true" ]; then
               break
             fi
             sleep 5
           done
-          if [ "$DRAFT_VERSION" != "$EXT_VERSION" ]; then
-            echo "::error::Chrome Web Store draft version is $DRAFT_VERSION, expected $EXT_VERSION"
-            exit 1
-          fi
-
-          PUBLISH_RESPONSE=$(curl -sS -X POST \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -H 'x-goog-api-version: 2' \
-            "https://www.googleapis.com/chromewebstore/v1.1/items/$CHROME_EXTENSION_ID/publish?publishTarget=default")
-          PUBLISH_STATUS=$(printf '%s' "$PUBLISH_RESPONSE" | jq -r '.status[0] // empty')
-          if [ "$PUBLISH_STATUS" != "OK" ]; then
-            echo "::error::Chrome Web Store publish failed"
-            printf '%s' "$PUBLISH_RESPONSE" | jq '.'
+          if [ "$VERSION_FOUND" != "true" ]; then
+            echo "::error::Chrome Web Store never reported version $EXT_VERSION"
+            printf '%s' "$STATUS_RESPONSE" | jq '.'
             exit 1
           fi

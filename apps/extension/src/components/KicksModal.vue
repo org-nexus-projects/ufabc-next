@@ -131,7 +131,7 @@
 import {
   getKicksInfo,
   type KicksInfo,
-  MatriculaStudent,
+  type MatriculaStudent,
 } from '@/services/next';
 import {
   getUFComponents,
