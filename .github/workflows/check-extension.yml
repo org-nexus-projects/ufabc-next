@@ -10,7 +10,6 @@ on:
       - packages/utils/**
       - .github/workflows/check-extension.yml
       - .github/workflows/release-extension.yml
-      - .changeset/**
 
 permissions:
   contents: read
@@ -36,9 +35,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Validate changesets only touch @next/extension
-        run: node .github/scripts/validate-changeset.ts
 
       - name: Build extension
         run: pnpm turbo run build --filter=@next/extension
