@@ -40,14 +40,8 @@ const APPROVED_STATUSES = new Set([
   'TRANS',
 ]);
 
-/**
- * CR, CA and CP as defined by Resolução ConsEPE nº 147/2013.
- */
+// calc coefficients by ConsEPE - Resolução ConsEPE nº 147/2013
 export class CoefficientsDomain {
-  /**
-   * Coefficients the student had when each season started, so a season only
-   * counts what was taken before it. A season with no earlier grade is omitted.
-   */
   calculateBySeason(
     components: CoefficientComponent[],
     requirements: CourseRequirements
@@ -142,7 +136,6 @@ export class CoefficientsDomain {
       approvedCredits[component.category] += component.credits;
     }
 
-    // Extra limited credits count as free ones, but never the other way around.
     const electiveCredits = Math.min(
       limitedCredits + freeCredits,
       approvedCredits.limited + Math.min(approvedCredits.free, freeCredits)
