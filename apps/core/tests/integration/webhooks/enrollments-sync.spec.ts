@@ -206,6 +206,16 @@ describe('enrollments sync', () => {
     });
   });
 
+  it('saves the enrollment when the class code has no known campus', async () => {
+    const ra = randomInt(1, 1_000_000_000);
+
+    await syncStudent(ra, [buildComponent({ class: 'DA1NHBQ004-' })]);
+
+    const [enrollment] = await waitForEnrollments(ra, ['A']);
+    expect(enrollment.uf_cod_turma).toBe('DA1NHBQ004-');
+    expect(enrollment.campus).toBeUndefined();
+  });
+
   it('keeps grade, coefficients and teacher when a class is settled', async () => {
     const ra = randomInt(1, 1_000_000_000);
     const teacherId = new Types.ObjectId();

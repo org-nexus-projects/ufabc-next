@@ -4,11 +4,7 @@ import {
   CAMPUS_BY_CLASSROOM_SUFFIX,
   MISSING_CLASSROOM_CODES,
 } from '@/constants.js';
-import {
-  EnrollmentNotFound,
-  InvalidClassroomCode,
-  UserWithoutRA,
-} from '@/errors/custom-errors.js';
+import { EnrollmentNotFound, UserWithoutRA } from '@/errors/custom-errors.js';
 import { EnrollmentMapper } from '@/mappers/enrollment-mapper.js';
 import type { Enrollment } from '@/models/Enrollment.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
@@ -332,7 +328,10 @@ export class EnrollmentsService extends BaseService {
     const campus = CAMPUS_BY_CLASSROOM_SUFFIX.get(suffix);
 
     if (campus === undefined) {
-      throw new InvalidClassroomCode(classroomCode);
+      this.logger.warn(
+        { classroomCode },
+        'Unknown campus in classroom code, saving enrollment without campus'
+      );
     }
 
     return campus;
