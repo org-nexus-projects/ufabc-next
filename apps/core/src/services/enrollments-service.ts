@@ -1,5 +1,6 @@
 import { currentQuad } from '@next/utils';
 
+import type { TermCoefficients } from '@/domains/coefficients-domain.js';
 import {
   EnrollmentNotFound,
   InvalidClassroomCode,
@@ -125,10 +126,12 @@ export class EnrollmentsService extends BaseService {
   }
 
   async syncHistoryComponent({
+    coefficientsBySeason,
     component,
     historyJobId,
     ra,
   }: {
+    coefficientsBySeason?: Record<string, TermCoefficients>;
     component: ComponentData;
     historyJobId?: string;
     ra: number;
@@ -147,6 +150,13 @@ export class EnrollmentsService extends BaseService {
       uf_cod_turma: component.class,
       year: Number(component.year),
     };
+
+    const coefficients = coefficientsBySeason?.[season];
+    if (coefficients !== undefined) {
+      enrollment.ca_acumulado = coefficients.ca;
+      enrollment.cp_acumulado = coefficients.cp ?? undefined;
+      enrollment.cr_acumulado = coefficients.cr;
+    }
 
     let offering = null;
     if (this.hasClassroomCode(component.class)) {
