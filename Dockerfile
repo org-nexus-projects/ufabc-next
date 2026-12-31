@@ -12,6 +12,7 @@ RUN npm i -g pnpm@10.33.2 tsx
 
 FROM runtime as fetcher
 COPY pnpm*.yaml ./
+COPY patches ./patches
 
 # mount pnpm store as cache & fetch dependencies
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm-store \
@@ -43,6 +44,7 @@ FROM runtime AS dev
 WORKDIR /workspace
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
 
 COPY apps/core/package.json apps/core/package.json
 COPY apps/core/tsconfig.json apps/core/tsconfig.json
