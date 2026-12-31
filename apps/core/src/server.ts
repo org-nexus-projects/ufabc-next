@@ -4,6 +4,7 @@ import { fastifyPlugin as fp } from 'fastify-plugin';
 import { randomUUID } from 'node:crypto';
 
 import { buildApp } from './app.js';
+import { TRUSTED_PROXIES } from './constants.js';
 import { logger } from './utils/logger.js';
 
 const appOptions = {
@@ -13,7 +14,7 @@ const appOptions = {
   requestIdLogLabel: 'globalTraceId',
   genReqId: () => randomUUID(),
   pluginTimeout: 35_000,
-  trustProxy: true,
+  trustProxy: TRUSTED_PROXIES,
 } satisfies FastifyServerOptions;
 
 
