@@ -19,9 +19,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      VITE_UFABC_NEXT_URL: https://api.v2.ufabcnext.com
-      VITE_UFABC_PARSER_URL: https://ufabc-parser.com
-      VITE_LOG_LEVEL: info
+      VITE_UFABC_NEXT_URL: ${{ secrets.VITE_UFABC_NEXT_URL }}
+      VITE_UFABC_PARSER_URL: ${{ secrets.VITE_UFABC_PARSER_URL }}
+      VITE_LOG_LEVEL: ${{ secrets.VITE_LOG_LEVEL }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,14 +31,14 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Validate changesets only touch @next/extension
-        run: node --experimental-strip-types .github/scripts/validate-changeset.ts
+        run: node .github/scripts/validate-changeset.ts
 
       - name: Build extension
         run: pnpm turbo run build --filter=@next/extension

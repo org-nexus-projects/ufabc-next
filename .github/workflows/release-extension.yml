@@ -34,9 +34,9 @@ jobs:
     env:
       VITE_AXIOM_TOKEN: ${{ secrets.EXTENSION_AXIOM_INGEST_TOKEN }}
       VITE_AXIOM_DATASET: ${{ secrets.EXTENSION_AXIOM_DATASET }}
-      VITE_UFABC_NEXT_URL: https://api.v2.ufabcnext.com
-      VITE_UFABC_PARSER_URL: https://ufabc-parser.com
-      VITE_LOG_LEVEL: info
+      VITE_UFABC_NEXT_URL: ${{ secrets.VITE_UFABC_NEXT_URL }}
+      VITE_UFABC_PARSER_URL: ${{ secrets.VITE_UFABC_PARSER_URL }}
+      VITE_LOG_LEVEL: ${{ secrets.VITE_LOG_LEVEL }}
     outputs:
       is_release: ${{ steps.is_release.outputs.value }}
       version: ${{ steps.ext_version.outputs.version }}
@@ -54,7 +54,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install dependencies
@@ -77,7 +77,7 @@ jobs:
 
       - name: Validate changesets only touch @next/extension
         if: steps.find_changesets.outputs.count != '0'
-        run: node --experimental-strip-types .github/scripts/validate-changeset.ts
+        run: node .github/scripts/validate-changeset.ts
 
       - name: Block release with no pending changesets
         if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count == '0'
@@ -186,7 +186,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install dependencies
