@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
+import { CoefficientsDomain } from '@/domains/coefficients-domain.js';
 import { GraduationHistoryModel } from '@/models/GraduationHistory.js';
 import { HistoryModel } from '@/models/History.js';
 import { StudentModel, type StudentCourse } from '@/models/Student.js';
@@ -155,12 +156,17 @@ async function handleStudentSynced(
     });
   }
 
+  const coefficientsBySeason = new CoefficientsDomain().calculateBySeason(
+    data.components,
+    data.graduations
+  );
+
   const queueConnector = new QueueConnector(context);
   await queueConnector.dispatch(JOB_NAMES.PROCESS_COMPONENTS_ENROLLMENTS, {
     ra: Number(data.ra),
     historyJobId: processingJob._id.toString(),
+    coefficientsBySeason,
     component: data.components,
-    coefficients: data.coefficients,
   });
 
   logger.info(

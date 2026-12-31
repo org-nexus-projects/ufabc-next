@@ -22,7 +22,7 @@ type LeanSubject = Pick<Subject, 'name'> & { _id: Types.ObjectId };
 type LeanTeacher = Pick<Teacher, 'name'> & { _id: Types.ObjectId };
 
 export type TeacherReviewStat = {
-  _id: LeanSubject;
+  _id: LeanSubject | null;
   amount: number;
   count: number;
   cr_medio: number;

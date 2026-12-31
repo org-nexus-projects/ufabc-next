@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 
 import type { CommentSummary } from '@/models/Comment.js';
-import { EnrollmentModel } from '@/models/Enrollment.js';
+import { EnrollmentModel, type Enrollment } from '@/models/Enrollment.js';
 
 import { BaseRepository } from './base-repository.js';
 
@@ -38,6 +38,11 @@ export type LeanEnrollment = {
   updatedAt: Date;
   year: number;
 };
+
+export type EnrollmentIdentity = Pick<
+  Enrollment,
+  'disciplina' | 'disciplina_id' | 'subject' | 'uf_cod_turma'
+> & { _id: Types.ObjectId };
 
 const ENROLLMENT_POPULATE = [
   { path: 'subject', select: 'name' },
@@ -79,6 +84,31 @@ export class EnrollmentsRepository extends BaseRepository {
       .lean();
 
     return enrollment as unknown as LeanEnrollment | null;
+  }
+
+  async findIdentitiesByRaAndSeason(ra: number, season: string) {
+    this.logger.debug({ season }, 'Finding enrollment identities');
+
+    return await EnrollmentModel.find({ ra, season })
+      .select('_id disciplina disciplina_id subject uf_cod_turma')
+      .lean<EnrollmentIdentity[]>();
+  }
+
+  async create(enrollment: Partial<Enrollment>) {
+    this.logger.debug({ season: enrollment.season }, 'Creating enrollment');
+
+    return await EnrollmentModel.create(enrollment);
+  }
+
+  async updateById(
+    enrollmentId: Types.ObjectId,
+    enrollment: Partial<Enrollment>
+  ) {
+    this.logger.debug({ enrollmentId }, 'Updating enrollment');
+
+    await EnrollmentModel.findByIdAndUpdate(enrollmentId, {
+      $set: enrollment,
+    });
   }
 
   async findByRaAndSeason(ra: number, season: string) {

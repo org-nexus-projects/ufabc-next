@@ -15,7 +15,7 @@ export type GeneralReview = {
   distribution: Array<{
     conceito: Concept;
     count: number;
-    cr_medio: number;
+    cr_medio: number | null;
     eadCount: number;
   }>;
   eadCount: number;
@@ -69,10 +69,15 @@ export class ReviewStatsDomain {
       }
     }
 
+    let crMedio: number | null = null;
+    if (amount > 0) {
+      crMedio = weightedCr / amount;
+    }
+
     return {
       conceito,
       count,
-      cr_medio: weightedCr / amount,
+      cr_medio: crMedio,
       eadCount,
     };
   }
