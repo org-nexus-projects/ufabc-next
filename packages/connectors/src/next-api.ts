@@ -15,7 +15,6 @@ import type {
   QuadInformation,
   ReactionKind,
   SearchComponentItem,
-  SearchCourseItem,
   SearchSubject,
   SearchTeacher,
   StatsClasses,
@@ -115,10 +114,6 @@ export class NextApiConnector extends BaseRequester {
     }
 
     return await this.request<GetCommentResponse>('/v2/comments', { query });
-  }
-
-  async getUserComment(enrollmentId: string) {
-    return await this.request<Comment>(`/comments/enrollment/${enrollmentId}`);
   }
 
   async createComment(data: {
@@ -362,12 +357,6 @@ export class NextApiConnector extends BaseRequester {
       {
         query: params,
       }
-    );
-  }
-
-  async getWhatsappCourses() {
-    return await this.request<SearchCourseItem[]>(
-      '/components/curriculum/subjects'
     );
   }
 }
