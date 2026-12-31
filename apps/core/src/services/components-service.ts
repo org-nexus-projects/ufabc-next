@@ -147,8 +147,28 @@ export class ComponentsService extends BaseService {
     sort?: KickCriterion;
     studentId?: number;
   }) {
-    await this.ensureKickStudentExists(studentId, season);
-    const component = await this.findComponentForKicks(componentId, season);
+    if (studentId === undefined) {
+      throw new Forbidden();
+    }
+
+    const studentExists =
+      await this.studentsRepository.existsByStudentIdAndSeason(
+        studentId,
+        season
+      );
+    if (!studentExists) {
+      throw new Forbidden();
+    }
+
+    const component =
+      await this.componentsRepository.findLeanByDisciplinaIdAndSeason(
+        componentId,
+        season
+      );
+    if (component === null) {
+      throw new ComponentNotFound(String(componentId));
+    }
+
     const criteria =
       sort !== undefined
         ? [sort]
@@ -176,37 +196,6 @@ export class ComponentsService extends BaseService {
     );
 
     return this.componentMapper.toKickListResponse(uniqueStudents);
-  }
-
-  private async ensureKickStudentExists(
-    studentId: number | undefined,
-    season: string
-  ) {
-    if (studentId === undefined) {
-      throw new Forbidden();
-    }
-
-    const exists = await this.studentsRepository.existsByStudentIdAndSeason(
-      studentId,
-      season
-    );
-    if (!exists) {
-      throw new Forbidden();
-    }
-  }
-
-  private async findComponentForKicks(componentId: number, season: string) {
-    const component =
-      await this.componentsRepository.findLeanByDisciplinaIdAndSeason(
-        componentId,
-        season
-      );
-
-    if (component === null) {
-      throw new ComponentNotFound(String(componentId));
-    }
-
-    return component;
   }
 
   private getDefaultKickCriteria(
