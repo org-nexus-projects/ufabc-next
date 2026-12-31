@@ -16,6 +16,14 @@ const settledEnrollmentsDataSchema = z.object({
   referenceKey: z.string().optional().describe('Reference key for deduplication'),
 });
 
+// Only for new enrollments: an existing one may already have a grade.
+const ungradedDefaults: Partial<Enrollment> = {
+  conceito: null,
+  cr_acumulado: null,
+  ca_acumulado: null,
+  cp_acumulado: null,
+};
+
 export const settledEnrollmentsProcessingJob = defineJob(
   JOB_NAMES.PROCESS_SETTLED_ENROLLMENTS
 )
@@ -80,13 +88,13 @@ export const settledEnrollmentsProcessingJob = defineJob(
         pratica: component.pratica,
         syncedBy: 'ufabc-parser',
         kind: null,
-        conceito: null,
-        cr_acumulado: null,
-        ca_acumulado: null,
-        cp_acumulado: null,
       };
 
-      const enrollmentId = await upsertEnrollment(enrollmentData, logger);
+      const enrollmentId = await upsertEnrollment(
+        enrollmentData,
+        logger,
+        ungradedDefaults
+      );
 
       results.push({
         ufCodTurma,

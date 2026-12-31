@@ -4,13 +4,12 @@ import { FastifyBaseLogger } from 'fastify';
 import { z } from 'zod';
 
 import type { Enrollment } from '@/models/Enrollment.js';
-import type { SubjectDocument } from '@/models/Subject.js';
 
 import { JOB_NAMES } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 
 import { upsertEnrollment } from './utils/enrollment-upsert.js';
-import { findOrCreateSubject } from './utils/subject-resolution.js';
+import { findSubjectByName } from './utils/subject-resolution.js';
 
 const jobSchema = z.object({
   ra: z.number(),
@@ -32,11 +31,6 @@ const jobSchema = z.object({
       teachers: z.array(z.any()).optional(),
     })
     .array(),
-  coefficients: z.object({
-    ca: z.number().optional(),
-    cr: z.number(),
-    cp: z.number().optional(),
-  }),
 });
 
 type Component = z.infer<typeof jobSchema>['component'][number];
@@ -48,14 +42,13 @@ export const enrollmentsProcessingJob = defineJob(
   .iterator('component')
   .concurrency(5)
   .handler(async ({ job, logger }) => {
-    const { ra, component, coefficients, historyJobId } = job.data;
-    const historyData = { ra, coefficients };
+    const { ra, component, historyJobId } = job.data;
 
     const partialEnrollment = transformComponentToEnrollment(component);
 
     try {
       const enrollmentData = await buildEnrollmentData(
-        historyData,
+        ra,
         partialEnrollment,
         logger
       );
@@ -163,79 +156,21 @@ function getTurnoFromTurma(turma: string | null | undefined): string | null {
   return turma.slice(0, 1).toUpperCase() === 'N' ? 'noturno' : 'diurno';
 }
 
-function getLastPeriod(
-  coefficients: any,
-  year: number,
-  quad: number,
-  begin?: string
-) {
-  if (!coefficients || Object.keys(coefficients).length === 0) {
-    return null;
-  }
-
-  const firstYear = Object.keys(coefficients)[0];
-  const firstYearCoefficients = coefficients[Number(firstYear)];
-
-  if (!firstYearCoefficients) {
-    return null;
-  }
-
-  const firstMonth = Object.keys(firstYearCoefficients)[0];
-
-  if (!firstMonth) {
-    return null;
-  }
-
-  const beginValue = begin ?? `${firstYear}.${firstMonth}`;
-
-  let localYear = year;
-  let localQuad = quad;
-
-  if (localQuad === 1) {
-    localQuad = 3;
-    localYear -= 1;
-  } else if (localQuad === 2 || localQuad === 3) {
-    localQuad -= 1;
-  }
-
-  if (beginValue > `${localYear}.${localQuad}`) {
-    return null;
-  }
-
-  const resp =
-    coefficients?.[localYear as keyof typeof coefficients]?.[
-      localQuad as unknown as '1' | '2' | '3'
-    ] ?? null;
-  if (resp == null) {
-    return getLastPeriod(coefficients, localYear, localQuad, begin);
-  }
-
-  return resp;
-}
-
 async function buildEnrollmentData(
-  history: { ra: number; coefficients: any },
+  ra: number,
   component: ReturnType<typeof transformComponentToEnrollment>,
   log: FastifyBaseLogger
 ) {
   const campus = getCampusFromTurma(component.uf_cod_turma);
   const turno = getTurnoFromTurma(component.uf_cod_turma);
-  const coef = getLastPeriod(
-    history.coefficients,
-    component.ano,
-    Number.parseInt(component.periodo)
-  );
 
   const baseEnrollmentData: Partial<Enrollment> = {
-    ra: history.ra,
+    ra,
     year: component.ano,
     quad: Number(component.periodo),
     disciplina: component.disciplina.toLowerCase(),
     conceito: component.conceito,
     creditos: component.creditos,
-    cr_acumulado: coef?.cr_acumulado,
-    ca_acumulado: coef?.ca_acumulado ?? null,
-    cp_acumulado: coef?.cp_acumulado ?? null,
     season: `${component.ano}:${component.periodo}`,
     kind: null,
     syncedBy: 'extension',
@@ -266,7 +201,7 @@ async function buildEnrollmentData(
   log.info(
     {
       disciplina: component.disciplina,
-      ra: history.ra,
+      ra,
       turma: component.turma,
       creditos: component.creditos,
       season: baseEnrollmentData.season,
@@ -282,45 +217,26 @@ async function buildEnrollmentFromSubject(
   component: any,
   log: FastifyBaseLogger
 ): Promise<Partial<Enrollment> | null> {
+  if (!baseData.disciplina) {
+    return null;
+  }
+
+  const enrollment: Partial<Enrollment> = { ...baseData };
   const normalizedCode = component.codigo.split('-')[0];
+  const subject = await findSubjectByName(baseData.disciplina, normalizedCode);
 
-  const subject = await findOrCreateSubject(
-    component.disciplina.toLowerCase(),
-    component.creditos,
-    normalizedCode
-  );
-
-  if (!subject) {
-    log.error(
+  if (subject) {
+    enrollment.subject = subject._id;
+  } else {
+    log.warn(
       {
-        original: component.codigo,
-        normalized: normalizedCode,
-        creditos: component.creditos,
-        ra: baseData.ra,
-      },
-      'Subject creation failed'
-    );
-    return null;
-  }
-
-  const subjects = [subject];
-
-  const mappedEnrollments = mapSubjects(baseData, subjects);
-
-  if (!mappedEnrollments.length) {
-    log.error(
-      {
-        component,
-        baseData,
-        ra: baseData.ra,
         disciplina: baseData.disciplina,
+        codigo: component.codigo,
+        season: baseData.season,
       },
-      'No mapped enrollments returned from mapSubjects'
+      'No subject with this name, saving enrollment without subject'
     );
-    return null;
   }
-
-  const [mappedEnrollment] = mappedEnrollments;
 
   if (
     !baseData.uf_cod_turma ||
@@ -336,41 +252,7 @@ async function buildEnrollmentFromSubject(
       },
       'No valid turma provided, cannot generate uf_cod_turma'
     );
-    return mappedEnrollment;
   }
 
-  mappedEnrollment.uf_cod_turma = baseData.uf_cod_turma;
-
-  return mappedEnrollment;
-}
-
-function mapSubjects(
-  enrollment: Partial<Enrollment>,
-  subjects: SubjectDocument[]
-): Partial<Enrollment>[] {
-  const enrollmentArray = (
-    Array.isArray(enrollment) ? enrollment : [enrollment]
-  ) as Partial<Enrollment>[];
-
-  return enrollmentArray
-    .map((e) => {
-      const codeMatch = (e.disciplina ?? '').match(/^(.*?)-\d{2}$/);
-      const normalizedCode = codeMatch ? codeMatch[1] : (e.disciplina ?? '');
-      const subject = subjects.find(
-        (s) =>
-          Array.isArray(s.uf_subject_code) &&
-          s.uf_subject_code.includes(normalizedCode)
-      );
-      if (subject) {
-        return {
-          ...e,
-          subject: subject._id.toString(),
-        };
-      }
-      return e;
-    })
-    .filter(
-      (e): e is Partial<Enrollment> =>
-        e.disciplina !== '' && e.disciplina != null
-    );
+  return enrollment;
 }

@@ -15,7 +15,8 @@ export function normalizeText(text: string): string {
 
 export async function upsertEnrollment(
   enrollmentData: Partial<Enrollment>,
-  log: FastifyBaseLogger
+  log: FastifyBaseLogger,
+  insertDefaults: Partial<Enrollment> = {}
 ): Promise<string | null> {
   // @ts-ignore - Mongoose FilterQuery type
   const base: FilterQuery<Enrollment> = {
@@ -65,7 +66,10 @@ export async function upsertEnrollment(
   }
 
   if (!enrollment) {
-    enrollment = await EnrollmentModel.create(enrollmentData);
+    enrollment = await EnrollmentModel.create({
+      ...insertDefaults,
+      ...enrollmentData,
+    });
     log.debug({
       enrollmentId: enrollment?.identifier,
       ra: enrollment?.ra,
