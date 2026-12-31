@@ -4,7 +4,7 @@ type QuadInformation = {
   accumulated_credits: number;
   ca_acumulado: number;
   ca_quad: number;
-  cp_acumulado: number;
+  cp_acumulado?: number | null;
   cr_acumulado: number;
   cr_quad: number;
   percentage_approved: number;
