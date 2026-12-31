@@ -31,10 +31,12 @@ export const teacherReviewsResponseSchema = z.object({
   general: generalReviewResponseSchema,
   specific: z.array(
     z.object({
-      _id: z.object({
-        _id: z.string(),
-        name: z.string(),
-      }),
+      _id: z
+        .object({
+          _id: z.string(),
+          name: z.string(),
+        })
+        .nullable(),
       count: z.number(),
       distribution: z.array(reviewDistributionSchema),
       eadCount: z.number(),
