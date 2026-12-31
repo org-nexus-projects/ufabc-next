@@ -59,6 +59,7 @@ overrides:
   "@fastify/static@<10.1.2": 10.1.2
   "domutils@<4.1.0": 4.1.0
   "parse5@>=7.0.0 <8.1.1": 8.1.1
+  "fast-xml-parser@<5.12.1": 5.12.1
 patchedDependencies:
   domutils@4.1.0: patches/domutils@4.1.0.patch
 onlyBuiltDependencies:
