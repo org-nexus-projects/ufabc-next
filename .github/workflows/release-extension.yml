@@ -15,7 +15,6 @@ on:
       - packages/services/**
       - packages/utils/**
       - .github/workflows/release-extension.yml
-      - .github/scripts/verify-chrome-web-store-version.mjs
       - .changeset/**
   pull_request:
     branches:
@@ -25,7 +24,6 @@ on:
       - packages/services/**
       - packages/utils/**
       - .github/workflows/release-extension.yml
-      - .github/scripts/verify-chrome-web-store-version.mjs
       - .changeset/**
 
 concurrency:
@@ -209,4 +207,12 @@ jobs:
           pnpm wxt submit \
             --chrome-zip .output/*-chrome.zip
 
-          node ../../.github/scripts/verify-chrome-web-store-version.mjs
+      - name: Verify Chrome Web Store version
+        if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
+        uses: org-nexus-projects/chrome-web-store-verify-action@v1
+        with:
+          publisher_id: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          extension_id: ${{ secrets.CHROME_EXTENSION_ID }}
+          expected_version: ${{ steps.ext_version.outputs.version }}
+          service_account_client_email: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          service_account_private_key: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}
