@@ -86,4 +86,35 @@ describe('CoefficientsDomain', () => {
     expect(coefficientsBySeason['2025:2']?.cr).toBe(4);
     expect(coefficientsBySeason['2026:1']?.cr).toBe(3);
   });
+
+  it('calculates term and accumulated coefficients for history terms', () => {
+    const coefficientsBySeason = domain.calculateHistoryBySeason(
+      [
+        buildComponent({ grade: 'A', name: 'one' }),
+        buildComponent({ grade: 'C', name: 'two', period: '2' }),
+      ],
+      requirements
+    );
+
+    expect(coefficientsBySeason['2025:1']).toEqual({
+      accumulatedCredits: 4,
+      approvedPercentage: 1,
+      caAccumulated: 4,
+      caTerm: 4,
+      cpAccumulated: 4 / 20,
+      crAccumulated: 4,
+      crTerm: 4,
+      periodCredits: 4,
+    });
+    expect(coefficientsBySeason['2025:2']).toEqual({
+      accumulatedCredits: 8,
+      approvedPercentage: 1,
+      caAccumulated: 3,
+      caTerm: 2,
+      cpAccumulated: 8 / 20,
+      crAccumulated: 3,
+      crTerm: 2,
+      periodCredits: 4,
+    });
+  });
 });

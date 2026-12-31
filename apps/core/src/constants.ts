@@ -160,6 +160,8 @@ export const INTERDISCIPLINARY_COURSE_NAMES = [
   'Bacharelado em Ciências e Humanidades',
 ];
 
+export const GRADED_CONCEPTS = ['A', 'B', 'C', 'D', 'O', 'F'];
+
 // accent-insensitive character classes used to build disciplina-name regexes
 export const ACCENT_MAP: Record<string, string> = {
   a: '[aáàâãAÁÀÂÃ]',

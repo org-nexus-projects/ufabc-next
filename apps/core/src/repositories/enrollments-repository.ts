@@ -1,11 +1,10 @@
 import { Types } from 'mongoose';
 
+import { GRADED_CONCEPTS } from '@/constants.js';
 import type { CommentSummary } from '@/models/Comment.js';
 import { EnrollmentModel, type Enrollment } from '@/models/Enrollment.js';
 
 import { BaseRepository } from './base-repository.js';
-
-const GRADED_CONCEPTS = ['A', 'B', 'C', 'D', 'O', 'F'];
 
 export type EnrollmentTeacher = {
   _id: Types.ObjectId;
@@ -61,6 +60,14 @@ export class EnrollmentsRepository extends BaseRepository {
     this.logger.debug({ enrollmentId }, 'Finding enrollment by id');
 
     return await EnrollmentModel.findById(enrollmentId);
+  }
+
+  async countGraded() {
+    this.logger.debug('Counting graded enrollments');
+
+    return await EnrollmentModel.countDocuments({
+      conceito: { $in: GRADED_CONCEPTS },
+    });
   }
 
   async findGradedByRa(ra: number) {

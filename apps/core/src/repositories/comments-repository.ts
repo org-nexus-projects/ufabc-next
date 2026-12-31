@@ -94,6 +94,12 @@ export class CommentsRepository extends BaseRepository {
     return await CommentModel.create(comment);
   }
 
+  async countAll() {
+    this.logger.debug('Counting comments');
+
+    return await CommentModel.countDocuments({});
+  }
+
   async findActiveById(commentId: string) {
     this.logger.debug({ commentId }, 'Finding active comment by id');
 

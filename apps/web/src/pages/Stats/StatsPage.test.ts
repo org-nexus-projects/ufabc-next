@@ -29,7 +29,7 @@ describe('<StatsPage />', () => {
     expect(screen.getByText('/' + usage.totalAlunos)).toBeInTheDocument();
     expect(screen.getByText(usage.subjects)).toBeInTheDocument();
     expect(screen.getByText(usage.teachers)).toBeInTheDocument();
-    expect(screen.getByText(-overview.data[0].deficit)).toBeInTheDocument();
+    expect(screen.getByText(-overview.deficit)).toBeInTheDocument();
   });
   test('render classes table', async () => {
     render(StatsPage);

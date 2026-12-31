@@ -118,7 +118,6 @@ export type SearchCourseItem = {
 };
 
 export type StatsClass = {
-  codigo: string;
   deficit: number;
   disciplina: string;
   ratio: number;
@@ -126,7 +125,6 @@ export type StatsClass = {
   turma: string;
   turno: 'diurno' | 'noturno';
   vagas: number;
-  _id: string;
 };
 
 export type StatsCourse = {
@@ -143,7 +141,6 @@ export type StatsSubject = {
   ratio: number;
   requisicoes: number;
   vagas: number;
-  _id: string;
 };
 
 export type CourseName = {
@@ -163,16 +160,12 @@ export type StatsUsage = {
 
 export type PageableReturn<T> = {
   data: T[];
-  page: number;
   total: number;
 };
 
-export type StatsOverview = PageableReturn<{
-  _id: number;
-  vagas: number;
-  requisicoes: number;
+export type StatsOverview = {
   deficit: number;
-}>;
+};
 
 export type SubjectSpecific = {
   _id: { mainTeacher: string | null };

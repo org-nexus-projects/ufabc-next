@@ -126,3 +126,75 @@ export const componentKickListSchema = z.array(componentKickItemSchema);
 
 export type ComponentKick = z.infer<typeof componentKickItemSchema>;
 export type KickCriterion = z.infer<typeof kickCriterionSchema>;
+
+export const componentStatisticsSeasonQuerySchema = z.object({
+  season: z.string().default(() => currentQuad()),
+});
+
+export const componentStatisticsListQuerySchema = z.object({
+  season: z.string().default(() => currentQuad()),
+  turno: z.enum(['diurno', 'noturno']).optional(),
+  courseId: z.coerce.number().int().optional(),
+  sort: z.enum(['deficit', 'ratio', 'vagas', 'requisicoes']).default('deficit'),
+  page: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+export type ComponentStatisticsListQuery = z.infer<
+  typeof componentStatisticsListQuerySchema
+>;
+
+const componentClassStatisticsSchema = z.object({
+  deficit: z.number(),
+  disciplina: z.string(),
+  ratio: z.number(),
+  requisicoes: z.number(),
+  turma: z.string(),
+  turno: z.enum(['diurno', 'noturno']),
+  vagas: z.number(),
+});
+
+export const componentClassStatisticsResponseSchema = z.object({
+  data: z.array(componentClassStatisticsSchema),
+  total: z.number(),
+});
+
+const componentSubjectStatisticsSchema = z.object({
+  deficit: z.number(),
+  disciplina: z.string(),
+  ratio: z.number(),
+  requisicoes: z.number(),
+  vagas: z.number(),
+});
+
+export const componentSubjectStatisticsResponseSchema = z.object({
+  data: z.array(componentSubjectStatisticsSchema),
+  total: z.number(),
+});
+
+const componentCourseStatisticsSchema = z.object({
+  _id: z.number(),
+  deficit: z.number(),
+  ratio: z.number(),
+  requisicoes: z.number(),
+  vagas: z.number(),
+});
+
+export const componentCourseStatisticsResponseSchema = z.object({
+  data: z.array(componentCourseStatisticsSchema),
+  total: z.number(),
+});
+
+export const componentStatisticsOverviewResponseSchema = z.object({
+  deficit: z.number(),
+});
+
+export const componentStatisticsUsageResponseSchema = z.object({
+  comments: z.number(),
+  currentAlunos: z.number(),
+  enrollments: z.number(),
+  subjects: z.number(),
+  teachers: z.number(),
+  totalAlunos: z.number(),
+  users: z.number(),
+});

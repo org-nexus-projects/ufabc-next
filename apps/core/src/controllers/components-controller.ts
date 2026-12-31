@@ -12,9 +12,16 @@ import type {
   StudentComponent,
 } from '@/schemas/v2/components.js';
 import {
+  componentClassStatisticsResponseSchema,
+  componentCourseStatisticsResponseSchema,
   componentKickListSchema,
   componentKicksParamsSchema,
   componentKicksQuerySchema,
+  componentStatisticsListQuerySchema,
+  componentStatisticsOverviewResponseSchema,
+  componentStatisticsSeasonQuerySchema,
+  componentStatisticsUsageResponseSchema,
+  componentSubjectStatisticsResponseSchema,
   listComponentsSchema,
   pendingGroupUrlQuerySchema,
   pendingGroupUrlResponseSchema,
@@ -22,6 +29,12 @@ import {
 } from '@/schemas/v2/components.js';
 import { ComponentPlanChatService } from '@/services/component-plan-chat-service.js';
 import { ComponentsService } from '@/services/components-service.js';
+
+const PUBLIC_STATISTICS_RATE_LIMIT = {
+  groupId: 'public-statistics',
+  max: 20,
+  timeWindow: '1 minute',
+};
 
 const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
@@ -155,6 +168,99 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
       },
     },
     url: '/student/components',
+  });
+
+  app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.getUsageStatistics(
+        request.query.season
+      );
+
+      return await reply.status(200).send(result);
+    },
+    logLevel: 'silent',
+    method: 'GET',
+    schema: {
+      querystring: componentStatisticsSeasonQuerySchema,
+      response: { 200: componentStatisticsUsageResponseSchema },
+    },
+    url: '/components/statistics/usage',
+  });
+
+  app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.getStatisticsOverview(
+        request.query.season
+      );
+
+      return await reply.status(200).send(result);
+    },
+    logLevel: 'silent',
+    method: 'GET',
+    schema: {
+      querystring: componentStatisticsSeasonQuerySchema,
+      response: { 200: componentStatisticsOverviewResponseSchema },
+    },
+    url: '/components/statistics/overview',
+  });
+
+  app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.listClassStatistics(request.query);
+
+      return await reply.status(200).send(result);
+    },
+    logLevel: 'silent',
+    method: 'GET',
+    schema: {
+      querystring: componentStatisticsListQuerySchema,
+      response: { 200: componentClassStatisticsResponseSchema },
+    },
+    url: '/components/statistics/classes',
+  });
+
+  app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.listSubjectStatistics(
+        request.query
+      );
+
+      return await reply.status(200).send(result);
+    },
+    logLevel: 'silent',
+    method: 'GET',
+    schema: {
+      querystring: componentStatisticsListQuerySchema,
+      response: { 200: componentSubjectStatisticsResponseSchema },
+    },
+    url: '/components/statistics/subjects',
+  });
+
+  app.route({
+    config: { rateLimit: PUBLIC_STATISTICS_RATE_LIMIT },
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.listCourseStatistics(
+        request.query
+      );
+
+      return await reply.status(200).send(result);
+    },
+    logLevel: 'silent',
+    method: 'GET',
+    schema: {
+      querystring: componentStatisticsListQuerySchema,
+      response: { 200: componentCourseStatisticsResponseSchema },
+    },
+    url: '/components/statistics/courses',
   });
 
   app.route({

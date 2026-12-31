@@ -16,14 +16,23 @@ import {
   ComponentMapper,
   type KickStudent,
 } from '@/mappers/component-mapper.js';
-import { ComponentsRepository } from '@/repositories/components-repository.js';
+import { CommentsRepository } from '@/repositories/comments-repository.js';
+import {
+  type ComponentCountField,
+  type ComponentStatisticsOptions,
+  ComponentsRepository,
+} from '@/repositories/components-repository.js';
+import { EnrollmentsRepository } from '@/repositories/enrollments-repository.js';
 import {
   StudentsRepository,
   type StudentCourseGroup,
   type StudentCourseRow,
 } from '@/repositories/students-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
-import type { KickCriterion } from '@/schemas/v2/components.js';
+import type {
+  ComponentStatisticsListQuery,
+  KickCriterion,
+} from '@/schemas/v2/components.js';
 import type { ComponentEnrollments } from '@/schemas/v2/webhook/ufabc-parser.js';
 import type { AppContext } from '@/utils/context.js';
 
@@ -32,18 +41,22 @@ import type { MoodleSession } from './archive-engine.js';
 import { BaseService } from './base-service.js';
 
 export class ComponentsService extends BaseService {
+  private readonly commentsRepository: CommentsRepository;
   private readonly componentMapper: ComponentMapper;
   private readonly componentsRepository: ComponentsRepository;
   private readonly engine: ArchiveEngine;
+  private readonly enrollmentsRepository: EnrollmentsRepository;
   private readonly queueConnector: QueueConnector;
   private readonly studentsRepository: StudentsRepository;
   private readonly usersRepository: UsersRepository;
 
   constructor(context: AppContext) {
     super(context);
+    this.commentsRepository = new CommentsRepository(context);
     this.componentMapper = new ComponentMapper();
     this.componentsRepository = new ComponentsRepository(context);
     this.engine = new ArchiveEngine(context);
+    this.enrollmentsRepository = new EnrollmentsRepository(context);
     this.queueConnector = new QueueConnector(context);
     this.studentsRepository = new StudentsRepository(context);
     this.usersRepository = new UsersRepository(context);
@@ -97,6 +110,92 @@ export class ComponentsService extends BaseService {
       await this.componentsRepository.findPopulatedBySeason(season);
 
     return this.componentMapper.toStudentListResponse(components);
+  }
+
+  async getUsageStatistics(season: string) {
+    const options = await this.resolveStatisticsOptions({ season });
+    const metrics = await this.componentsRepository.findUsageStatistics(
+      season,
+      options.countField
+    );
+    const [users, currentAlunos, comments, enrollments] = await Promise.all([
+      this.usersRepository.countWithRa(),
+      this.studentsRepository.countBySeason(season),
+      this.commentsRepository.countAll(),
+      this.enrollmentsRepository.countGraded(),
+    ]);
+
+    return {
+      comments,
+      currentAlunos,
+      enrollments,
+      subjects: metrics.subjects,
+      teachers: metrics.teachers,
+      totalAlunos: metrics.totalAlunos,
+      users,
+    };
+  }
+
+  async getStatisticsOverview(season: string) {
+    const options = await this.resolveStatisticsOptions({ season });
+    return await this.componentsRepository.findStatisticsOverview(
+      season,
+      options
+    );
+  }
+
+  async listClassStatistics(query: ComponentStatisticsListQuery) {
+    const options = await this.resolveStatisticsOptions(query);
+    return await this.componentsRepository.findClassStatisticsPage(
+      query,
+      options
+    );
+  }
+
+  async listSubjectStatistics(query: ComponentStatisticsListQuery) {
+    const options = await this.resolveStatisticsOptions(query);
+    return await this.componentsRepository.findSubjectStatisticsPage(
+      query,
+      options
+    );
+  }
+
+  async listCourseStatistics(query: ComponentStatisticsListQuery) {
+    const options = await this.resolveStatisticsOptions(query);
+    return await this.componentsRepository.findCourseStatisticsPage(
+      query,
+      options
+    );
+  }
+
+  private async resolveStatisticsOptions({
+    courseId,
+    season,
+  }: {
+    courseId?: number;
+    season: string;
+  }): Promise<ComponentStatisticsOptions> {
+    const hasKickedComponents =
+      await this.componentsRepository.hasKickedComponents(season);
+    const countField: ComponentCountField = hasKickedComponents
+      ? 'before_kick'
+      : 'alunos_matriculados';
+
+    const excludedCourseIds: number[] = [];
+    if (courseId !== undefined) {
+      const interdisciplinaryCourseIds =
+        await this.studentsRepository.findCourseIdsByNames(
+          INTERDISCIPLINARY_COURSE_NAMES
+        );
+
+      if (!interdisciplinaryCourseIds.includes(courseId)) {
+        for (const id of interdisciplinaryCourseIds) {
+          excludedCourseIds.push(id);
+        }
+      }
+    }
+
+    return { countField, excludedCourseIds };
   }
 
   async listPendingGroupUrl(season: string, originKey?: string) {

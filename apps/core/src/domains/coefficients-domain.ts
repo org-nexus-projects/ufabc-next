@@ -1,7 +1,7 @@
 import { normalizeText } from '@/utils/normalize-text.js';
 
 export type CoefficientComponent = {
-  category: 'free' | 'limited' | 'mandatory';
+  category: 'free' | 'limited' | 'mandatory' | null;
   credits: number;
   grade: string | null;
   name: string;
@@ -20,6 +20,17 @@ export type TermCoefficients = {
   ca: number;
   cp: number | null;
   cr: number;
+};
+
+export type HistoryTermCoefficients = {
+  accumulatedCredits: number;
+  approvedPercentage: number;
+  caAccumulated: number;
+  caTerm: number;
+  cpAccumulated: number | null;
+  crAccumulated: number;
+  crTerm: number;
+  periodCredits: number;
 };
 
 const GRADE_POINTS = new Map([
@@ -64,6 +75,69 @@ export class CoefficientsDomain {
       if (coefficients) {
         coefficientsBySeason[season] = coefficients;
       }
+    }
+
+    return coefficientsBySeason;
+  }
+
+  calculateHistoryBySeason(
+    components: CoefficientComponent[],
+    requirements: CourseRequirements
+  ): Record<string, HistoryTermCoefficients> {
+    const seasons: string[] = [];
+    for (const component of components) {
+      const season = this.getSeason(component);
+      if (!seasons.includes(season)) {
+        seasons.push(season);
+      }
+    }
+    seasons.sort();
+
+    const accumulatedComponents: CoefficientComponent[] = [];
+    const coefficientsBySeason: Record<string, HistoryTermCoefficients> = {};
+    let accumulatedCredits = 0;
+
+    for (const season of seasons) {
+      const seasonComponents: CoefficientComponent[] = [];
+      for (const component of components) {
+        if (this.getSeason(component) === season) {
+          seasonComponents.push(component);
+        }
+      }
+
+      for (const component of seasonComponents) {
+        accumulatedComponents.push(component);
+      }
+
+      const accumulated = this.calculate(accumulatedComponents, requirements);
+      const term = this.calculate(seasonComponents, requirements);
+
+      let approvedCredits = 0;
+      let periodCredits = 0;
+      for (const component of seasonComponents) {
+        const points = GRADE_POINTS.get(component.grade ?? '');
+        if (points === undefined) {
+          continue;
+        }
+
+        periodCredits += component.credits;
+        if (points > 0) {
+          approvedCredits += component.credits;
+        }
+      }
+
+      accumulatedCredits += periodCredits;
+      coefficientsBySeason[season] = {
+        accumulatedCredits,
+        approvedPercentage:
+          periodCredits === 0 ? 0 : approvedCredits / periodCredits,
+        caAccumulated: accumulated?.ca ?? 0,
+        caTerm: term?.ca ?? 0,
+        cpAccumulated: accumulated?.cp ?? null,
+        crAccumulated: accumulated?.cr ?? 0,
+        crTerm: term?.cr ?? 0,
+        periodCredits,
+      };
     }
 
     return coefficientsBySeason;
@@ -125,10 +199,11 @@ export class CoefficientsDomain {
     const approvedNames = new Set<string>();
     for (const component of components) {
       const name = normalizeText(component.name);
-      if (
-        !APPROVED_STATUSES.has(component.status) ||
-        approvedNames.has(name)
-      ) {
+      if (!APPROVED_STATUSES.has(component.status) || approvedNames.has(name)) {
+        continue;
+      }
+
+      if (component.category === null) {
         continue;
       }
 

@@ -479,3 +479,15 @@ export class InvalidWhatsappToken extends NextError {
     );
   }
 }
+
+export class HistoryNotFound extends NextError {
+  constructor() {
+    super(
+      'History Not Found',
+      'NEX0040',
+      404,
+      'User history not found',
+      'Histórico do usuário não encontrado'
+    );
+  }
+}

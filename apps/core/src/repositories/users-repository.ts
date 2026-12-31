@@ -43,4 +43,10 @@ export class UsersRepository extends BaseRepository {
 
     return await user.save();
   }
+
+  async countWithRa() {
+    this.logger.debug('Counting users with ra');
+
+    return await UserModel.countDocuments({ ra: { $exists: true } });
+  }
 }
