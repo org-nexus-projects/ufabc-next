@@ -405,21 +405,36 @@ export const updatedStudentSchema = z.object({
 export type UpdatedStudent = z.infer<typeof updatedStudentSchema>;
 
 export const componentSchema = z.object({
-  campus: z.enum(['sbc', 'sa']),
-  disciplina_id: z.number(),
-  identifier: z.string(),
-  pratica: z.string().optional(),
-  praticaId: z.string().optional(),
+  campus: z.enum(['sao bernardo', 'santo andre', 'sbc', 'sa']),
+  codigo: z.string().nullable(),
+  disciplina_id: z.number().nullable(),
+  groupURL: z.string().nullable(),
+  identifier: z.string().nullable(),
+  pratica: z.string().nullable(),
+  praticaId: z.string().nullable(),
   requisicoes: z.number(),
+  season: z.string(),
   subject: z.string(),
   subjectId: z.string(),
-  teoria: z.string().optional(),
-  teoriaId: z.string().optional(),
+  teoria: z.string().nullable(),
+  teoriaId: z.string().nullable(),
   turma: z.string(),
   turno: z.enum(['diurno', 'noturno']),
+  uf_cod_turma: z.string(),
   vagas: z.number(),
 });
 export type Component = z.infer<typeof componentSchema>;
+
+export const componentKickSchema = z.object({
+  cp: z.number().nullable(),
+  cr: z.union([z.literal('-'), z.number()]),
+  curso: z.string(),
+  ik: z.number(),
+  reserva: z.boolean(),
+  studentId: z.number(),
+  turno: z.enum(['Noturno', 'Matutino', 'noturno', 'matutino', 'n', 'm']),
+});
+export type ComponentKick = z.infer<typeof componentKickSchema>;
 
 export const helpFormResultSchema = z.object({
   success: z.boolean(),

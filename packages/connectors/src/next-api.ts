@@ -2,6 +2,7 @@ import { BaseRequester } from './base-requester.ts';
 import type {
   Comment,
   Component,
+  ComponentKick,
   CourseName,
   CrDistributionData,
   Enrollment,
@@ -193,17 +194,20 @@ export class NextApiConnector extends BaseRequester {
     });
   }
 
-  async getEntityComponents() {
-    return await this.request<Component[]>('/entities/components');
+  async getComponents() {
+    return await this.request<Component[]>('/v2/student/components');
   }
 
   async getComponentKicks(
     componentId: string,
     params?: { sort?: string; season?: string; studentId?: number }
   ) {
-    return await this.request(`/entities/components/${componentId}/kicks`, {
-      query: params,
-    });
+    return await this.request<ComponentKick[]>(
+      `/v2/student/components/${componentId}/kicks`,
+      {
+        query: params,
+      }
+    );
   }
 
   async triggerComponentArchiveProcessing(sessionId: string, sessKey: string) {

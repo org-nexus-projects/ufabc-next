@@ -1,10 +1,20 @@
 import type { Types } from 'mongoose';
 
 import type { Component } from '@/models/Component.js';
+import type { StudentCourse } from '@/models/Student.js';
 import type { LeanPopulatedComponent } from '@/repositories/components-repository.js';
-import type { ListComponent } from '@/schemas/v2/components.js';
+import type { ComponentKick, ListComponent } from '@/schemas/v2/components.js';
 
 type LeanComponent = Component & { _id: Types.ObjectId };
+
+export type KickStudent = {
+  cp?: number | null;
+  curso: string;
+  ik: number;
+  reserva: boolean;
+  studentId: number;
+  turno: StudentCourse['turno'];
+};
 
 export class ComponentMapper {
   toResponse(component: LeanComponent, metadata: unknown) {
@@ -63,5 +73,23 @@ export class ComponentMapper {
     return {
       data: components,
     };
+  }
+
+  toKickListResponse(students: KickStudent[]): ComponentKick[] {
+    const kicks: ComponentKick[] = [];
+
+    for (const student of students) {
+      kicks.push({
+        cp: student.cp ?? null,
+        cr: '-',
+        curso: student.curso,
+        ik: student.ik,
+        reserva: student.reserva,
+        studentId: student.studentId,
+        turno: student.turno,
+      });
+    }
+
+    return kicks;
   }
 }

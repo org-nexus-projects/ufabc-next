@@ -1,7 +1,9 @@
+import { currentQuad } from '@next/utils';
 import { Types } from 'mongoose';
 import { z } from 'zod';
 
 import { Component } from '@/models/Component.js';
+import { COURSE_SHIFTS } from '@/models/Student.js';
 
 export const componentArchiveSchema = z
   .object({
@@ -76,3 +78,38 @@ export const pendingGroupUrlResponseSchema = z.union([
     hasGroupUrl: z.boolean(),
   }),
 ]);
+
+const seasonQuerySchema = z
+  .string()
+  .refine((value) => {
+    const [year, quad] = value.split(':');
+    return Boolean(year && quad);
+  })
+  .default(currentQuad());
+
+const kickCriterionSchema = z.enum(['reserva', 'turno', 'ik', 'cp', 'cr']);
+
+export const componentKicksParamsSchema = z.object({
+  componentId: z.coerce.number().int(),
+});
+
+export const componentKicksQuerySchema = z.object({
+  season: seasonQuerySchema,
+  sort: kickCriterionSchema.optional(),
+  studentId: z.coerce.number().optional(),
+});
+
+export const componentKickItemSchema = z.object({
+  cp: z.number().nullable(),
+  cr: z.union([z.literal('-'), z.number()]),
+  curso: z.string(),
+  ik: z.number(),
+  reserva: z.boolean(),
+  studentId: z.number(),
+  turno: z.enum(COURSE_SHIFTS),
+});
+
+export const componentKickListSchema = z.array(componentKickItemSchema);
+
+export type ComponentKick = z.infer<typeof componentKickItemSchema>;
+export type KickCriterion = z.infer<typeof kickCriterionSchema>;

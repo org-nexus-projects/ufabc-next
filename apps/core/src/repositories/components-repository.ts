@@ -186,6 +186,18 @@ export class ComponentsRepository extends BaseRepository {
       .lean<LeanPopulatedComponent[]>({ defaults: false });
   }
 
+  async findLeanByDisciplinaIdAndSeason(disciplinaId: number, season: string) {
+    this.logger.debug(
+      { disciplinaId, season },
+      'Finding lean component by disciplina id and season'
+    );
+
+    return await ComponentModel.findOne({
+      disciplina_id: disciplinaId,
+      season,
+    }).lean();
+  }
+
   async findLeanByOriginKeyAndSeason(originKey: string, season: string) {
     this.logger.debug({ originKey, season }, 'Finding component group url');
 

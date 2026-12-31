@@ -9,6 +9,9 @@ import {
 } from '@/hooks/auth.js';
 import type { ListComponent } from '@/schemas/v2/components.js';
 import {
+  componentKickListSchema,
+  componentKicksParamsSchema,
+  componentKicksQuerySchema,
   listComponentsSchema,
   pendingGroupUrlQuerySchema,
   pendingGroupUrlResponseSchema,
@@ -116,6 +119,61 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
       },
     },
     url: '/components',
+  });
+
+  app.route({
+    handler: async (request, reply) => {
+      const { season } = request.query;
+      const cacheKey = `list:components:${season}`;
+
+      const cached =
+        await request.redisService.getJSON<ListComponent[]>(cacheKey);
+      if (cached) {
+        return await reply.status(200).send(cached);
+      }
+
+      const componentsService = new ComponentsService(request.context);
+      const mappedComponents = await componentsService.listComponents(season);
+
+      await request.redisService.setJSON(cacheKey, mappedComponents, '1h');
+
+      return await reply.status(200).send(mappedComponents);
+    },
+    method: 'GET',
+    preHandler: [studentAuth],
+    schema: {
+      querystring: z.object({
+        season: z.string().default(currentQuad()),
+      }),
+      response: {
+        200: listComponentsSchema,
+      },
+    },
+    url: '/student/components',
+  });
+
+  app.route({
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.listComponentKicks({
+        componentId: request.params.componentId,
+        season: request.query.season,
+        sort: request.query.sort,
+        studentId: request.query.studentId,
+      });
+
+      return await reply.status(200).send(result);
+    },
+    method: 'GET',
+    preHandler: [studentAuth],
+    schema: {
+      params: componentKicksParamsSchema,
+      querystring: componentKicksQuerySchema,
+      response: {
+        200: componentKickListSchema,
+      },
+    },
+    url: '/student/components/:componentId/kicks',
   });
 
   app.route({

@@ -36,6 +36,13 @@ export class StudentsRepository extends BaseRepository {
     return student !== null;
   }
 
+  async existsByAlunoIdAndSeason(alunoId: number, season: string) {
+    this.logger.debug({ alunoId, season }, 'Checking if student id exists');
+
+    const student = await StudentModel.exists({ aluno_id: alunoId, season });
+    return student !== null;
+  }
+
   async findByRaAndSeason(ra: number, season: string) {
     this.logger.debug({ ra, season }, 'Finding student by ra and season');
 
