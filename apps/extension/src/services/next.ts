@@ -6,6 +6,7 @@ import type {
 } from '@next/connectors/schemas/next-api';
 import { logger } from '@/utils/logger';
 import { storage } from '#imports';
+import { FetchError } from 'ofetch';
 
 export type { Component, MatriculaStudent, UpdatedStudent };
 export type { Student } from './ufabc-parser';
@@ -171,10 +172,29 @@ export async function getComponents() {
   return nextApiConnector.getEntityComponents();
 }
 
-export async function getKicksInfo(kickId: string, studentId?: number) {
+async function requestKicks(kickId: string, studentId?: number) {
   return (await nextApiConnector.getComponentKicks(kickId, {
     studentId,
   })) as unknown as KicksInfo[];
+}
+
+export async function getKicksInfo(
+  kickId: string,
+  studentId?: number,
+  sessionId?: string | null
+) {
+  try {
+    return await requestKicks(kickId, studentId);
+  } catch (error) {
+    const isUnauthorized = error instanceof FetchError && error.status === 401;
+
+    if (!isUnauthorized || !sessionId) {
+      throw error;
+    }
+
+    await exchangeStudentSession('matricula', { sessionId });
+    return await requestKicks(kickId, studentId);
+  }
 }
 
 export type KicksInfo = {

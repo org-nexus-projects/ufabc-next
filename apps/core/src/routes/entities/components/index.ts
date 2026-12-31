@@ -3,7 +3,7 @@ import type { preHandlerAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { orderBy as LodashOrderBy } from 'lodash-es';
 
-import { validateInternalTokenAuthHook } from '@/hooks/auth.js';
+import { studentAuth, validateInternalTokenAuthHook } from '@/hooks/auth.js';
 import { type Component, ComponentModel } from '@/models/Component.js';
 import { StudentModel } from '@/models/Student.js';
 import type { SubjectDocument } from '@/models/Subject.js';
@@ -88,7 +88,7 @@ const plugin: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     '/:componentId/kicks',
-    { preHandler: [validateStudent], schema: listKickedSchema },
+    { preHandler: [studentAuth, validateStudent], schema: listKickedSchema },
     async (request, reply) => {
       const component = await ComponentModel.findOne({
         season: request.query.season,
