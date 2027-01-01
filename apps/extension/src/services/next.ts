@@ -2,14 +2,20 @@ import { NextApiConnector } from '@next/connectors/next-api';
 import type {
   Component,
   ComponentKick,
+  ComponentRequests,
   MatriculaStudent,
   UpdatedStudent,
 } from '@next/connectors/schemas/next-api';
 import { logger } from '@/utils/logger';
 import { storage } from '#imports';
 
-export type { Component, ComponentKick, MatriculaStudent, UpdatedStudent };
-export type { Student } from './ufabc-parser';
+export type {
+  Component,
+  ComponentKick,
+  ComponentRequests,
+  MatriculaStudent,
+  UpdatedStudent,
+};
 
 export type SigHistory = {
   ra: string;
@@ -174,6 +180,10 @@ export async function getComponentOffers() {
 
 export async function getComponents() {
   return nextApiConnector.getComponents();
+}
+
+export async function getComponentRequests() {
+  return nextApiConnector.getComponentRequests();
 }
 
 export async function getKicksInfo(kickId: string, studentId?: number) {

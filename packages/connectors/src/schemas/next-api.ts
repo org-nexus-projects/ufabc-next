@@ -402,6 +402,13 @@ export const componentSchema = z.object({
 });
 export type Component = z.infer<typeof componentSchema>;
 
+export const componentRequestsSchema = z.object({
+  disciplina_id: z.number(),
+  isEnrolled: z.boolean(),
+  requisicoes: z.number(),
+});
+export type ComponentRequests = z.infer<typeof componentRequestsSchema>;
+
 export const componentKickSchema = z.object({
   cp: z.number().nullable(),
   cr: z.union([z.literal('-'), z.number()]),

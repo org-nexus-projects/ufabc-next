@@ -81,6 +81,12 @@ export type ComponentOverviewStatistics = {
   deficit: number;
 };
 
+export type ComponentRequestsRow = {
+  disciplina_id: number;
+  isEnrolled: boolean;
+  requisicoes: number;
+};
+
 export type ComponentStatisticsListResult<T> = {
   data: T[];
   total: number;
@@ -228,6 +234,24 @@ export class ComponentsRepository extends BaseRepository {
     );
 
     return result.matchedCount > 0;
+  }
+
+  async findRequestsBySeason(season: string, studentId: number | null) {
+    this.logger.debug({ season }, 'Finding component requests by season');
+
+    const enrolledStudentIds = { $ifNull: ['$alunos_matriculados', []] };
+
+    return await ComponentModel.aggregate<ComponentRequestsRow>([
+      { $match: { disciplina_id: { $ne: null }, season } },
+      {
+        $project: {
+          _id: 0,
+          disciplina_id: 1,
+          isEnrolled: { $in: [studentId, enrolledStudentIds] },
+          requisicoes: { $size: enrolledStudentIds },
+        },
+      },
+    ]);
   }
 
   async findPopulatedBySeason(season: string) {

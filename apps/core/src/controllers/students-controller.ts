@@ -2,6 +2,8 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { studentAuth } from '@/hooks/auth.js';
 import {
+  componentRequestsQuerySchema,
+  componentRequestsResponseSchema,
   getStudentResponseSchema,
   sigaaSyncHeadersSchema,
   sigaaSyncResponseSchema,
@@ -44,6 +46,25 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
       response: { 200: getStudentResponseSchema },
     },
     url: '/students',
+  });
+
+  app.route({
+    handler: async (request, reply) => {
+      const studentsService = new StudentsService(request.context);
+      const result = await studentsService.listComponentRequests(
+        request.student,
+        request.query.season
+      );
+
+      return await reply.status(200).send(result);
+    },
+    method: 'GET',
+    preHandler: [studentAuth],
+    schema: {
+      querystring: componentRequestsQuerySchema,
+      response: { 200: componentRequestsResponseSchema },
+    },
+    url: '/students/components',
   });
 
   app.route({

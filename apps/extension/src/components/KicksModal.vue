@@ -131,10 +131,11 @@
 import {
   getComponentOffers,
   getKicksInfo,
+  type ComponentRequests,
   type KicksInfo,
   type MatriculaStudent,
 } from '@/services/next';
-import type { UfabcParserComponent } from '@/services/ufabc-parser';
+import type { UfabcParserComponent } from '@next/connectors/schemas/ufabc-parser';
 import { findIdeais, findSeasonKey } from '@/utils/season';
 import { orderBy } from 'lodash-es';
 import { Info } from 'lucide-vue-next';
@@ -164,6 +165,7 @@ type TableData = {
 const props = defineProps<{
   isOpen: boolean;
   corteId: string | null;
+  componentRequests?: ComponentRequests[];
 }>();
 const emit = defineEmits(['close']);
 
@@ -185,7 +187,6 @@ const headers = ref<Headers[]>([]);
 
 const { state: matriculaStudent } =
   useStorage<MatriculaStudent>('local:fullStudent');
-const matriculas = inject<typeof window.matriculas>('matriculas');
 
 const component = ref({} as UfabcParserComponent);
 
@@ -244,15 +245,16 @@ const transformed = computed(() => {
 });
 
 const kicksForecast = computed(() => {
-  const corteId = props.corteId;
-  if (!corteId || !matriculas || !matriculaStudent.value?.studentId) {
+  const selectedComponent = props.componentRequests?.find(
+    (request) => request.disciplina_id === Number(props.corteId)
+  );
+  if (!selectedComponent || selectedComponent.requisicoes === 0) {
     return;
   }
-  const requests = Object.values(matriculas).reduce(
-    (count, current) => (current.includes(corteId) ? count + 1 : count),
-    0
+  return (
+    (kicks.value.length * component.value?.vacancies) /
+    selectedComponent.requisicoes
   );
-  return (kicks.value.length * component.value?.vacancies) / requests;
 });
 
 function resort() {
@@ -282,7 +284,7 @@ function removedFilter(value: string) {
 }
 
 function tableRowClassname({ row, rowIndex }: TableData) {
-  if (row.studentId === matriculaStudent.value?.studentId) {
+  if (row.studentId === studentId) {
     return 'aluno-row';
   }
 

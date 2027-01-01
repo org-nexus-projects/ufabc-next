@@ -19,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VITE_UFABC_NEXT_URL: ${{ secrets.VITE_UFABC_NEXT_URL }}
-      VITE_UFABC_PARSER_URL: ${{ secrets.VITE_UFABC_PARSER_URL }}
       VITE_LOG_LEVEL: ${{ secrets.VITE_LOG_LEVEL }}
     steps:
       - uses: actions/checkout@v4

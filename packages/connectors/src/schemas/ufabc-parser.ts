@@ -70,12 +70,6 @@ export type UfabcParserTeacherResponse = z.infer<
   typeof ufabcParserTeacherResponseSchema
 >;
 
-export const ufabcParserEnrolledSchema = z.record(
-  z.string(),
-  z.array(z.number())
-);
-export type UfabcParserEnrolled = z.infer<typeof ufabcParserEnrolledSchema>;
-
 export const ufabcParserEnrollmentStudentComponentSchema = z.object({
   campus: z.enum(['sa', 'sbc']),
   class: z.string(),

@@ -5,6 +5,7 @@ import type {
   Comment,
   Component,
   ComponentKick,
+  ComponentRequests,
   CourseName,
   Enrollment,
   GetCommentResponse,
@@ -202,6 +203,10 @@ export class NextApiConnector extends BaseRequester {
 
   async getComponents() {
     return await this.request<Component[]>('/v2/student/components');
+  }
+
+  async getComponentRequests() {
+    return await this.request<ComponentRequests[]>('/v2/students/components');
   }
 
   async getComponentKicks(
