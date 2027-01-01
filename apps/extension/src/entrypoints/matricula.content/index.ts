@@ -1,5 +1,4 @@
 import './style.css';
-import { getUFEnrolled } from '@/services/ufabc-parser';
 import UFABCMatricula from '@/entrypoints/matricula.content/UFABC-Matricula.vue';
 import HighchartsVue from 'highcharts-vue';
 import { VueQueryPlugin } from '@tanstack/vue-query';
@@ -91,16 +90,13 @@ async function mountUFABCMatriculaFilters(
     position: 'inline',
     anchor: '#meio',
     append: 'first',
-    async onMount(container, _shadow, _shadowhost) {
+    onMount(container, _shadow, _shadowhost) {
       const wrapper = document.createElement('div');
       container.append(wrapper);
 
-      const matriculas = await getUFEnrolled();
-      window.matriculas = matriculas;
       window.sessionId = sessionId;
 
       const app = createApp(UFABCMatricula);
-      app.provide('matriculas', window.matriculas);
       app.provide('sessionId', window.sessionId);
       app.provide('login', login);
 

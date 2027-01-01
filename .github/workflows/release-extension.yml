@@ -39,7 +39,6 @@ jobs:
       VITE_AXIOM_TOKEN: ${{ secrets.EXTENSION_AXIOM_INGEST_TOKEN }}
       VITE_AXIOM_DATASET: ${{ secrets.EXTENSION_AXIOM_DATASET }}
       VITE_UFABC_NEXT_URL: ${{ secrets.VITE_UFABC_NEXT_URL }}
-      VITE_UFABC_PARSER_URL: ${{ secrets.VITE_UFABC_PARSER_URL }}
       VITE_LOG_LEVEL: ${{ secrets.VITE_LOG_LEVEL }}
     outputs:
       is_release: ${{ github.event_name == 'workflow_dispatch' && !inputs.dryRun }}

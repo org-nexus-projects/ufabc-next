@@ -23,6 +23,8 @@ const studentId = randomInt(50_000, 99_999);
 const studentA = randomInt(11_000_000, 11_999_999);
 const studentB = randomInt(12_000_000, 12_999_999);
 const studentC = randomInt(13_000_000, 13_999_999);
+const enrolledStudentRa = randomInt(21_000_000, 21_999_999);
+const viewerRa = randomInt(24_000_000, 24_999_999);
 const studentIds = [studentA, studentB, studentC, studentId];
 const teacherIds: string[] = [];
 const subjectIds: string[] = [];
@@ -30,13 +32,13 @@ const subjectIds: string[] = [];
 let stack: TestStack;
 let app: FastifyInstance;
 
-function signInStudent(login = 'student.kicks') {
+function signInStudent(ra = studentId) {
   return app.jwt.student.sign({
     aud: STUDENT_SESSION_AUDIENCE,
-    ra: String(studentId),
+    ra: String(ra),
     scope: STUDENT_SESSION_SCOPE,
     src: 'matricula',
-    sub: login,
+    sub: 'student.kicks',
   });
 }
 
@@ -97,7 +99,7 @@ describe('Student components v2', () => {
           },
         ],
         login: `student.a.${randomUUID()}`,
-        ra: randomInt(21_000_000, 21_999_999),
+        ra: enrolledStudentRa,
         season: SEASON,
       },
       {
@@ -144,7 +146,7 @@ describe('Student components v2', () => {
           },
         ],
         login: `viewer.${randomUUID()}`,
-        ra: randomInt(24_000_000, 24_999_999),
+        ra: viewerRa,
         season: SEASON,
       },
     ]);
@@ -188,6 +190,46 @@ describe('Student components v2', () => {
       method: 'GET',
       query: { season: SEASON },
       url: '/v2/student/components',
+    });
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('lists the component requests for an enrolled student', async () => {
+    const response = await app.inject({
+      headers: {
+        authorization: `Bearer ${signInStudent(enrolledStudentRa)}`,
+      },
+      method: 'GET',
+      query: { season: SEASON },
+      url: '/v2/students/components',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      { disciplina_id: disciplinaId, isEnrolled: true, requisicoes: 3 },
+    ]);
+  });
+
+  it('lists the component requests for a student who is not enrolled', async () => {
+    const response = await app.inject({
+      headers: { authorization: `Bearer ${signInStudent(viewerRa)}` },
+      method: 'GET',
+      query: { season: SEASON },
+      url: '/v2/students/components',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      { disciplina_id: disciplinaId, isEnrolled: false, requisicoes: 3 },
+    ]);
+  });
+
+  it('rejects component requests without a student token', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      query: { season: SEASON },
+      url: '/v2/students/components',
     });
 
     expect(response.statusCode).toBe(401);

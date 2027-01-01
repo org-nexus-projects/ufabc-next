@@ -2,6 +2,7 @@ import { currentQuad } from '@next/utils';
 
 import { RedisConnector } from '@/connectors/redis.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
+import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { HistoriesRepository } from '@/repositories/histories-repository.js';
 import { StudentSyncRepository } from '@/repositories/student-sync-repository.js';
 import { StudentsRepository } from '@/repositories/students-repository.js';
@@ -19,6 +20,7 @@ import { BaseService } from './base-service.js';
 const SIGAA_SYNC_CACHE_TTL = '24h';
 
 export class StudentsService extends BaseService {
+  private readonly componentsRepository: ComponentsRepository;
   private readonly historiesRepository: HistoriesRepository;
   private readonly parserConnector: UfabcParserConnector;
   private readonly redisConnector: RedisConnector;
@@ -29,6 +31,7 @@ export class StudentsService extends BaseService {
 
   constructor(context: AppContext) {
     super(context);
+    this.componentsRepository = new ComponentsRepository(context);
     this.historiesRepository = new HistoriesRepository(context);
     this.parserConnector = new UfabcParserConnector(context);
     this.redisConnector = new RedisConnector(context);
@@ -50,6 +53,25 @@ export class StudentsService extends BaseService {
     }
 
     return this.studentMapper.toMatriculaResponse(student);
+  }
+
+  async listComponentRequests(identity: StudentIdentity, season: string) {
+    const ra = await this.resolveRa(identity);
+
+    if (ra === null) {
+      throw new StudentRecordNotFound();
+    }
+
+    const student = await this.studentsRepository.findByRaAndSeason(ra, season);
+
+    if (student === null) {
+      throw new StudentRecordNotFound();
+    }
+
+    return await this.componentsRepository.findRequestsBySeason(
+      season,
+      student.aluno_id ?? null
+    );
   }
 
   async updateStudent({

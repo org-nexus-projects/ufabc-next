@@ -5,8 +5,6 @@
   "type": "module",
   "exports": {
     "./base-requester": "./src/base-requester.ts",
-    "./errors": "./src/errors/index.ts",
-    "./ufabc-parser": "./src/ufabc-parser.ts",
     "./ufabc-matricula": "./src/ufabc-matricula.ts",
     "./sigaa": "./src/sigaa.ts",
     "./ai-proxy": "./src/ai-proxy.ts",
@@ -23,8 +21,8 @@
     "tsc": "tsgo --noEmit"
   },
   "dependencies": {
-    "ofetch": "catalog:",
     "@next/logger": "workspace:*",
+    "ofetch": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
