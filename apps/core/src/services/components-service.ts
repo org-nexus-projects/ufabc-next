@@ -1,7 +1,10 @@
 import { orderBy } from 'lodash-es';
 
 import { QueueConnector } from '@/connectors/queue-connector.js';
+import { RedisConnector } from '@/connectors/redis.js';
+import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import {
+  COMPONENT_OFFERS_CACHE_TTL,
   INTERDISCIPLINARY_COURSE_NAMES,
   JOB_NAMES,
   LEGACY_KICK_ORDER_SEASONS,
@@ -30,6 +33,7 @@ import {
 } from '@/repositories/students-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
 import type {
+  ComponentOffer,
   ComponentStatisticsListQuery,
   KickCriterion,
 } from '@/schemas/v2/components.js';
@@ -46,7 +50,9 @@ export class ComponentsService extends BaseService {
   private readonly componentsRepository: ComponentsRepository;
   private readonly engine: ArchiveEngine;
   private readonly enrollmentsRepository: EnrollmentsRepository;
+  private readonly parserConnector: UfabcParserConnector;
   private readonly queueConnector: QueueConnector;
+  private readonly redisConnector: RedisConnector;
   private readonly studentsRepository: StudentsRepository;
   private readonly usersRepository: UsersRepository;
 
@@ -57,7 +63,9 @@ export class ComponentsService extends BaseService {
     this.componentsRepository = new ComponentsRepository(context);
     this.engine = new ArchiveEngine(context);
     this.enrollmentsRepository = new EnrollmentsRepository(context);
+    this.parserConnector = new UfabcParserConnector(context);
     this.queueConnector = new QueueConnector(context);
+    this.redisConnector = new RedisConnector(context);
     this.studentsRepository = new StudentsRepository(context);
     this.usersRepository = new UsersRepository(context);
   }
@@ -103,6 +111,27 @@ export class ComponentsService extends BaseService {
       await this.componentsRepository.findPopulatedBySeason(season);
 
     return this.componentMapper.toListResponse(components);
+  }
+
+  async listComponentOffers(season: string) {
+    const cacheKey = `list:component-offers:${season}`;
+    const cachedOffers =
+      await this.redisConnector.getJSON<ComponentOffer[]>(cacheKey);
+
+    if (cachedOffers !== null) {
+      return cachedOffers;
+    }
+
+    const components = await this.parserConnector.getComponentsBySeason(season);
+    const offers = this.componentMapper.toOfferListResponse(components);
+
+    await this.redisConnector.setJSON(
+      cacheKey,
+      offers,
+      COMPONENT_OFFERS_CACHE_TTL
+    );
+
+    return offers;
   }
 
   async listStudentComponents(season: string) {

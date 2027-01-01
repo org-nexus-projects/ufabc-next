@@ -1,10 +1,12 @@
 import type { Types } from 'mongoose';
 
+import type { UfabcParserComponent } from '@/connectors/ufabc-parser.js';
 import type { Component } from '@/models/Component.js';
 import type { StudentCourse } from '@/models/Student.js';
 import type { LeanPopulatedComponent } from '@/repositories/components-repository.js';
 import type {
   ComponentKick,
+  ComponentOffer,
   ListComponent,
   StudentComponent,
 } from '@/schemas/v2/components.js';
@@ -66,6 +68,37 @@ export class ComponentMapper {
     }
 
     return mappedComponents;
+  }
+
+  toOfferListResponse(components: UfabcParserComponent[]): ComponentOffer[] {
+    const offers: ComponentOffer[] = [];
+
+    for (const component of components) {
+      offers.push({
+        alternateUfabcComponentId: component.alternateUfabcComponentId,
+        campus: component.campus,
+        componentClass: component.componentClass,
+        componentKey: component.componentKey,
+        courses: component.courses,
+        credits: component.credits,
+        freshmanVacancies: component.freshmanVacancies,
+        highDemand: component.highDemand,
+        name: component.name,
+        season: component.season,
+        shift: component.shift,
+        subjectKey: component.subjectKey,
+        teachers: component.teachers,
+        timetable: component.timetable,
+        tpi: component.tpi,
+        ufClassroomCode: component.ufClassroomCode,
+        ufComponentCode: component.ufComponentCode,
+        ufComponentId: component.ufComponentId,
+        vacancies: component.vacancies,
+        veteranVacancies: component.veteranVacancies,
+      });
+    }
+
+    return offers;
   }
 
   toStudentListResponse(

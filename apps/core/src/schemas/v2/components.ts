@@ -49,6 +49,69 @@ export const listComponentsSchema = z.array(listComponentItemSchema);
 
 export type ListComponent = z.infer<typeof listComponentItemSchema>;
 
+export const componentOffersQuerySchema = z.object({
+  season: z
+    .string()
+    .regex(/^\d{4}:[123]$/)
+    .default(() => currentQuad()),
+});
+
+export const componentOfferSchema = z.object({
+  alternateUfabcComponentId: z.number().nullable(),
+  campus: z.string(),
+  componentClass: z.string(),
+  componentKey: z.string(),
+  courses: z
+    .array(
+      z.object({
+        UFCourseId: z.number(),
+        category: z.string(),
+        name: z.string().nullish(),
+      })
+    )
+    .nullable(),
+  credits: z.number(),
+  freshmanVacancies: z.number().nullable(),
+  highDemand: z.boolean().nullable(),
+  name: z.string(),
+  season: z.string(),
+  shift: z.string(),
+  subjectKey: z.string(),
+  teachers: z.array(
+    z.object({
+      isSecondary: z.boolean(),
+      name: z.string(),
+      role: z.string(),
+    })
+  ),
+  timetable: z.array(
+    z.object({
+      classroomCode: z.string().nullable(),
+      dayOfTheWeek: z.string().nullable(),
+      endTime: z.string().nullable(),
+      frequency: z.string().nullable(),
+      periodicity: z.string().nullable(),
+      scheduleType: z.string().nullable(),
+      startTime: z.string().nullable(),
+      unparsed: z.string().nullable(),
+    })
+  ),
+  tpi: z.object({
+    individual: z.number(),
+    practice: z.number(),
+    theory: z.number(),
+  }),
+  ufClassroomCode: z.string(),
+  ufComponentCode: z.string(),
+  ufComponentId: z.number(),
+  vacancies: z.number(),
+  veteranVacancies: z.number().nullable(),
+});
+
+export const componentOffersResponseSchema = z.array(componentOfferSchema);
+
+export type ComponentOffer = z.infer<typeof componentOfferSchema>;
+
 export const studentComponentItemSchema = z.object({
   disciplina_id: z.number(),
   pratica: z.string().nullable(),

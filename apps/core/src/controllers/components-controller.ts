@@ -17,6 +17,8 @@ import {
   componentKickListSchema,
   componentKicksParamsSchema,
   componentKicksQuerySchema,
+  componentOffersQuerySchema,
+  componentOffersResponseSchema,
   componentStatisticsListQuerySchema,
   componentStatisticsOverviewResponseSchema,
   componentStatisticsSeasonQuerySchema,
@@ -136,6 +138,25 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
       },
     },
     url: '/components',
+  });
+
+  app.route({
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const offers = await componentsService.listComponentOffers(
+        request.query.season
+      );
+
+      return await reply.status(200).send(offers);
+    },
+    method: 'GET',
+    schema: {
+      querystring: componentOffersQuerySchema,
+      response: {
+        200: componentOffersResponseSchema,
+      },
+    },
+    url: '/components/offers',
   });
 
   app.route({
