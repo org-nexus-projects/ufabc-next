@@ -92,4 +92,22 @@ describe('UfabcParserConnector', () => {
     );
     expect(headers.get('x-api-key')).toBe(Config.UFABC_PARSER_API_KEY);
   });
+
+  it('sends the client credentials when listing components by season', async () => {
+    const { connector, request } = captureRequest();
+
+    await connector.getComponentsBySeason('2027:1');
+
+    const [url, options] = request.mock.calls[0] as unknown as [
+      string,
+      { query: { season: string } },
+    ];
+    const headers = getSentHeaders(request);
+    expect(url).toBe('/v2/components');
+    expect(options.query).toEqual({ season: '2027:1' });
+    expect(headers.get('requester-key')).toBe(
+      Config.UFABC_PARSER_REQUESTER_KEY
+    );
+    expect(headers.get('x-api-key')).toBe(Config.UFABC_PARSER_API_KEY);
+  });
 });

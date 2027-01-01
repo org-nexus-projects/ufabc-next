@@ -47,6 +47,7 @@ export const STUDENT_SESSION_SCOPE = 'student';
 export const STUDENT_SESSION_AUDIENCE = 'ufabc-next-student';
 export const STUDENT_SESSION_CACHE_TTL = '20 minutes';
 export const INVALID_STUDENT_SESSION_CACHE_TTL = '60 seconds';
+export const COMPONENT_OFFERS_CACHE_TTL = '5 minutes';
 export const BACKOFFICE_TOKEN_TTL_SECONDS = 2 * 60 * 60;
 
 export const TRUSTED_PROXIES = ['loopback', 'uniquelocal'];

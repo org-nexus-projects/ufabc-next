@@ -19,7 +19,7 @@ type StudentComponent = {
 };
 type UFProcessorEnrollment = Record<StudentRA, StudentComponent[]>;
 
-type UfabcParserComponent = {
+export type UfabcParserComponent = {
   componentKey: string;
   subjectKey: string;
   name: string;
@@ -30,6 +30,9 @@ type UfabcParserComponent = {
   campus: 'sbc' | 'sa';
   shift: 'morning' | 'night';
   vacancies: number;
+  freshmanVacancies: number | null;
+  veteranVacancies: number | null;
+  highDemand: boolean | null;
   componentClass: string;
   season: string;
   ufClassroomCode: string;
@@ -49,6 +52,7 @@ type UfabcParserComponent = {
     unparsed: string | null;
   }>;
   courses: Array<{
+    name?: string | null;
     UFCourseId: number;
     category: 'limited' | 'mandatory';
   }> | null;
@@ -121,6 +125,13 @@ export class UfabcParserConnector extends BaseRequester {
       }
     );
     return enrollments;
+  }
+
+  async getComponentsBySeason(season: string) {
+    return await this.request<UfabcParserComponent[]>('/v2/components', {
+      headers: this.createHeaders(),
+      query: { season },
+    });
   }
 
   async getComponentByKey(componentKey: string) {
