@@ -42,7 +42,7 @@ jobs:
       VITE_LOG_LEVEL: ${{ secrets.VITE_LOG_LEVEL }}
     outputs:
       is_release: ${{ github.event_name == 'workflow_dispatch' && !inputs.dryRun }}
-      previous_tag: ${{ steps.version.outputs.previous_tag }}
+      previous_version: ${{ steps.version.outputs.previous_version }}
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
@@ -66,10 +66,11 @@ jobs:
           BUMP: ${{ inputs.bump || 'patch' }}
         run: |
           previous_tag=$(git tag --list 'extension-v*' --sort=-v:refname | head -n 1)
-          npm version "${previous_tag#extension-v}" --no-git-tag-version --allow-same-version
+          previous_version="${previous_tag#extension-v}"
+          npm version "$previous_version" --no-git-tag-version --allow-same-version
           npm version "$BUMP" --no-git-tag-version
           version=$(node -p "require('./package.json').version")
-          echo "previous_tag=$previous_tag" >> "$GITHUB_OUTPUT"
+          echo "previous_version=$previous_version" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "$previous_tag -> $version" >> "$GITHUB_STEP_SUMMARY"
 
@@ -110,7 +111,7 @@ jobs:
       - name: Create tag and GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          PREVIOUS_TAG: ${{ needs.build.outputs.previous_tag }}
+          PREVIOUS_TAG: extension-v${{ needs.build.outputs.previous_version }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           git log "$PREVIOUS_TAG..$GITHUB_SHA" --format='- %s' -- \
