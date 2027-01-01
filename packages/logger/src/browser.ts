@@ -6,7 +6,7 @@ import { redactError } from './redaction'
 export type Env = 'dev' | 'production'
 
 const DEFAULT_LEVEL: Record<Env, string> = { dev: 'debug', production: 'info' }
-const TRANSMIT_LEVEL: Record<Env, string> = { dev: 'debug', production: 'warn' }
+const TRANSMIT_LEVEL: Record<Env, string> = { dev: 'debug', production: 'info' }
 
 const LEVEL_MAP: Record<string, number> = {
   trace: 10,
