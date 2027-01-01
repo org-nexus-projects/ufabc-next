@@ -12,6 +12,10 @@ export default defineBackground(() => {
     accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS',
   });
 
+  browser.runtime.onUpdateAvailable.addListener(() => {
+    browser.runtime.reload();
+  });
+
   onMessage('getToken', async ({ data }) => {
     const url = new URL(data.pageURL);
     const cookie = await browser.cookies.get({
