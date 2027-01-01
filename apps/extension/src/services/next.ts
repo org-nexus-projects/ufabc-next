@@ -168,6 +168,10 @@ export async function getTeacherReviews(teacherId: string) {
   )) as unknown as TeacherReview;
 }
 
+export async function getComponentOffers() {
+  return nextApiConnector.getComponentOffers();
+}
+
 export async function getComponents() {
   return nextApiConnector.getComponents();
 }

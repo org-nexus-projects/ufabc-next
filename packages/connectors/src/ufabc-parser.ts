@@ -17,46 +17,6 @@ type StudentComponent = {
 };
 type UFProcessorEnrollment = Record<StudentRA, StudentComponent[]>;
 
-type UfabcParserComponent = {
-  componentKey: string;
-  subjectKey: string;
-  name: string;
-  credits: number;
-  ufComponentId: number;
-  alternateUfabcComponentId: number | null;
-  ufComponentCode: string;
-  campus: 'sbc' | 'sa';
-  shift: 'morning' | 'night';
-  vacancies: number;
-  componentClass: string;
-  season: string;
-  ufClassroomCode: string;
-  tpi: {
-    theory: number;
-    practice: number;
-    individual: number;
-  };
-  timetable: Array<{
-    dayOfTheWeek: string;
-    startTime: string;
-    endTime: string;
-    periodicity: string;
-    classroomCode: string | null;
-    scheduleType: string | null;
-    frequency: string | null;
-    unparsed: string | null;
-  }>;
-  courses: Array<{
-    UFCourseId: number;
-    category: 'limited' | 'mandatory';
-  }> | null;
-  teachers: Array<{
-    name: string;
-    role: 'professor' | 'practice';
-    isSecondary: boolean;
-  }>;
-};
-
 type SyncStudentParams = {
   sessionId: string;
   viewId: string;
@@ -116,24 +76,6 @@ export class UfabcParserConnector extends BaseRequester {
       {
         query: {
           componentId,
-        },
-      }
-    );
-    return response;
-  }
-
-  async getComponents(componentKey?: string) {
-    if (!componentKey) {
-      const response =
-        await this.request<UfabcParserComponent[]>('/v2/components');
-      return response;
-    }
-
-    const response = await this.request<UfabcParserComponent[]>(
-      '/v2/components',
-      {
-        query: {
-          componentKey,
         },
       }
     );

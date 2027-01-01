@@ -129,14 +129,12 @@
 
 <script setup lang="ts">
 import {
+  getComponentOffers,
   getKicksInfo,
   type KicksInfo,
   type MatriculaStudent,
 } from '@/services/next';
-import {
-  getUFComponents,
-  type UfabcParserComponent,
-} from '@/services/ufabc-parser';
+import type { UfabcParserComponent } from '@/services/ufabc-parser';
 import { findIdeais, findSeasonKey } from '@/utils/season';
 import { orderBy } from 'lodash-es';
 import { Info } from 'lucide-vue-next';
@@ -191,9 +189,9 @@ const matriculas = inject<typeof window.matriculas>('matriculas');
 
 const component = ref({} as UfabcParserComponent);
 
-const { data: ufabcComponents } = useQuery({
-  queryKey: ['ufabcComponents'],
-  queryFn: getUFComponents,
+const { data: componentOffers } = useQuery({
+  queryKey: ['componentOffers'],
+  queryFn: getComponentOffers,
   staleTime: 1000 * 60 * 5,
   gcTime: 1000 * 60 * 30,
   enabled: computed(() => props.isOpen),
@@ -299,20 +297,29 @@ function tableRowClassname({ row, rowIndex }: TableData) {
   return 'probably-kicked-row';
 }
 
+function selectComponent() {
+  const selectedOffer = componentOffers.value?.find(
+    (offer) => offer.ufComponentId === Number(props.corteId)
+  );
+  component.value = selectedOffer ?? ({} as UfabcParserComponent);
+}
+
 watch(
   () => props.isOpen,
-  async (newIsOpen) => {
+  (newIsOpen) => {
     if (newIsOpen && props.corteId) {
+      selectComponent();
       headers.value = defaultHeaders.value;
-      const match = ufabcComponents.value?.find(
-        (c) => c.ufComponentId === Number.parseInt(props.corteId!)
-      );
-      if (match) {
-        component.value = match;
-      }
     }
   }
 );
+
+watch(componentOffers, () => {
+  if (props.isOpen && props.corteId) {
+    selectComponent();
+    resort();
+  }
+});
 
 watch(kicksData, (newData) => {
   if (newData) {
