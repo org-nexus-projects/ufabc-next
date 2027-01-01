@@ -110,4 +110,28 @@ describe('UfabcParserConnector', () => {
     );
     expect(headers.get('x-api-key')).toBe(Config.UFABC_PARSER_API_KEY);
   });
+
+  it('sends the client credentials when reading a component by key', async () => {
+    const { connector, request } = captureRequest();
+
+    await connector.getComponentByKey('component-key');
+
+    const headers = getSentHeaders(request);
+    expect(headers.get('requester-key')).toBe(
+      Config.UFABC_PARSER_REQUESTER_KEY
+    );
+    expect(headers.get('x-api-key')).toBe(Config.UFABC_PARSER_API_KEY);
+  });
+
+  it('sends the client credentials when reading a component by classroom code', async () => {
+    const { connector, request } = captureRequest();
+
+    await connector.getComponentByClassroomCode('2027:1', 'NA1TST0001-24SA');
+
+    const headers = getSentHeaders(request);
+    expect(headers.get('requester-key')).toBe(
+      Config.UFABC_PARSER_REQUESTER_KEY
+    );
+    expect(headers.get('x-api-key')).toBe(Config.UFABC_PARSER_API_KEY);
+  });
 });

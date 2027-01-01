@@ -138,6 +138,7 @@ export class UfabcParserConnector extends BaseRequester {
     const response = await this.request<UfabcParserComponent[]>(
       '/v2/components',
       {
+        headers: this.createHeaders(),
         query: {
           componentKey,
         },
@@ -150,6 +151,7 @@ export class UfabcParserConnector extends BaseRequester {
     const response = await this.request<UfabcParserComponent[]>(
       '/v2/components',
       {
+        headers: this.createHeaders(),
         query: { season, ufClassroomCode },
       }
     );
