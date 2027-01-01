@@ -30,6 +30,7 @@ import type {
   UserConfirmResponse,
   WhatsappTokenResponse,
 } from './schemas/next-api.ts';
+import type { UfabcParserComponent } from './schemas/ufabc-parser.ts';
 
 export type NextApiConnectorOptions = {
   baseURL: string;
@@ -193,6 +194,10 @@ export class NextApiConnector extends BaseRequester {
     return await this.request<SearchComponentItem[]>('/v2/components', {
       query,
     });
+  }
+
+  async getComponentOffers() {
+    return await this.request<UfabcParserComponent[]>('/v2/components/offers');
   }
 
   async getComponents() {

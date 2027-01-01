@@ -47,7 +47,3 @@ export async function getUFEnrolled() {
 
   return result;
 }
-
-export async function getUFComponents() {
-  return ufabcParserConnector.getComponents();
-}
