@@ -174,6 +174,19 @@ export const updateGroupUrlResponseSchema = z.object({
   season: z.string(),
 });
 
+export const groupUrlsQuerySchema = z.object({
+  season: z.string().default(() => currentQuad()),
+});
+
+export const componentGroupUrlSchema = z.object({
+  groupURL: z.string(),
+  uf_cod_turma: z.string(),
+});
+
+export const componentGroupUrlListSchema = z.array(componentGroupUrlSchema);
+
+export type ComponentGroupUrl = z.infer<typeof componentGroupUrlSchema>;
+
 const seasonQuerySchema = z
   .string()
   .refine((value) => {

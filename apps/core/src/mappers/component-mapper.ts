@@ -5,6 +5,7 @@ import type { Component } from '@/models/Component.js';
 import type { StudentCourse } from '@/models/Student.js';
 import type { LeanPopulatedComponent } from '@/repositories/components-repository.js';
 import type {
+  ComponentGroupUrl,
   ComponentKick,
   ComponentOffer,
   ListComponent,
@@ -137,6 +138,32 @@ export class ComponentMapper {
     return {
       data: components,
     };
+  }
+
+  toGroupUrlListResponse(
+    components: Array<{
+      groupURL?: string | null;
+      uf_cod_turma?: string | null;
+    }>
+  ): ComponentGroupUrl[] {
+    const groupUrls: ComponentGroupUrl[] = [];
+
+    for (const component of components) {
+      if (
+        typeof component.uf_cod_turma !== 'string' ||
+        typeof component.groupURL !== 'string' ||
+        component.groupURL.length === 0
+      ) {
+        continue;
+      }
+
+      groupUrls.push({
+        groupURL: component.groupURL,
+        uf_cod_turma: component.uf_cod_turma,
+      });
+    }
+
+    return groupUrls;
   }
 
   toKickListResponse(students: KickStudent[]): ComponentKick[] {

@@ -275,6 +275,13 @@ export class ComponentsService extends BaseService {
     };
   }
 
+  async listGroupUrls(season: string) {
+    const components =
+      await this.componentsRepository.findGroupUrlsBySeason(season);
+
+    return this.componentMapper.toGroupUrlListResponse(components);
+  }
+
   async updateEnrolledStudents({
     componentKey,
     season,

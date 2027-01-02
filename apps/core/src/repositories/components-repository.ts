@@ -303,6 +303,17 @@ export class ComponentsRepository extends BaseRepository {
     );
   }
 
+  async findGroupUrlsBySeason(season: string) {
+    this.logger.debug({ season }, 'Finding component group urls');
+
+    return await ComponentModel.find({
+      groupURL: { $exists: true, $nin: [null, ''] },
+      season,
+    })
+      .select('groupURL uf_cod_turma -_id')
+      .lean();
+  }
+
   async aggregatePendingGroupUrl(season: string) {
     this.logger.debug({ season }, 'Aggregating pending group url components');
 

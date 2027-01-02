@@ -14,6 +14,7 @@ import type {
 import {
   componentClassStatisticsResponseSchema,
   componentCourseStatisticsResponseSchema,
+  componentGroupUrlListSchema,
   componentKickListSchema,
   componentKicksParamsSchema,
   componentKicksQuerySchema,
@@ -24,6 +25,7 @@ import {
   componentStatisticsSeasonQuerySchema,
   componentStatisticsUsageResponseSchema,
   componentSubjectStatisticsResponseSchema,
+  groupUrlsQuerySchema,
   listComponentsSchema,
   pendingGroupUrlQuerySchema,
   pendingGroupUrlResponseSchema,
@@ -135,6 +137,26 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
       },
     },
     url: '/components/update-group-urls/:originKey',
+  });
+
+  app.route({
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.listGroupUrls(
+        request.query.season
+      );
+
+      return await reply.status(200).send(result);
+    },
+    method: 'GET',
+    preHandler: [validateInternalTokenAuthHook],
+    schema: {
+      querystring: groupUrlsQuerySchema,
+      response: {
+        200: componentGroupUrlListSchema,
+      },
+    },
+    url: '/components/group-urls',
   });
 
   app.route({
