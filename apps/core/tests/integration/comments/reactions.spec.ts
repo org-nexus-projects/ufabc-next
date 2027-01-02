@@ -8,7 +8,7 @@ import { buildApp } from '../../../src/app.js';
 import { CommentModel } from '../../../src/models/Comment.js';
 import { ReactionModel } from '../../../src/models/Reaction.js';
 
-describe('DELETE /comments/reactions/:commentId/:kind', () => {
+describe('DELETE /v2/comments/:commentId/reactions/:kind', () => {
   let stack: TestStack;
   let app: FastifyInstance;
   const userId = new Types.ObjectId();
@@ -58,7 +58,7 @@ describe('DELETE /comments/reactions/:commentId/:kind', () => {
     const response = await app.inject({
       headers: { Authorization: `Bearer ${token}` },
       method: 'DELETE',
-      url: `/comments/reactions/${comment._id}/star`,
+      url: `/v2/comments/${comment._id}/reactions/star`,
     });
 
     const reactions = await ReactionModel.find({ comment: comment._id }).lean();
