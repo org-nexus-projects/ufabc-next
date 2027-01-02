@@ -41,7 +41,7 @@ export async function startTestStack() {
 
   return {
     config: {
-      MONGODB_CONNECTION_URL: mongo.getConnectionString(),
+      MONGODB_CONNECTION_URL: `${mongo.getConnectionString()}?directConnection=true`,
       REDIS_CONNECTION_URL: `redis://default:${redis.getPassword()}@${redis.getHost()}:${redis.getMappedPort(6379)}`,
       LOCALSTACK_ENDPOINT: localstackUrl,
       AWS_REGION: 'us-east-1',

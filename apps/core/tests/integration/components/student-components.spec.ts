@@ -1,7 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -29,7 +27,6 @@ const studentIds = [studentA, studentB, studentC, studentId];
 const teacherIds: string[] = [];
 const subjectIds: string[] = [];
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 function signInStudent(ra = studentId) {
@@ -44,11 +41,8 @@ function signInStudent(ra = studentId) {
 
 describe('Student components v2', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
 
     const teoria = await TeacherModel.create({ name: 'Theory Teacher' });
@@ -161,7 +155,6 @@ describe('Student components v2', () => {
     await TeacherModel.deleteMany({ _id: { $in: teacherIds } });
     await SubjectModel.deleteMany({ _id: { $in: subjectIds } });
     await app.close();
-    await stack.stop();
   });
 
   it('lists components for the student session', async () => {

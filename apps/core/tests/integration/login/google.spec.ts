@@ -1,7 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -33,7 +31,6 @@ vi.mock('ofetch', async (importOriginal) => {
 
 const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60;
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 async function createUser(login: string, permissions: string[] = []) {
@@ -69,17 +66,13 @@ function readSession(location: string | undefined) {
 
 describe('Google login', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await app.close();
-    await stack.stop();
   });
 
   beforeEach(() => {

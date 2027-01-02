@@ -1,10 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
+import { Types } from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildApp } from '@/app.js';
@@ -13,7 +12,6 @@ import { EnrollmentModel } from '@/models/Enrollment.js';
 import { SubjectModel } from '@/models/Subject.js';
 import { TeacherModel } from '@/models/Teacher.js';
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 function signIn(userId: string, ra: number) {
@@ -22,11 +20,8 @@ function signIn(userId: string, ra: number) {
 
 describe('Comments', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
@@ -36,12 +31,11 @@ describe('Comments', () => {
     await SubjectModel.deleteMany({});
     await TeacherModel.deleteMany({});
     await app.close();
-    await stack.stop();
   });
 
   it('creates, lists and updates a comment', async () => {
     const ra = randomInt(11_401_000_000, 11_409_999_999);
-    const userId = randomUUID();
+    const userId = new Types.ObjectId().toString();
     const teacher = await TeacherModel.create({ name: 'Teacher Test' });
     const subject = await SubjectModel.create({
       creditos: 4,
@@ -122,7 +116,7 @@ describe('Comments', () => {
 
   it('adds and removes a reaction', async () => {
     const ra = randomInt(11_401_000_000, 11_409_999_999);
-    const userId = randomUUID();
+    const userId = new Types.ObjectId().toString();
     const teacher = await TeacherModel.create({ name: 'Teacher Test' });
     const subject = await SubjectModel.create({
       creditos: 4,

@@ -1,7 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -18,7 +16,6 @@ const season = `test:${randomUUID()}`;
 const interCourseIds = [11, 16];
 const csCourseId = 30;
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 function buildComponentData(overrides: Record<string, unknown>) {
@@ -34,11 +31,8 @@ function buildComponentData(overrides: Record<string, unknown>) {
 
 describe('Component statistics', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
 
     const subject = await SubjectModel.create({
@@ -145,7 +139,6 @@ describe('Component statistics', () => {
     await ComponentModel.deleteMany({ season });
     await StudentModel.deleteMany({ season });
     await app.close();
-    await stack.stop();
   });
 
   it('returns usage statistics for the season', async () => {

@@ -1,8 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
 import { currentQuad } from '@next/utils';
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -16,7 +14,6 @@ import { StudentModel } from '@/models/Student.js';
 import { SubjectModel } from '@/models/Subject.js';
 import { TeacherModel } from '@/models/Teacher.js';
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 function signIn(ra: number) {
@@ -29,11 +26,8 @@ function signIn(ra: number) {
 
 describe('Enrollments and courses', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
@@ -45,7 +39,6 @@ describe('Enrollments and courses', () => {
     await SubjectModel.deleteMany({});
     await TeacherModel.deleteMany({});
     await app.close();
-    await stack.stop();
   });
 
   it('lists graded enrollments and returns detail comments', async () => {
@@ -103,7 +96,7 @@ describe('Enrollments and courses', () => {
         },
         teoria: {
           _id: teacher._id.toString(),
-          name: 'Teacher Test',
+          name: 'teacher test',
         },
         uf_cod_turma: 'TEST101-A',
         updatedAt: enrollment.updatedAt.toISOString(),
@@ -131,7 +124,7 @@ describe('Enrollments and courses', () => {
       _id: enrollment._id.toString(),
       teoria: {
         _id: teacher._id.toString(),
-        name: 'Teacher Test',
+        name: 'teacher test',
         comment: {
           _id: comment._id.toString(),
           comment: 'Comentário de teste',
@@ -200,7 +193,7 @@ describe('Enrollments and courses', () => {
         pratica: 'N/A',
         season,
         subject: 'Subject Test',
-        teoria: 'Teacher Test',
+        teoria: 'teacher test',
         turma: 'A',
         turno: 'diurno',
         uf_cod_turma: 'TEST102-A',

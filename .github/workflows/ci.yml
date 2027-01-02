@@ -66,3 +66,10 @@ jobs:
 
       - name: Test frontend
         run: pnpm --filter @next/web --fail-if-no-match test
+
+      - name: Test core
+        env:
+          TESTCONTAINERS_REUSE_ENABLE: 'false'
+        run: |
+          pnpm turbo run build --filter=@next/core^...
+          pnpm --filter @next/core --fail-if-no-match test --run

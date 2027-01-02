@@ -1,4 +1,3 @@
-import { startTestStack, type TestStack } from '@next/testing/containers';
 import { fastify, type FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -9,19 +8,15 @@ import { SubjectModel } from '../../../src/models/Subject.js';
 import { TeacherModel } from '../../../src/models/Teacher.js';
 
 describe('GET /v2/components', () => {
-  let stack: TestStack;
   let app: FastifyInstance;
   const TEST_SEASON = '2025:1';
   let testTeacherIds: string[] = [];
   let testSubjectId: string | null = null;
 
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ logger: false });
 
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
 
     await app.ready();
 
@@ -75,7 +70,6 @@ describe('GET /v2/components', () => {
     }
 
     await app.close();
-    await stack.stop();
   });
 
   async function getJwtToken() {

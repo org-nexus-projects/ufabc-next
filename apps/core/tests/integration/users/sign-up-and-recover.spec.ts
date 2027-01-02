@@ -1,6 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-import { startTestStack, type TestStack } from '@next/testing/containers';
 import { fastify, type FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 import {
@@ -28,7 +27,6 @@ vi.mock('@/connectors/email-connector.js', () => ({
   },
 }));
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 function createRa() {
@@ -62,17 +60,13 @@ async function signUp(userId: string, ra: number) {
 
 describe('Accounts', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await app.close();
-    await stack.stop();
   });
 
   beforeEach(() => {
