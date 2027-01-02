@@ -44,6 +44,7 @@ export default defineConfig({
         test: {
           name: 'integration',
           include: ['tests/integration/**/*.spec.ts'],
+          globalSetup: ['./tests/global-setup.ts'],
           setupFiles: ['./tests/setup.ts'],
         },
       },
