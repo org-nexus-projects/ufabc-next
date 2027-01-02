@@ -1,4 +1,4 @@
-import { camelCase, escapeRegExp, startCase } from 'lodash-es';
+import { camelCase, startCase } from 'lodash-es';
 
 import { SubjectModel, type SubjectDocument } from '@/models/Subject.js';
 
@@ -7,36 +7,26 @@ export async function findOrCreateSubject(
   credits: number,
   subjectCode: string
 ): Promise<SubjectDocument> {
-  // Strategy 1: Exact code match
-  let subject = await SubjectModel.findOne({
-    uf_subject_code: { $in: [subjectCode] },
+  const subjectWithCode = await SubjectModel.findOne({
+    uf_subject_code: subjectCode,
   });
-
-  if (subject) {
-    return subject;
+  if (subjectWithCode) {
+    return subjectWithCode;
   }
 
-  // Strategy 2: Name + credits match (case-insensitive)
-  const normalizedName = name.toLowerCase().trim();
-  subject = await SubjectModel.findOne({
-    name: { $regex: `^${escapeRegExp(normalizedName)}$`, $options: 'i' },
-    creditos: credits,
-  });
-
-  if (subject) {
-    // Add new code to existing subject if not already present
-    if (!subject.uf_subject_code.includes(subjectCode)) {
-      subject.uf_subject_code.push(subjectCode);
-      await subject.save();
-    }
-    return subject;
+  // `search` is the name without accents, case or punctuation, and is unique
+  const search = startCase(camelCase(name));
+  const subjectWithName = await SubjectModel.findOne({ search });
+  if (subjectWithName) {
+    subjectWithName.uf_subject_code.push(subjectCode);
+    await subjectWithName.save();
+    return subjectWithName;
   }
 
-  // Strategy 3: Create new subject
   return await SubjectModel.create({
     name,
     creditos: credits,
     uf_subject_code: [subjectCode],
-    search: startCase(camelCase(name)),
+    search,
   });
 }

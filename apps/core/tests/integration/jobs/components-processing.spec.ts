@@ -76,6 +76,9 @@ describe('components processing job', () => {
     app = fastify({ logger: false });
     await app.register(fp(buildApp));
     await app.ready();
+    // Production has these unique indexes, but the model doesn't declare them
+    await SubjectModel.collection.createIndex({ name: 1 }, { unique: true });
+    await SubjectModel.collection.createIndex({ search: 1 }, { unique: true });
   });
 
   afterAll(async () => {
@@ -166,25 +169,22 @@ describe('components processing job', () => {
     expect(unchanged?.uf_subject_code).toEqual(['NHZ6014']);
   });
 
-  it('creates a subject when the credits are different', async () => {
-    const existing = await SubjectModel.create({
+  it('adds the code to a subject with the same name and other credits', async () => {
+    const subject = await SubjectModel.create({
       creditos: 4,
-      name: 'Bases Matemáticas',
+      name: 'bases matemáticas',
       search: 'Bases Matematicas',
       uf_subject_code: ['BIS0003'],
     });
 
     const component = await runComponentJob({
       credits: 2,
-      name: 'Bases Matemáticas',
+      name: 'Bases Matematicas',
       ufComponentCode: 'BCN0402-15',
     });
 
-    const created = await SubjectModel.findOne({
-      uf_subject_code: 'BCN0402',
-    }).lean();
-    expect(component?.subject).toEqual(created?._id);
-    expect(created?._id).not.toEqual(existing._id);
-    expect(created?.search).toBe('Bases Matematicas');
+    const updated = await SubjectModel.findById(subject._id).lean();
+    expect(component?.subject).toEqual(subject._id);
+    expect(updated?.uf_subject_code).toEqual(['BIS0003', 'BCN0402']);
   });
 });
