@@ -87,5 +87,3 @@ export const studentsController: FastifyPluginAsyncZod = async (app) => {
     url: '/students/sigaa',
   });
 };
-
-export default studentsController;
