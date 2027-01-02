@@ -53,6 +53,69 @@ const EAD_SEASONS = [
 const teacherCache = new Map<string, Types.ObjectId | null>();
 
 export class TeachersRepository extends BaseRepository {
+  async findByExternalKey(externalKey: string) {
+    this.logger.debug({ externalKey }, 'Finding teacher by external key');
+
+    return await TeacherModel.findOne({ externalKey });
+  }
+
+  async findBySiape(siape: string) {
+    this.logger.debug({ siape }, 'Finding teacher by siape');
+
+    return await TeacherModel.findOne({ siape });
+  }
+
+  async createTeacher(data: Partial<Teacher>) {
+    this.logger.debug({ name: data.name }, 'Creating teacher');
+
+    return await TeacherModel.create(data);
+  }
+
+  async findUnlinkedTeachers() {
+    this.logger.debug('Finding unlinked teachers');
+
+    return await TeacherModel.find({ externalKey: null });
+  }
+
+  async updateTeacher(
+    teacherId: Types.ObjectId,
+    data: {
+      addAliases?: string[];
+      externalKey?: string;
+      name?: string;
+      siape?: string;
+    }
+  ) {
+    this.logger.debug({ teacherId }, 'Updating teacher');
+
+    const setFields: Partial<Pick<Teacher, 'externalKey' | 'name' | 'siape'>> =
+      {};
+    if (data.name !== undefined) {
+      setFields.name = data.name;
+    }
+    if (data.siape !== undefined) {
+      setFields.siape = data.siape;
+    }
+    if (data.externalKey !== undefined) {
+      setFields.externalKey = data.externalKey;
+    }
+
+    const update: {
+      $addToSet?: { alias: { $each: string[] } };
+      $set?: Partial<Pick<Teacher, 'externalKey' | 'name' | 'siape'>>;
+    } = {};
+    if (Object.keys(setFields).length > 0) {
+      update.$set = setFields;
+    }
+    if (data.addAliases !== undefined && data.addAliases.length > 0) {
+      update.$addToSet = { alias: { $each: data.addAliases } };
+    }
+
+    return await TeacherModel.findByIdAndUpdate(teacherId, update, {
+      new: true,
+    });
+  }
+
   async findOrCreateByName(name: string | null): Promise<Types.ObjectId | null> {
     if (!name) {
       return null;

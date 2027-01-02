@@ -3,7 +3,11 @@ import { Types } from 'mongoose';
 
 import type { Concept } from '@/models/History.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
-import { SubjectModel, type Subject } from '@/models/Subject.js';
+import {
+  SubjectModel,
+  type Subject,
+  type SubjectDocument,
+} from '@/models/Subject.js';
 import { TeacherModel, type Teacher } from '@/models/Teacher.js';
 
 import { BaseRepository } from './base-repository.js';
@@ -38,6 +42,39 @@ export type SubjectReviewStat = {
 };
 
 export class SubjectsRepository extends BaseRepository {
+  async findOrCreateByNameAndCode(
+    name: string,
+    credits: number,
+    subjectCode: string
+  ): Promise<SubjectDocument> {
+    this.logger.debug(
+      { name, subjectCode },
+      'Finding or creating subject by name and code'
+    );
+
+    const subjectWithCode = await SubjectModel.findOne({
+      uf_subject_code: subjectCode,
+    });
+    if (subjectWithCode) {
+      return subjectWithCode;
+    }
+
+    const search = startCase(camelCase(name));
+    const subjectWithName = await SubjectModel.findOne({ search });
+    if (subjectWithName) {
+      subjectWithName.uf_subject_code.push(subjectCode);
+      await subjectWithName.save();
+      return subjectWithName;
+    }
+
+    return await SubjectModel.create({
+      name,
+      creditos: credits,
+      uf_subject_code: [subjectCode],
+      search,
+    });
+  }
+
   async search(q: string) {
     this.logger.debug({ q }, 'Searching subjects');
 

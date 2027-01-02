@@ -22,11 +22,13 @@ import {
   ComponentsRepository,
 } from '@/repositories/components-repository.js';
 import { EnrollmentsRepository } from '@/repositories/enrollments-repository.js';
+import { SubjectsRepository } from '@/repositories/subjects-repository.js';
 import {
   StudentsRepository,
   type StudentCourseGroup,
   type StudentCourseRow,
 } from '@/repositories/students-repository.js';
+import { TeachersRepository } from '@/repositories/teachers-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
 import type {
   ComponentOffer,
@@ -46,6 +48,8 @@ export class ComponentsService extends BaseService {
   private readonly parserConnector: UfabcParserConnector;
   private readonly redisConnector: RedisConnector;
   private readonly studentsRepository: StudentsRepository;
+  private readonly subjectsRepository: SubjectsRepository;
+  private readonly teachersRepository: TeachersRepository;
   private readonly usersRepository: UsersRepository;
 
   constructor(context: AppContext) {
@@ -57,6 +61,8 @@ export class ComponentsService extends BaseService {
     this.parserConnector = new UfabcParserConnector(context);
     this.redisConnector = new RedisConnector(context);
     this.studentsRepository = new StudentsRepository(context);
+    this.subjectsRepository = new SubjectsRepository(context);
+    this.teachersRepository = new TeachersRepository(context);
     this.usersRepository = new UsersRepository(context);
   }
 
@@ -250,6 +256,106 @@ export class ComponentsService extends BaseService {
     if (!updated) {
       throw new ComponentNotFound(componentKey);
     }
+  }
+
+  async syncFromParser(componentKey: string) {
+    const [component] =
+      await this.parserConnector.getComponentByKey(componentKey);
+
+    if (!component) {
+      throw new ComponentNotFound(componentKey);
+    }
+
+    const [subjectCode] = component.ufComponentCode.split('-');
+    const subject = await this.subjectsRepository.findOrCreateByNameAndCode(
+      component.name,
+      component.credits,
+      subjectCode
+    );
+
+    const main = component.teachers.find(
+      (teacher) => teacher.role === 'professor'
+    );
+    const practice = component.teachers.find(
+      (teacher) => teacher.role === 'practice'
+    );
+
+    const teoriaTeacherId = await this.teachersRepository.findOrCreateByName(
+      main?.name ?? null
+    );
+    const praticaTeacherId = await this.teachersRepository.findOrCreateByName(
+      practice?.name ?? null
+    );
+
+    const existingComponent =
+      await this.componentsRepository.findBySeasonAndClassroomCode(
+        component.season,
+        component.ufClassroomCode
+      );
+
+    const tpi = [
+      component.tpi.theory,
+      component.tpi.practice,
+      component.tpi.individual,
+    ];
+    const turno = component.shift === 'morning' ? 'diurno' : 'noturno';
+
+    if (existingComponent) {
+      await this.componentsRepository.updateById(existingComponent._id, {
+        campus: component.campus,
+        disciplina: subject.name,
+        kind: 'api',
+        origin_key: component.componentKey,
+        pratica: praticaTeacherId ?? undefined,
+        subject: subject._id,
+        teoria: teoriaTeacherId ?? undefined,
+        tpi,
+        turma: component.componentClass,
+        turno,
+        vagas: component.vacancies,
+      });
+
+      return {
+        componentId: existingComponent._id,
+        message: 'Component updated successfully',
+      };
+    }
+
+    const [year, quad] = component.season.split(':').map(Number);
+    const obrigatorias: number[] = [];
+    for (const course of component.courses ?? []) {
+      if (course.category === 'mandatory') {
+        obrigatorias.push(course.UFCourseId);
+      }
+    }
+
+    const newComponent = await this.componentsRepository.create({
+      after_kick: [],
+      alunos_matriculados: [],
+      before_kick: [],
+      campus: component.campus,
+      codigo: component.ufComponentCode,
+      disciplina: subject.name ?? component.name,
+      disciplina_id:
+        component.alternateUfabcComponentId ?? component.ufComponentId,
+      ideal_quad: false,
+      kind: 'api',
+      obrigatorias,
+      origin_key: component.componentKey,
+      pratica: praticaTeacherId ?? undefined,
+      quad,
+      season: component.season,
+      subject: subject._id,
+      teoria: teoriaTeacherId ?? undefined,
+      tpi,
+      turma: component.componentClass,
+      turno,
+      uf_cod_turma: component.ufClassroomCode,
+      vagas: component.vacancies,
+      year,
+    });
+
+    return { component: newComponent, created: true };
   }
 
   async listComponentKicks({
