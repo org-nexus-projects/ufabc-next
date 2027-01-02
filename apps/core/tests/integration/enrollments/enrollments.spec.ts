@@ -58,14 +58,19 @@ describe('Enrollments and courses', () => {
       uf_subject_code: ['TEST101'],
     });
     const enrollment = await EnrollmentModel.create({
+      ca_acumulado: 3.5,
       conceito: 'A',
+      cp_acumulado: 0.8,
+      cr_acumulado: 3.4,
       creditos: 4,
       disciplina: 'Subject Test',
+      identifier: 'TEST101-A',
       quad: 1,
       ra,
       season: '2026:1',
       subject: subject._id,
       teoria: teacher._id,
+      uf_cod_turma: 'TEST101-A',
       year: 2026,
     });
     const header = { authorization: `Bearer ${signIn(ra)}` };
@@ -80,20 +85,27 @@ describe('Enrollments and courses', () => {
     expect(listResponse.json()).toEqual([
       {
         _id: enrollment._id.toString(),
+        ca_acumulado: 3.5,
         conceito: 'A',
         comments: [],
+        cp_acumulado: 0.8,
+        cr_acumulado: 3.4,
         creditos: 4,
         disciplina: 'Subject Test',
+        identifier: 'TEST101-A',
         pratica: null,
         quad: 1,
+        season: '2026:1',
         subject: {
           _id: subject._id.toString(),
+          creditos: 4,
           name: 'Subject Test',
         },
         teoria: {
           _id: teacher._id.toString(),
           name: 'Teacher Test',
         },
+        uf_cod_turma: 'TEST101-A',
         updatedAt: enrollment.updatedAt.toISOString(),
         year: 2026,
       },

@@ -290,6 +290,30 @@ export class ComponentsRepository extends BaseRepository {
       .lean();
   }
 
+  async updateGroupUrl(
+    originKey: string,
+    season: string,
+    groupURL: string | null
+  ) {
+    this.logger.debug({ originKey, groupURL, season }, 'Updating group url');
+
+    return await ComponentModel.updateOne(
+      { origin_key: originKey, season },
+      { $set: { groupURL } }
+    );
+  }
+
+  async findGroupUrlsBySeason(season: string) {
+    this.logger.debug({ season }, 'Finding component group urls');
+
+    return await ComponentModel.find({
+      groupURL: { $exists: true, $nin: [null, ''] },
+      season,
+    })
+      .select('groupURL uf_cod_turma -_id')
+      .lean();
+  }
+
   async aggregatePendingGroupUrl(season: string) {
     this.logger.debug({ season }, 'Aggregating pending group url components');
 

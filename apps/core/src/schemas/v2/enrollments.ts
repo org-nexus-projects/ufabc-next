@@ -25,19 +25,26 @@ const enrollmentTeacherSchema = z.object({
 
 const enrollmentSubjectSchema = z.object({
   _id: z.string(),
+  creditos: z.number().nullish(),
   name: z.string(),
 });
 
 export const enrollmentResponseSchema = z.object({
   _id: z.string(),
+  ca_acumulado: z.number().nullish(),
   conceito: z.string().nullish(),
   comments: z.array(z.enum(['teoria', 'pratica'])),
+  cp_acumulado: z.number().nullish(),
+  cr_acumulado: z.number().nullish(),
   creditos: z.number().nullish(),
   disciplina: z.string(),
+  identifier: z.string().nullish(),
   pratica: enrollmentTeacherSchema.nullable(),
   quad: z.number(),
+  season: z.string().nullish(),
   subject: enrollmentSubjectSchema.nullable(),
   teoria: enrollmentTeacherSchema.nullable(),
+  uf_cod_turma: z.string().nullish(),
   updatedAt: enrollmentDateSchema,
   year: z.number(),
 });

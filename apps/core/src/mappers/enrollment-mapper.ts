@@ -28,18 +28,24 @@ export class EnrollmentMapper {
   toResponse(enrollment: LeanEnrollment) {
     return {
       _id: enrollment._id.toString(),
+      ca_acumulado: enrollment.ca_acumulado ?? null,
       conceito: enrollment.conceito ?? null,
       comments: enrollment.comments ?? [],
+      cp_acumulado: enrollment.cp_acumulado ?? null,
+      cr_acumulado: enrollment.cr_acumulado ?? null,
       creditos: enrollment.creditos ?? null,
       disciplina: enrollment.disciplina,
+      identifier: enrollment.identifier ?? null,
       pratica: this.toTeacherResponse(
         enrollment.pratica,
         enrollment.praticaComment
       ),
       quad: enrollment.quad,
+      season: enrollment.season ?? null,
       subject: enrollment.subject
         ? {
             _id: enrollment.subject._id.toString(),
+            creditos: enrollment.subject.creditos ?? null,
             name: enrollment.subject.name,
           }
         : null,
@@ -47,6 +53,7 @@ export class EnrollmentMapper {
         enrollment.teoria,
         enrollment.teoriaComment
       ),
+      uf_cod_turma: enrollment.uf_cod_turma ?? null,
       updatedAt: enrollment.updatedAt,
       year: enrollment.year,
     };

@@ -13,17 +13,22 @@ export type EnrollmentTeacher = {
 
 export type EnrollmentSubject = {
   _id: Types.ObjectId;
+  creditos?: number | null;
   name: string;
 };
 
 export type LeanEnrollment = {
   _id: Types.ObjectId;
+  ca_acumulado?: number | null;
   campus?: string | null;
   comments?: Array<'pratica' | 'teoria'>;
   conceito?: string | null;
+  cp_acumulado?: number | null;
+  cr_acumulado?: number | null;
   creditos?: number | null;
   disciplina: string;
   disciplina_id?: number | null;
+  identifier?: string | null;
   pratica?: EnrollmentTeacher | null;
   praticaComment?: CommentSummary | null;
   quad: number;
@@ -44,7 +49,7 @@ export type EnrollmentIdentity = Pick<
 > & { _id: Types.ObjectId };
 
 const ENROLLMENT_POPULATE = [
-  { path: 'subject', select: 'name' },
+  { path: 'subject', select: 'name creditos' },
   { path: 'teoria', select: 'name' },
   { path: 'pratica', select: 'name' },
 ];

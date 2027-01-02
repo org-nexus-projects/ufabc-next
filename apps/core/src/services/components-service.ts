@@ -248,6 +248,40 @@ export class ComponentsService extends BaseService {
     return this.componentMapper.toPendingGroupUrlListResponse(components);
   }
 
+  async updateGroupUrl({
+    groupURL,
+    originKey,
+    season,
+  }: {
+    groupURL: string | null;
+    originKey: string;
+    season: string;
+  }) {
+    const result = await this.componentsRepository.updateGroupUrl(
+      originKey,
+      season,
+      groupURL
+    );
+
+    if (result.matchedCount === 0) {
+      throw new ComponentNotFound(originKey);
+    }
+
+    return {
+      groupURL,
+      message: 'GroupURL updated successfully',
+      originKey,
+      season,
+    };
+  }
+
+  async listGroupUrls(season: string) {
+    const components =
+      await this.componentsRepository.findGroupUrlsBySeason(season);
+
+    return this.componentMapper.toGroupUrlListResponse(components);
+  }
+
   async updateEnrolledStudents({
     componentKey,
     season,

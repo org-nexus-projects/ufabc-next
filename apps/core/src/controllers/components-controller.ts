@@ -14,6 +14,7 @@ import type {
 import {
   componentClassStatisticsResponseSchema,
   componentCourseStatisticsResponseSchema,
+  componentGroupUrlListSchema,
   componentKickListSchema,
   componentKicksParamsSchema,
   componentKicksQuerySchema,
@@ -24,10 +25,15 @@ import {
   componentStatisticsSeasonQuerySchema,
   componentStatisticsUsageResponseSchema,
   componentSubjectStatisticsResponseSchema,
+  groupUrlsQuerySchema,
   listComponentsSchema,
   pendingGroupUrlQuerySchema,
   pendingGroupUrlResponseSchema,
   studentComponentListSchema,
+  updateGroupUrlBodySchema,
+  updateGroupUrlParamsSchema,
+  updateGroupUrlQuerySchema,
+  updateGroupUrlResponseSchema,
 } from '@/schemas/v2/components.js';
 import { ComponentPlanChatService } from '@/services/component-plan-chat-service.js';
 import { ComponentsService } from '@/services/components-service.js';
@@ -107,6 +113,50 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
       },
     },
     url: '/components/pending-group-url',
+  });
+
+  app.route({
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.updateGroupUrl({
+        groupURL: request.body.groupURL,
+        originKey: request.params.originKey,
+        season: request.query.season,
+      });
+
+      return await reply.status(200).send(result);
+    },
+    method: 'PATCH',
+    preHandler: [validateInternalTokenAuthHook],
+    schema: {
+      body: updateGroupUrlBodySchema,
+      params: updateGroupUrlParamsSchema,
+      querystring: updateGroupUrlQuerySchema,
+      response: {
+        200: updateGroupUrlResponseSchema,
+      },
+    },
+    url: '/components/update-group-urls/:originKey',
+  });
+
+  app.route({
+    handler: async (request, reply) => {
+      const componentsService = new ComponentsService(request.context);
+      const result = await componentsService.listGroupUrls(
+        request.query.season
+      );
+
+      return await reply.status(200).send(result);
+    },
+    method: 'GET',
+    preHandler: [validateInternalTokenAuthHook],
+    schema: {
+      querystring: groupUrlsQuerySchema,
+      response: {
+        200: componentGroupUrlListSchema,
+      },
+    },
+    url: '/components/group-urls',
   });
 
   app.route({
