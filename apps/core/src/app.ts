@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import type { Mongoose } from 'mongoose';
 
 import { authSessionController } from './controllers/auth-session-controller.js';
+import { backofficeController } from './controllers/backoffice-controller.js';
 import { commentsController } from './controllers/comments-controller.js';
 import { subjectsController } from './controllers/subjects-controller.js';
 import { teachersController } from './controllers/teachers-controller.js';
@@ -20,6 +21,7 @@ import { componentPlansController } from './controllers/component-plans-controll
 import componentsController from './controllers/components-controller.js';
 import { helpController } from './controllers/help-controller.js';
 import { historiesController } from './controllers/histories-controller.js';
+import { loginController } from './controllers/login-controller.js';
 import studentsController from './controllers/students-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
 import { UfabcParserIncomingWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
@@ -92,6 +94,8 @@ export async function buildApp(
   await app.register(errorHandlerPlugin);
 
   await setupV2Routes(app, routesV2);
+  await app.register(loginController, { prefix: '/login' });
+  await app.register(backofficeController, { prefix: '/backoffice' });
 
   app.setNotFoundHandler((request, reply) => {
     request.log.warn(
@@ -109,12 +113,6 @@ export async function buildApp(
     reply.code(404);
 
     return { message: 'Not Found' };
-  });
-
-  app.register(fastifyAutoload, {
-    dir: join(import.meta.dirname, 'routes'),
-    ignorePattern: /^.*(?:test|spec|service|sync).(ts|js)$/,
-    options: { ...opts },
   });
 
   await app.register(testUtilsPlugin);
