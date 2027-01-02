@@ -13,19 +13,26 @@ export type EnrollmentTeacher = {
 
 export type EnrollmentSubject = {
   _id: string;
+  creditos?: number | null;
   name: string;
 };
 
 export type Enrollment = {
   _id: string;
-  pratica?: EnrollmentTeacher | null;
-  teoria?: EnrollmentTeacher | null;
-  updatedAt: string;
+  ca_acumulado?: number | null;
+  comments?: string[];
   conceito: Concept;
+  cp_acumulado?: number | null;
+  cr_acumulado?: number | null;
   creditos: number;
   disciplina: string;
+  identifier?: string | null;
+  pratica?: EnrollmentTeacher | null;
   quad: number;
+  season?: string | null;
   subject: EnrollmentSubject;
+  teoria?: EnrollmentTeacher | null;
+  uf_cod_turma?: string | null;
+  updatedAt: string;
   year: number;
-  comments?: string[];
 };
