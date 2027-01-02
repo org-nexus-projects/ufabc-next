@@ -206,6 +206,25 @@ export const UfabcParserWebhookSchema = z.union([
   ComponentFileStatusChangeSchema.transform((change) => ({ data: change })),
 ]);
 
+export const ufabcParserWebhookJobSchema = z.object({
+  data: z.union([
+    StudentSyncedEventSchema.shape.data,
+    StudentFailedEventSchema.shape.data,
+    ComponentEnrollmentsUpdatedEventSchema.shape.data,
+    ComponentSateSchema.shape.data,
+    TeacherCreatedEventSchema.shape.data,
+    ClassSettledEventSchema.shape.data,
+    ComponentFileStatusChangeSchema,
+  ]),
+  deliveryId: z.string().uuid().describe('Unique webhook delivery ID'),
+  event: z.enum(PARSER_WEBHOOK_SUPPORTED_EVENTS).describe('Event type'),
+  timestamp: z.string().describe('Event timestamp'),
+});
+
+export type UfabcParserWebhookJob = z.infer<
+  typeof ufabcParserWebhookJobSchema
+>;
+
 export type StudentSyncedEvent = z.infer<typeof StudentSyncedEventSchema>;
 export type StudentFailedEvent = z.infer<typeof StudentFailedEventSchema>;
 export type ComponentStateEvent = z.infer<typeof ComponentSateSchema>;

@@ -1,14 +1,10 @@
 import { defineJob } from '@next/queues/client';
 import z from 'zod';
 
-import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
-import { ComponentModel } from '@/models/Component.js';
-import { TeachersRepository } from '@/repositories/teachers-repository.js';
 import { ComponentSateSchema } from '@/schemas/ufabc-parser-webhook.js';
+import { ComponentsService } from '@/services/components-service.js';
 import { AppContext } from '@/utils/context.js';
-
-import { findOrCreateSubject } from './utils/subject-resolution.js';
 
 export const createComponentJob = defineJob(JOB_NAMES.COMPONENTS_PROCESSING)
   .input(
@@ -20,105 +16,8 @@ export const createComponentJob = defineJob(JOB_NAMES.COMPONENTS_PROCESSING)
     })
   )
   .handler(async ({ globalTraceId, job }) => {
-    const { data } = job.data;
-    const { componentKey } = data;
     const context = new AppContext(globalTraceId);
-    const ufabcParserConnector = new UfabcParserConnector(context);
-    const [component] =
-      await ufabcParserConnector.getComponentByKey(componentKey);
+    const service = new ComponentsService(context);
 
-    if (!component) {
-      throw new Error('Component not found');
-    }
-
-    const subjectCode = component.ufComponentCode.split('-')[0];
-    const subject = await findOrCreateSubject(
-      component.name,
-      component.credits,
-      subjectCode
-    );
-
-    const main = component.teachers.find(
-      (teacher) => teacher.role === 'professor'
-    );
-    const practice = component.teachers.find(
-      (teacher) => teacher.role === 'practice'
-    );
-
-    const teachersRepository = new TeachersRepository(context);
-    const teoriaTeacherId = await teachersRepository.findOrCreateByName(
-      main?.name ?? null
-    );
-    const praticaTeacherId = await teachersRepository.findOrCreateByName(
-      practice?.name ?? null
-    );
-
-    const existingComponent = await ComponentModel.findOne({
-      season: component.season,
-      uf_cod_turma: component.ufClassroomCode,
-    });
-
-    if (existingComponent) {
-      const updated = await existingComponent.updateOne({
-        $set: {
-          campus: component.campus,
-          credits: component.credits,
-          disciplina: subject.name,
-          kind: 'api',
-          origin_key: component.componentKey,
-          pratica: praticaTeacherId ?? undefined,
-          subject: subject._id,
-          teoria: teoriaTeacherId ?? undefined,
-          tpi: [
-            component.tpi.theory,
-            component.tpi.practice,
-            component.tpi.individual,
-          ],
-          turma: component.componentClass,
-          turno: component.shift === 'morning' ? 'diurno' : 'noturno',
-          vagas: component.vacancies,
-        },
-      });
-
-      return {
-        componentId: updated._id,
-        message: 'Component updated successfully',
-      };
-    }
-
-    const [year, quad] = component.season.split(':').map(Number);
-    const newComponent = await ComponentModel.create({
-      after_kick: [],
-      alunos_matriculados: [],
-      before_kick: [],
-      campus: component.campus,
-      codigo: component.ufComponentCode,
-      disciplina: subject.name ?? component.name,
-      disciplina_id:
-        component.alternateUfabcComponentId ?? component.ufComponentId,
-      ideal_quad: false,
-      kind: 'api',
-      obrigatorias:
-        component.courses
-          ?.filter((c) => c.category === 'mandatory')
-          .map((c) => c.UFCourseId) ?? [],
-      origin_key: component.componentKey,
-      pratica: praticaTeacherId ?? undefined,
-      quad,
-      season: component.season,
-      subject: subject._id,
-      teoria: teoriaTeacherId ?? undefined,
-      tpi: [
-        component.tpi.theory,
-        component.tpi.practice,
-        component.tpi.individual,
-      ],
-      turma: component.componentClass,
-      turno: component.shift === 'morning' ? 'diurno' : 'noturno',
-      uf_cod_turma: component.ufClassroomCode,
-      vagas: component.vacancies,
-      year,
-    });
-
-    return { component: newComponent, created: true };
+    return await service.syncFromParser(job.data.data.componentKey);
   });

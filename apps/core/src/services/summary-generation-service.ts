@@ -1,7 +1,9 @@
 import { UnrecoverableError } from 'bullmq';
 
 import { ExtractorConnector } from '@/connectors/extractor.js';
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import {
+  JOB_NAMES,
   SUMMARY_COMMENT_THRESHOLD,
   SUMMARY_MAX_COMMENTS,
   SUMMARY_MAX_COMMENT_CHARS,
@@ -14,15 +16,30 @@ import type { AppContext } from '@/utils/context.js';
 import { BaseService } from './base-service.js';
 
 export class SummaryGenerationService extends BaseService {
-  private readonly extractorConnector: ExtractorConnector;
   private readonly commentsRepository: CommentsRepository;
+  private readonly context: AppContext;
+  private readonly extractorConnector: ExtractorConnector;
   private readonly summariesRepository: SummariesRepository;
 
   constructor(context: AppContext) {
     super(context);
-    this.extractorConnector = new ExtractorConnector(context);
     this.commentsRepository = new CommentsRepository(context);
+    this.context = context;
+    this.extractorConnector = new ExtractorConnector(context);
     this.summariesRepository = new SummariesRepository(context);
+  }
+
+  async requestSummaryIfReady(teacherId: string) {
+    const shouldSummarize = await this.hasEnoughNewComments(teacherId);
+    if (!shouldSummarize) {
+      return { dispatched: false, teacherId };
+    }
+
+    const queueConnector = new QueueConnector(this.context);
+    await queueConnector.dispatch(JOB_NAMES.TEACHER_SUMMARY, {
+      teacherId,
+    });
+    return { dispatched: true, teacherId };
   }
 
   async hasEnoughNewComments(teacherId: string) {

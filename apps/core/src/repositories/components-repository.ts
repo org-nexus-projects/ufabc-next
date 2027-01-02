@@ -95,10 +95,41 @@ export type ComponentStatisticsOptions = {
 };
 
 export class ComponentsRepository extends BaseRepository {
+  async create(data: Partial<Component>) {
+    this.logger.debug(
+      { originKey: data.origin_key, season: data.season },
+      'Creating component'
+    );
+
+    return await ComponentModel.create(data);
+  }
+
+  async findBySeasonAndClassroomCode(season: string, classroomCode: string) {
+    this.logger.debug(
+      { classroomCode, season },
+      'Finding component by season and classroom code'
+    );
+
+    return await ComponentModel.findOne({
+      season,
+      uf_cod_turma: classroomCode,
+    });
+  }
+
   async findById(componentId: Types.ObjectId) {
     this.logger.debug({ componentId }, 'Finding component by id');
 
     return await ComponentModel.findById(componentId);
+  }
+
+  async updateById(componentId: Types.ObjectId, data: Partial<Component>) {
+    this.logger.debug({ componentId }, 'Updating component');
+
+    return await ComponentModel.findByIdAndUpdate(
+      componentId,
+      { $set: data },
+      { new: true }
+    );
   }
 
   async findLeanBySeasonKeys(

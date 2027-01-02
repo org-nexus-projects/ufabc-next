@@ -3,7 +3,7 @@ import type { GraduationHistory } from '@/models/GraduationHistory.js';
 import { GraduationModel } from '@/models/Graduation.js';
 import type { Graduation } from '@/models/Graduation.js';
 import { HistoryModel } from '@/models/History.js';
-import type { History } from '@/models/History.js';
+import type { Coefficient, History } from '@/models/History.js';
 import type { HistoryDistributionType } from '@/schemas/histories.js';
 
 import { BaseRepository } from './base-repository.js';
@@ -32,6 +32,16 @@ export type GraduationHistoryRow = {
 export type CoefficientDistributionRow = {
   _id: number;
   total: number;
+};
+
+type ParserHistoryUpdate = {
+  coefficient: Coefficient;
+  coefficientQuad: number;
+  coefficientYear: number;
+  curso: string;
+  disciplinas: History['disciplinas'];
+  grade?: string;
+  ra: number;
 };
 
 export class HistoriesRepository extends BaseRepository {
@@ -120,5 +130,63 @@ export class HistoriesRepository extends BaseRepository {
         shift: 1,
       }
     ).lean<GraduationHistoryRow[]>();
+  }
+
+  async saveGraduationHistoryFromParser({
+    coefficient,
+    coefficientQuad,
+    coefficientYear,
+    curso,
+    disciplinas,
+    entryPeriod,
+    grade,
+    ra,
+    shift,
+  }: ParserHistoryUpdate & { entryPeriod: string; shift: string }) {
+    this.logger.debug({ ra }, 'Saving graduation history from parser');
+
+    const coefficientsKey = `coefficients.${coefficientYear}.${coefficientQuad}`;
+    return await GraduationHistoryModel.findOneAndUpdate(
+      { curso, ra },
+      {
+        $set: {
+          [coefficientsKey]: coefficient,
+          curso,
+          disciplinas,
+          entryPeriod,
+          grade,
+          ra,
+          shift,
+        },
+      },
+      { upsert: true }
+    );
+  }
+
+  async saveHistoryFromParser({
+    coefficient,
+    coefficientQuad,
+    coefficientYear,
+    curso,
+    disciplinas,
+    grade,
+    ra,
+  }: ParserHistoryUpdate) {
+    this.logger.debug({ ra }, 'Saving history from parser');
+
+    const coefficientsKey = `coefficients.${coefficientYear}.${coefficientQuad}`;
+    return await HistoryModel.findOneAndUpdate(
+      { curso, ra },
+      {
+        $set: {
+          [coefficientsKey]: coefficient,
+          curso,
+          disciplinas,
+          grade,
+          ra,
+        },
+      },
+      { upsert: true }
+    );
   }
 }

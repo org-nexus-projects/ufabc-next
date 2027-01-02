@@ -144,4 +144,47 @@ export class StudentsRepository extends BaseRepository {
       { $unwind: '$cursos' },
     ]);
   }
+
+  async saveCourseFromParser({
+    course,
+    login,
+    ra,
+    season,
+  }: {
+    course: StudentCourse;
+    login: string;
+    ra: number;
+    season: string;
+  }) {
+    this.logger.debug({ ra, season }, 'Saving parser course for student');
+
+    const updateResult = await StudentModel.updateOne(
+      {
+        ra,
+        season,
+        'cursos.nome_curso': course.nome_curso,
+      },
+      {
+        $set: {
+          'cursos.$.ca': course.ca,
+          'cursos.$.cp': course.cp,
+          'cursos.$.cr': course.cr,
+          'cursos.$.ind_afinidade': course.ind_afinidade,
+          'cursos.$.turno': course.turno,
+          login,
+        },
+      }
+    );
+
+    if (updateResult.matchedCount === 0) {
+      await StudentModel.updateOne(
+        { ra, season },
+        {
+          $push: { cursos: course },
+          $set: { login },
+        },
+        { upsert: true }
+      );
+    }
+  }
 }
