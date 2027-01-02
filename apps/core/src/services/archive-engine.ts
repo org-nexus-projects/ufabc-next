@@ -14,9 +14,9 @@ import {
 } from '@/constants.js';
 import { ArchiveParseFailed } from '@/errors/custom-errors.js';
 import type { ComponentDocument } from '@/models/Component.js';
-import { findTeacher } from '@/models/Teacher.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
+import { TeachersRepository } from '@/repositories/teachers-repository.js';
 import { componentArchiveSchema } from '@/schemas/v2/components.js';
 import type { AppContext } from '@/utils/context.js';
 import { limitStream } from '@/utils/limit-stream.js';
@@ -56,6 +56,7 @@ export class ArchiveEngine {
   private readonly archivesRepository: ComponentArchivesRepository;
   private readonly session?: MoodleSession;
   private readonly storageConnector: StorageConnector;
+  private readonly teachersRepository: TeachersRepository;
 
   constructor(context: AppContext, options: { session?: MoodleSession } = {}) {
     this.logger = logger.child({
@@ -66,6 +67,7 @@ export class ArchiveEngine {
     this.storageConnector = new StorageConnector(context);
     this.componentsRepository = new ComponentsRepository(context);
     this.archivesRepository = new ComponentArchivesRepository(context);
+    this.teachersRepository = new TeachersRepository(context);
     this.session = options.session;
   }
 
@@ -109,9 +111,10 @@ export class ArchiveEngine {
     const teacherIds: string[] = [];
     if (teacherNames && teacherNames.length > 0) {
       for (const teacherName of teacherNames) {
-        const teacherId = await findTeacher(teacherName, {
-          createIfMissing: false,
-        });
+        const teacherId = await this.teachersRepository.findOrCreateByName(
+          teacherName,
+          { createIfMissing: false }
+        );
         if (teacherId) {
           teacherIds.push(teacherId.toString());
         }

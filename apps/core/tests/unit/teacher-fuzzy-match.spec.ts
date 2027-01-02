@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  TeacherModel,
-  findBestLevenshteinMatch,
-} from '../../src/models/Teacher.js';
+import { TeacherModel } from '../../src/models/Teacher.js';
+import { findBestLevenshteinMatch } from '../../src/utils/teacher-matching.js';
 
 function buildTeacher(name: string, alias: string[] = []) {
   return TeacherModel.hydrate({ alias, name });

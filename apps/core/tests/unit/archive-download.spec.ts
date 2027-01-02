@@ -29,9 +29,13 @@ vi.mock('../../src/connectors/storage-connector.js', () => ({
     return { upload: mocks.upload };
   }),
 }));
-vi.mock('../../src/models/Teacher.js', () => ({ findTeacher: vi.fn() }));
 vi.mock('../../src/repositories/components-repository.js', () => ({
   ComponentsRepository: vi.fn(function ComponentsRepository() {
+    return {};
+  }),
+}));
+vi.mock('../../src/repositories/teachers-repository.js', () => ({
+  TeachersRepository: vi.fn(function TeachersRepository() {
     return {};
   }),
 }));
