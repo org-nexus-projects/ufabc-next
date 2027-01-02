@@ -1,96 +1,51 @@
-import { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { QueueConnector } from '@/connectors/queue-connector.js';
-import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
+import { parserWebhookAuth } from '@/middlewares/auth.js';
+import {
+  UfabcParserWebhookSchema,
+  ufabcParserWebhookHeadersSchema,
+} from '@/schemas/ufabc-parser-webhook.js';
+import { ParserWebhookService } from '@/services/parser-webhook-service.js';
 
-import { parserWebhookAuth } from '@/hooks/auth.js';
-import { UfabcParserWebhookSchema } from '../schemas/v2/webhook/ufabc-parser.js';
+export const ufabcParserWebhookController: FastifyPluginAsyncZod = async (
+  app
+) => {
+  app.route({
+    method: 'POST',
+    url: '/webhooks/ufabc-parser',
+    schema: {
+      headers: ufabcParserWebhookHeadersSchema,
+      body: UfabcParserWebhookSchema,
+      tags: ['webhook', 'ufabc-parser'],
+      hide: true,
+    },
+    config: {
+      rateLimit: false,
+    },
+    preHandler: [parserWebhookAuth],
+    handler: async (request, reply) => {
+      const deliveryId = request.headers['x-webhook-delivery-id'];
+      const eventType = request.headers['x-webhook-event'];
+      const timestamp = request.headers['x-webhook-timestamp'];
 
-export const UfabcParserIncomingWebhookController: FastifyPluginAsyncZod =
-  async (app) => {
-    app.route({
-      method: 'POST',
-      url: '/webhooks/ufabc-parser',
-      schema: {
-        headers: z.object({
-          'x-api-key': z.string().describe('API key for authentication'),
-          'x-webhook-event': z
-            .enum(PARSER_WEBHOOK_SUPPORTED_EVENTS)
-            .describe('Event type'),
-          'x-webhook-delivery-id': z
-            .string()
-            .uuid()
-            .describe('Unique delivery ID'),
-          'x-webhook-timestamp': z
-            .string()
-            .datetime()
-            .describe('Event timestamp'),
-        }),
-        body: UfabcParserWebhookSchema,
-        tags: ['webhook', 'ufabc-parser'],
-        hide: true,
-      },
-      config: {
-        rateLimit: false,
-      },
-      preHandler: [parserWebhookAuth],
-      handler: async (request, reply) => {
-        const deliveryId = request.headers['x-webhook-delivery-id'];
-        const eventType = request.headers['x-webhook-event'];
-        const timestamp = request.headers['x-webhook-timestamp'];
-
-        request.log.info(
-          {
-            deliveryId,
-            event: eventType,
-            timestamp,
-          },
-          'Incoming webhook received from UFABC Parser'
-        );
-
-        const isDuplicate = await request.redisService.getJSON<string>(
-          `webhook:${deliveryId}`
-        );
-
-        if (isDuplicate) {
-          request.log.info(
-            { deliveryId },
-            'Duplicate webhook delivery detected'
-          );
-          return reply.send({
-            received: true,
-            ignored: true,
-            message: 'Duplicate delivery',
-          });
-        }
-
-        await request.redisService.setJSON(
-          `webhook:${deliveryId}`,
-          'processed',
-          '24h'
-        );
-
-        const queueConnector = new QueueConnector(request.context);
-        await queueConnector.dispatch(
-          JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING,
-          {
-            deliveryId,
-            event: eventType,
-            timestamp,
-            data: request.body.data,
-          }
-        );
-
-        request.log.info(
-          { deliveryId, jobName: JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING },
-          'Webhook accepted and queued for processing'
-        );
-
-        return reply.send({
-          received: true,
+      request.log.info(
+        {
           deliveryId,
-        });
-      },
-    });
-  };
+          event: eventType,
+          timestamp,
+        },
+        'Incoming webhook received from UFABC Parser'
+      );
+
+      const service = new ParserWebhookService(request.context);
+      const result = await service.receiveWebhook({
+        data: request.body.data,
+        deliveryId,
+        event: eventType,
+        timestamp,
+      });
+
+      return await reply.status(200).send(result);
+    },
+  });
+};

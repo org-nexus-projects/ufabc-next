@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -44,13 +42,12 @@ const HELP_FIELDS = {
   ra: '11201999999',
 };
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 async function sendHelpForm(
   fields: Record<string, string>,
   image?: Blob,
-  url = '/help/form'
+  url = '/v2/help/requests'
 ) {
   const formData = new FormData();
   for (const [name, value] of Object.entries(fields)) {
@@ -75,17 +72,13 @@ async function sendHelpForm(
 
 describe('Email and help jobs', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await app.close();
-    await stack.stop();
   });
 
   beforeEach(() => {
@@ -197,46 +190,16 @@ describe('Email and help jobs', () => {
     const response = await app.inject({
       method: 'POST',
       payload: HELP_FIELDS,
-      url: '/help/form',
+      url: '/v2/help/requests',
     });
 
     expect(response.statusCode).toBe(400);
   });
 
-  it('registers the help request through v2', async () => {
-    mocks.createPage.mockClear();
-    mocks.uploadImage.mockClear();
-
-    const response = await sendHelpForm(
-      HELP_FIELDS,
-      new Blob(['PNG'], { type: 'image/png' }),
-      '/v2/help/requests'
-    );
-
-    expect(response.statusCode).toBe(201);
-    expect(response.json()).toEqual({ success: true });
-    await vi.waitFor(() => {
-      expect(mocks.createPage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          Email: { email: HELP_FIELDS.email },
-        })
-      );
-    });
-    expect(mocks.uploadImage).toHaveBeenCalledWith({
-      content: Buffer.from('PNG'),
-      filename: 'erro.png',
-      mimeType: 'image/png',
-    });
-  });
-
   it('rejects an invalid v2 help form with a translated error', async () => {
     const { problemTitle: _problemTitle, ...fields } = HELP_FIELDS;
 
-    const response = await sendHelpForm(
-      fields,
-      undefined,
-      '/v2/help/requests'
-    );
+    const response = await sendHelpForm(fields, undefined, '/v2/help/requests');
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({

@@ -1,6 +1,6 @@
 import { type UseAsyncStateOptions, useAsyncState } from '@vueuse/core';
 import { computed, onMounted, onUnmounted } from 'vue';
-import { storage, StorageItemKey } from 'wxt/storage';
+import { storage, type StorageItemKey } from '#imports';
 
 export function useStorage<T>(
   key: StorageItemKey,

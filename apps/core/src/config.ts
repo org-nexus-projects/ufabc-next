@@ -33,7 +33,6 @@ const configSchema = z.object({
   MONGODB_CONNECTION_URL: z
     .string()
     .default('mongodb://127.0.0.1:27017/ufabc-matricula'),
-  MOODLE_URL: z.string().default('https://moodle.ufabc.edu.br'),
   NEXT_AGENT_URL: z.string(),
   NEXT_JOBS_ENABLED: z.stringbool().default(true),
   NODE_ENV: z.enum(['dev', 'test', 'prod']).default('dev'),
@@ -46,9 +45,7 @@ const configSchema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().default(100),
   REDIS_CONNECTION_URL: z.string().default('redis://localhost:6379'),
   SERVICE_HEADER: z.string().default('service-header'),
-  SIGAA_URL: z.string().default('https://sig.ufabc.edu.br'),
   STUDENT_JWT_SECRET: z.string().min(1),
-  UFABC_MATRICULA_URL: z.string().default('https://matricula.ufabc.edu.br'),
   UFABC_PARSER_API_KEY: z.string().min(1),
   UFABC_PARSER_REQUESTER_KEY: z.string(),
   UFABC_PARSER_URL: z.string().default('https://ufabc-parser.com'),

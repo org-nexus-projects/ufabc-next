@@ -1,4 +1,3 @@
-import { startTestStack, type TestStack } from '@next/testing/containers';
 import { fastify, type FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 import { Types } from 'mongoose';
@@ -8,24 +7,19 @@ import { buildApp } from '../../../src/app.js';
 import { CommentModel } from '../../../src/models/Comment.js';
 import { ReactionModel } from '../../../src/models/Reaction.js';
 
-describe('DELETE /comments/reactions/:commentId/:kind', () => {
-  let stack: TestStack;
+describe('DELETE /v2/comments/:commentId/reactions/:kind', () => {
   let app: FastifyInstance;
   const userId = new Types.ObjectId();
   const otherUserId = new Types.ObjectId();
 
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await app.close();
-    await stack.stop();
   });
 
   it('removes only the reaction of the requesting user', async () => {
@@ -58,7 +52,7 @@ describe('DELETE /comments/reactions/:commentId/:kind', () => {
     const response = await app.inject({
       headers: { Authorization: `Bearer ${token}` },
       method: 'DELETE',
-      url: `/comments/reactions/${comment._id}/star`,
+      url: `/v2/comments/${comment._id}/reactions/star`,
     });
 
     const reactions = await ReactionModel.find({ comment: comment._id }).lean();

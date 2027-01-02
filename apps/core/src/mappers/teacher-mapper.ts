@@ -50,7 +50,11 @@ export class TeacherMapper {
     };
   }
 
-  private toSubjectResponse(subject: LeanSubject) {
+  private toSubjectResponse(subject: LeanSubject | null) {
+    if (subject === null) {
+      return null;
+    }
+
     return {
       _id: subject._id.toString(),
       name: subject.name,

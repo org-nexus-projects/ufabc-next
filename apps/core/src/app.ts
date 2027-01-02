@@ -1,6 +1,3 @@
-import { join } from 'node:path';
-
-import { fastifyAutoload } from '@fastify/autoload';
 import dbPlugin from '@next/db/client';
 import type { DatabaseModels } from '@next/db/models';
 import { JobManager } from '@next/queues/manager';
@@ -8,6 +5,7 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import type { Mongoose } from 'mongoose';
 
 import { authSessionController } from './controllers/auth-session-controller.js';
+import { backofficeController } from './controllers/backoffice-controller.js';
 import { commentsController } from './controllers/comments-controller.js';
 import { subjectsController } from './controllers/subjects-controller.js';
 import { teachersController } from './controllers/teachers-controller.js';
@@ -17,19 +15,38 @@ import { usersController } from './controllers/users-controller.js';
 import { archivesController } from './controllers/archives-controller.js';
 import { authenticationController } from './controllers/authentication-controller.js';
 import { componentPlansController } from './controllers/component-plans-controller.js';
-import componentsController from './controllers/components-controller.js';
+import { componentsController } from './controllers/components-controller.js';
 import { helpController } from './controllers/help-controller.js';
-import studentsController from './controllers/students-controller.js';
+import { historiesController } from './controllers/histories-controller.js';
+import { loginController } from './controllers/login-controller.js';
+import { studentsController } from './controllers/students-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
-import { UfabcParserIncomingWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
-import { authenticateBoard } from './hooks/board-authenticate.js';
+import { ufabcParserWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
 import { jobRegistry } from './jobs/registry.js';
-import errorHandlerPlugin from './plugins/v2/error-handler.js';
-import memoryMonitorPlugin from './plugins/v2/memory-monitor.js';
-import redisV2Plugin from './plugins/v2/redis.js';
-import { setupV2Routes } from './plugins/v2/setup.js';
-import testUtilsPlugin from './plugins/v2/test-utils.js';
+import { authenticateBoard } from './middlewares/board-authenticate.js';
+import configPlugin from './middlewares/config.js';
+import contextPlugin from './middlewares/context.js';
+import cookiePlugin from './middlewares/cookie.js';
+import corsPlugin from './middlewares/cors.js';
+import errorHandlerPlugin from './middlewares/error-handler.js';
+import jwtPlugin from './middlewares/jwt.js';
+import memoryCachePlugin from './middlewares/memory-cache.js';
+import memoryMonitorPlugin from './middlewares/memory-monitor.js';
+import multipartPlugin from './middlewares/multipart.js';
+import oauth2Plugin from './middlewares/oauth2.js';
+import rateLimitPlugin, {
+  autoConfig as rateLimitConfig,
+} from './middlewares/rate-limit.js';
+import redisPlugin from './middlewares/redis.js';
+import requestContextPlugin from './middlewares/request-context.js';
+import sensiblePlugin from './middlewares/sensible.js';
+import swaggerPlugin from './middlewares/swagger.js';
+import testUtilsPlugin from './middlewares/test-utils.js';
+import tokenGeneratorPlugin from './middlewares/token-generator.js';
+import tracingPlugin from './middlewares/tracing.js';
+import zodPlugin from './middlewares/zod.js';
 import { jobManager } from './utils/job-manager.js';
+import { setupRoutes } from './utils/setup-routes.js';
 
 declare module 'fastify' {
   // oxlint-disable-next-line typescript/consistent-type-definitions
@@ -39,7 +56,7 @@ declare module 'fastify' {
   }
 }
 
-const routesV2 = [
+const routes = [
   authSessionController,
   commentsController,
   subjectsController,
@@ -51,27 +68,34 @@ const routesV2 = [
   archivesController,
   componentPlansController,
   studentsController,
-  UfabcParserIncomingWebhookController,
+  ufabcParserWebhookController,
   authenticationController,
   teacherSummaryController,
   helpController,
+  historiesController,
 ];
 
 export async function buildApp(
   app: FastifyInstance,
-  opts: FastifyServerOptions = {}
+  _opts: FastifyServerOptions = {}
 ) {
-  await app.register(fastifyAutoload, {
-    dir: join(import.meta.dirname, 'plugins/external'),
-    options: { ...opts },
-  });
+  await app.register(configPlugin);
+  await app.register(cookiePlugin);
+  await app.register(corsPlugin);
+  await app.register(jwtPlugin);
+  await app.register(multipartPlugin);
+  await app.register(oauth2Plugin);
+  await app.register(rateLimitPlugin, rateLimitConfig(app));
+  await app.register(requestContextPlugin);
+  await app.register(sensiblePlugin);
+  await app.register(swaggerPlugin);
+  await app.register(zodPlugin);
+  await app.register(contextPlugin);
+  await app.register(memoryCachePlugin);
+  await app.register(tokenGeneratorPlugin);
+  await app.register(tracingPlugin);
 
-  await app.register(fastifyAutoload, {
-    dir: join(import.meta.dirname, 'plugins/custom'),
-    options: { ...opts },
-  });
-
-  await app.register(redisV2Plugin);
+  await app.register(redisPlugin);
   await app.register(dbPlugin, { config: app.config });
 
   await app.register(memoryMonitorPlugin);
@@ -89,7 +113,9 @@ export async function buildApp(
 
   await app.register(errorHandlerPlugin);
 
-  await setupV2Routes(app, routesV2);
+  await setupRoutes(app, routes);
+  await app.register(loginController, { prefix: '/login' });
+  await app.register(backofficeController, { prefix: '/backoffice' });
 
   app.setNotFoundHandler((request, reply) => {
     request.log.warn(
@@ -107,12 +133,6 @@ export async function buildApp(
     reply.code(404);
 
     return { message: 'Not Found' };
-  });
-
-  app.register(fastifyAutoload, {
-    dir: join(import.meta.dirname, 'routes'),
-    ignorePattern: /^.*(?:test|spec|service|sync).(ts|js)$/,
-    options: { ...opts },
   });
 
   await app.register(testUtilsPlugin);

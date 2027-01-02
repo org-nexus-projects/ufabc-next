@@ -1,72 +1,83 @@
-import type { FastifySchema } from 'fastify';
-import { Types } from 'mongoose';
 import { z } from 'zod';
 
-const tags = ['Comments'];
+import { objectIdSchema } from './archives.js';
 
-export const createCommentSchema = {
-  tags,
-  body: z.object({
-    enrollment: z.string(),
-    comment: z.string(),
-    type: z.union([z.literal('teoria'), z.literal('pratica')]),
-  }),
-  response: {
-    200: z.any(),
-  },
-} satisfies FastifySchema;
+export const commentTypeSchema = z.enum(['teoria', 'pratica']);
 
-export const updateCommentSchema = {
-  tags,
-  body: z.object({
-    comment: z.string(),
-  }),
-  params: z.object({
-    commentId: z.string().transform((val) => new Types.ObjectId(val)),
-  }),
-  response: {
-    200: z.any(),
-  },
-} satisfies FastifySchema;
+export const reactionKindSchema = z.enum(['like', 'recommendation', 'star']);
 
-export const commentsOnTeacherSchema = {
-  tags,
-  params: z.object({
-    teacherId: z.string().transform((val) => new Types.ObjectId(val)),
-    subjectId: z
-      .string()
-      .optional()
-      .transform((val) => (val ? new Types.ObjectId(val) : null)),
-  }),
-  querystring: z.object({
-    limit: z.coerce.number().int().default(10),
-    page: z.coerce.number().int().default(0),
-  }),
-} satisfies FastifySchema;
+export const commentParamsSchema = z.object({
+  commentId: objectIdSchema,
+});
 
-export const createReactionSchema = {
-  tags,
-  params: z.object({
-    commentId: z.string().transform((val) => new Types.ObjectId(val)),
-  }),
-  body: z.object({
-    kind: z.enum(['like', 'recommendation', 'star']),
-  }),
-  response: {
-    200: z.any(),
-  },
-} satisfies FastifySchema;
+export const listCommentsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  page: z.coerce.number().int().min(0).default(0),
+  subjectId: objectIdSchema.optional(),
+  teacherId: objectIdSchema,
+});
 
-export const deleteReactionSchema = {
-  tags,
-  params: z.object({
-    commentId: z.string().transform((val) => new Types.ObjectId(val)),
-    kind: z.enum(['like', 'recommendation', 'star']),
+export const createCommentBodySchema = z.object({
+  comment: z.string().min(1),
+  enrollment: objectIdSchema,
+  type: commentTypeSchema,
+});
+
+export const updateCommentBodySchema = z.object({
+  comment: z.string().min(1),
+});
+
+export const reactionBodySchema = z.object({
+  kind: reactionKindSchema,
+});
+
+export const reactionParamsSchema = z.object({
+  commentId: objectIdSchema,
+  kind: reactionKindSchema,
+});
+
+const commentDateSchema = z.union([z.date(), z.string()]);
+
+const commentEnrollmentResponseSchema = z.object({
+  conceito: z.string().nullish(),
+  quad: z.number(),
+  season: z.string().nullish(),
+  year: z.number(),
+});
+
+const commentSubjectResponseSchema = z.object({
+  name: z.string(),
+});
+
+export const commentResponseSchema = z.object({
+  _id: z.string(),
+  comment: z.string(),
+  createdAt: commentDateSchema,
+  enrollment: commentEnrollmentResponseSchema,
+  myReactions: z.object({
+    like: z.boolean(),
+    recommendation: z.boolean(),
   }),
-  body: z.object({
-    kind: z.enum(['like', 'recommendation', 'star']),
+  reactionsCount: z.object({
+    like: z.number(),
+    recommendation: z.number(),
   }),
-  response: {
-    200: z.any(),
-  },
-} satisfies FastifySchema;
+  subject: commentSubjectResponseSchema,
+});
+
+export const listCommentsResponseSchema = z.object({
+  data: z.array(commentResponseSchema),
+  total: z.number(),
+});
+
+export const reactionResponseSchema = z.object({
+  _id: z.string(),
+  active: z.boolean(),
+  comment: z.string(),
+  kind: reactionKindSchema,
+  user: z.string(),
+});
+
+export const deleteReactionResponseSchema = z.object({
+  status: z.literal('ok'),
+});

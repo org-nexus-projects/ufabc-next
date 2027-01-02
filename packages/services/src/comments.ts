@@ -1,5 +1,4 @@
 import type {
-  Comment,
   CreateCommentRequest,
   GetCommentResponse,
   UpdateCommentRequest,
@@ -20,10 +19,6 @@ export const Comments = {
 
     const { data } = await api.get('/v2/comments', { params });
     return data as GetCommentResponse;
-  },
-  getUserComment: async (enrollmentId: string) => {
-    const { data } = await api.get(`/comments/enrollment/${enrollmentId}`);
-    return data as Comment;
   },
   create: (data: CreateCommentRequest) => api.post('/v2/comments', data),
   update: ({ id, comment }: UpdateCommentRequest) =>

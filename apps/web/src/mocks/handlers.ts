@@ -48,28 +48,32 @@ export const handlers = [
     HttpResponse.json(subject)
   ),
   http.get(`${baseUrl}/v2/comments`, () => HttpResponse.json(comments)),
-  http.get(`${baseUrl}/public/stats/usage`, () => HttpResponse.json(usage)),
-  http.get(`${baseUrl}/public/stats/components/courses`, () =>
+  http.get(`${baseUrl}/v2/components/statistics/usage`, () =>
+    HttpResponse.json(usage)
+  ),
+  http.get(`${baseUrl}/v2/components/statistics/courses`, () =>
     HttpResponse.json(courses)
   ),
-  http.get(`${baseUrl}/public/stats/components`, ({ request }) => {
+  http.get(`${baseUrl}/v2/components/statistics/classes`, ({ request }) => {
     const url = new URL(request.url);
     if (url.searchParams.get('page') === '1') {
       return HttpResponse.json(classesPage1);
     }
     return HttpResponse.json(classes);
   }),
-  http.get(`${baseUrl}/public/stats/components/overview`, () =>
+  http.get(`${baseUrl}/v2/components/statistics/overview`, () =>
     HttpResponse.json(overview)
   ),
-  http.get(`${baseUrl}/public/stats/components/component`, () =>
+  http.get(`${baseUrl}/v2/components/statistics/subjects`, () =>
     HttpResponse.json(subjects)
   ),
   http.get(`${baseUrl}/v2/courses`, () => HttpResponse.json(courseNames)),
-  http.get(`${baseUrl}/courseStats/user/grades`, () =>
+  http.get(`${baseUrl}/v2/histories/graduations`, () =>
     HttpResponse.json(historiesGraduations)
   ),
-  http.get(`${baseUrl}/courseStats/grades`, () => HttpResponse.json(grades)),
+  http.get(`${baseUrl}/v2/histories/distribution`, () =>
+    HttpResponse.json(grades)
+  ),
   http.get(`${baseUrl}/v2/teachers`, () => {
     return HttpResponse.json(teacherSearch);
   }),

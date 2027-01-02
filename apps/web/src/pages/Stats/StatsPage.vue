@@ -213,10 +213,7 @@ const params = computed<StatsParams>(() => ({
   season: selectedSeason.value,
   turno:
     filterByPeriod.value.length === 1 ? filterByPeriod.value[0] : undefined,
-  deficit: orderBy.value === 'deficit' ? 1 : undefined,
-  ratio: orderBy.value === 'ratio' ? 1 : undefined,
-  vagas: orderBy.value === 'vagas' ? 1 : undefined,
-  requisicoes: orderBy.value === 'requisicoes' ? 1 : undefined,
+  sort: orderBy.value,
 }));
 
 const isSubjectsTab = computed(() => tab.value === 'subjects');
@@ -350,7 +347,7 @@ const matriculaNameLabel = (data: StatsClass | StatsSubject | StatsCourse) => {
 const { data: deficit, isPending: isPendingDeficit } = useQuery({
   queryFn: () => StatsSubjects.getOverview({ season: selectedSeason.value }),
   queryKey: ['stats', 'disciplinas', 'overview'],
-  select: (data) => -data.data[0]?.deficit,
+  select: (data) => -data.deficit,
 });
 
 const { data: usage, isPending: isPendingUsage } = useQuery({

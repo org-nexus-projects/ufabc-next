@@ -17,3 +17,7 @@ export const helpFormSchema = z.object({
 });
 
 export type HelpForm = z.infer<typeof helpFormSchema>;
+
+export const helpRequestResponseSchema = z.object({
+  success: z.literal(true),
+});

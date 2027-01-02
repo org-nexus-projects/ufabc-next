@@ -189,7 +189,7 @@ const cpHistoryOptions = computed(() => ({
 const { data: crDistributionData, isPending: isPendingCrDistributionData } =
   useQuery({
     queryKey: ['stats', 'grades'],
-    queryFn: Performance.getCrDistribution,
+    queryFn: () => Performance.getDistribution('cr'),
   });
 
 const crDistributionSeries = computed(() => {

@@ -1,9 +1,12 @@
 import { BaseRequester } from './base-requester.ts';
 import type {
+  CoefficientDistributionData,
+  CoefficientDistributionType,
   Comment,
   Component,
+  ComponentKick,
+  ComponentRequests,
   CourseName,
-  CrDistributionData,
   Enrollment,
   GetCommentResponse,
   HelpFormResult,
@@ -12,13 +15,12 @@ import type {
   QuadInformation,
   ReactionKind,
   SearchComponentItem,
-  SearchCourseItem,
   SearchSubject,
   SearchTeacher,
-  StatsClass,
-  StatsCourse,
+  StatsClasses,
+  StatsCourses,
   StatsOverview,
-  StatsSubject,
+  StatsSubjects,
   StatsUsage,
   SubjectInfo,
   TeacherReview,
@@ -28,6 +30,7 @@ import type {
   UserConfirmResponse,
   WhatsappTokenResponse,
 } from './schemas/next-api.ts';
+import type { UfabcParserComponent } from './schemas/ufabc-parser.ts';
 
 export type NextApiConnectorOptions = {
   baseURL: string;
@@ -113,10 +116,6 @@ export class NextApiConnector extends BaseRequester {
     return await this.request<GetCommentResponse>('/v2/comments', { query });
   }
 
-  async getUserComment(enrollmentId: string) {
-    return await this.request<Comment>(`/comments/enrollment/${enrollmentId}`);
-  }
-
   async createComment(data: {
     comment: string;
     enrollment: string;
@@ -193,17 +192,28 @@ export class NextApiConnector extends BaseRequester {
     });
   }
 
-  async getEntityComponents() {
-    return await this.request<Component[]>('/entities/components');
+  async getComponentOffers() {
+    return await this.request<UfabcParserComponent[]>('/v2/components/offers');
+  }
+
+  async getComponents() {
+    return await this.request<Component[]>('/v2/student/components');
+  }
+
+  async getComponentRequests() {
+    return await this.request<ComponentRequests[]>('/v2/students/components');
   }
 
   async getComponentKicks(
     componentId: string,
     params?: { sort?: string; season?: string; studentId?: number }
   ) {
-    return await this.request(`/entities/components/${componentId}/kicks`, {
-      query: params,
-    });
+    return await this.request<ComponentKick[]>(
+      `/v2/student/components/${componentId}/kicks`,
+      {
+        query: params,
+      }
+    );
   }
 
   async triggerComponentArchiveProcessing(sessionId: string, sessKey: string) {
@@ -240,29 +250,45 @@ export class NextApiConnector extends BaseRequester {
   async getStatsClasses(params: {
     season: string;
     page?: number;
-    deficit?: number;
-    vagas?: number;
-    ratio?: number;
-    requisicoes?: number;
+    limit?: number;
+    sort?: 'deficit' | 'ratio' | 'vagas' | 'requisicoes';
+    courseId?: number;
     turno?: string;
   }) {
-    return await this.request<StatsClass[]>('public/stats/components', {
-      query: params,
-    });
-  }
-
-  async getStatsCourses(params: { season: string; page?: number }) {
-    return await this.request<StatsCourse[]>(
-      'public/stats/components/courses',
+    return await this.request<StatsClasses>(
+      '/v2/components/statistics/classes',
       {
         query: params,
       }
     );
   }
 
-  async getStatsSubjects(params: { season: string; page?: number }) {
-    return await this.request<StatsSubject[]>(
-      'public/stats/components/component',
+  async getStatsCourses(params: {
+    season: string;
+    page?: number;
+    limit?: number;
+    sort?: 'deficit' | 'ratio' | 'vagas' | 'requisicoes';
+    courseId?: number;
+    turno?: string;
+  }) {
+    return await this.request<StatsCourses>(
+      '/v2/components/statistics/courses',
+      {
+        query: params,
+      }
+    );
+  }
+
+  async getStatsSubjects(params: {
+    season: string;
+    page?: number;
+    limit?: number;
+    sort?: 'deficit' | 'ratio' | 'vagas' | 'requisicoes';
+    courseId?: number;
+    turno?: string;
+  }) {
+    return await this.request<StatsSubjects>(
+      '/v2/components/statistics/subjects',
       {
         query: params,
       }
@@ -273,31 +299,36 @@ export class NextApiConnector extends BaseRequester {
     return await this.request<CourseName[]>('/v2/courses');
   }
 
-  async getStatsOverview(params: { season: string }) {
+  async getStatisticsOverview(params: { season: string }) {
     return await this.request<StatsOverview>(
-      'public/stats/components/overview',
+      '/v2/components/statistics/overview',
       {
         query: params,
       }
     );
   }
 
-  async getStatsUsage(params: { season: string }) {
-    return await this.request<StatsUsage>('public/stats/usage', {
+  async getUsageStatistics(params: { season: string }) {
+    return await this.request<StatsUsage>('/v2/components/statistics/usage', {
       query: params,
     });
   }
 
   async getCrHistory() {
-    return await this.request<QuadInformation[]>('courseStats/history');
+    return await this.request<QuadInformation[]>('/v2/histories/coefficients');
   }
 
-  async getCrDistribution() {
-    return await this.request<CrDistributionData[]>('courseStats/grades');
+  async getDistribution(type: CoefficientDistributionType = 'cr') {
+    return await this.request<CoefficientDistributionData[]>(
+      '/v2/histories/distribution',
+      { query: { type } }
+    );
   }
 
   async getHistoriesGraduations() {
-    return await this.request<HistoriesGraduations>('/courseStats/user/grades');
+    return await this.request<HistoriesGraduations>(
+      '/v2/histories/graduations'
+    );
   }
 
   async sendResults(sessionId: string, sessKey: string) {
@@ -326,12 +357,6 @@ export class NextApiConnector extends BaseRequester {
       {
         query: params,
       }
-    );
-  }
-
-  async getWhatsappCourses() {
-    return await this.request<SearchCourseItem[]>(
-      '/components/curriculum/subjects'
     );
   }
 }

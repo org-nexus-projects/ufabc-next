@@ -1,8 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
 import { currentQuad } from '@next/utils';
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -16,7 +14,6 @@ import { StudentModel } from '@/models/Student.js';
 import { SubjectModel } from '@/models/Subject.js';
 import { TeacherModel } from '@/models/Teacher.js';
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 function signIn(ra: number) {
@@ -29,11 +26,8 @@ function signIn(ra: number) {
 
 describe('Enrollments and courses', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
@@ -45,7 +39,6 @@ describe('Enrollments and courses', () => {
     await SubjectModel.deleteMany({});
     await TeacherModel.deleteMany({});
     await app.close();
-    await stack.stop();
   });
 
   it('lists graded enrollments and returns detail comments', async () => {
@@ -58,14 +51,19 @@ describe('Enrollments and courses', () => {
       uf_subject_code: ['TEST101'],
     });
     const enrollment = await EnrollmentModel.create({
+      ca_acumulado: 3.5,
       conceito: 'A',
+      cp_acumulado: 0.8,
+      cr_acumulado: 3.4,
       creditos: 4,
       disciplina: 'Subject Test',
+      identifier: 'TEST101-A',
       quad: 1,
       ra,
       season: '2026:1',
       subject: subject._id,
       teoria: teacher._id,
+      uf_cod_turma: 'TEST101-A',
       year: 2026,
     });
     const header = { authorization: `Bearer ${signIn(ra)}` };
@@ -80,20 +78,27 @@ describe('Enrollments and courses', () => {
     expect(listResponse.json()).toEqual([
       {
         _id: enrollment._id.toString(),
+        ca_acumulado: 3.5,
         conceito: 'A',
         comments: [],
+        cp_acumulado: 0.8,
+        cr_acumulado: 3.4,
         creditos: 4,
         disciplina: 'Subject Test',
+        identifier: 'TEST101-A',
         pratica: null,
         quad: 1,
+        season: '2026:1',
         subject: {
           _id: subject._id.toString(),
+          creditos: 4,
           name: 'Subject Test',
         },
         teoria: {
           _id: teacher._id.toString(),
-          name: 'Teacher Test',
+          name: 'teacher test',
         },
+        uf_cod_turma: 'TEST101-A',
         updatedAt: enrollment.updatedAt.toISOString(),
         year: 2026,
       },
@@ -119,7 +124,7 @@ describe('Enrollments and courses', () => {
       _id: enrollment._id.toString(),
       teoria: {
         _id: teacher._id.toString(),
-        name: 'Teacher Test',
+        name: 'teacher test',
         comment: {
           _id: comment._id.toString(),
           comment: 'Comentário de teste',
@@ -188,7 +193,7 @@ describe('Enrollments and courses', () => {
         pratica: 'N/A',
         season,
         subject: 'Subject Test',
-        teoria: 'Teacher Test',
+        teoria: 'teacher test',
         turma: 'A',
         turno: 'diurno',
         uf_cod_turma: 'TEST102-A',

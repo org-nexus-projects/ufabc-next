@@ -15,7 +15,7 @@ import type { AuthJwt } from '@/engines/auth/auth-engine.js';
 import type { StudentAuthEngine } from '@/engines/auth/student-auth-engine.js';
 import { AuthFactory } from '@/engines/auth-factory.js';
 import { InvalidStudentSession } from '@/errors/custom-errors.js';
-import type { AuthSessionBody } from '@/schemas/v2/auth-sessions.js';
+import type { AuthSessionBody } from '@/schemas/auth-sessions.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';

@@ -5,17 +5,13 @@
   "type": "module",
   "exports": {
     "./base-requester": "./src/base-requester.ts",
-    "./errors": "./src/errors/index.ts",
-    "./ufabc-parser": "./src/ufabc-parser.ts",
     "./ufabc-matricula": "./src/ufabc-matricula.ts",
     "./sigaa": "./src/sigaa.ts",
     "./ai-proxy": "./src/ai-proxy.ts",
     "./communications": "./src/communications.ts",
-    "./moodle": "./src/moodle.ts",
     "./next-api": "./src/next-api.ts",
     "./schemas/next-api": "./src/schemas/next-api.ts",
-    "./schemas/ufabc-parser": "./src/schemas/ufabc-parser.ts",
-    "./schemas/moodle": "./src/schemas/moodle.ts"
+    "./schemas/ufabc-parser": "./src/schemas/ufabc-parser.ts"
   },
   "scripts": {
     "lint": "oxlint src/**/* || true",
@@ -23,8 +19,8 @@
     "tsc": "tsgo --noEmit"
   },
   "dependencies": {
-    "ofetch": "catalog:",
     "@next/logger": "workspace:*",
+    "ofetch": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

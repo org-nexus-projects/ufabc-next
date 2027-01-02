@@ -52,12 +52,12 @@ export const Whatsapp = {
   },
 
   searchComponentsBySeason: async (season: string) => {
-    const response = await apiParser.get<UfabcParserComponent[]>(
-      '/components',
+    const { data } = await api.get<UfabcParserComponent[]>(
+      '/v2/components/offers',
       {
         params: { season },
       }
     );
-    return response.data;
+    return data;
   },
 };

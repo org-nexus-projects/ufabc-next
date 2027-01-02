@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { setTeacherCacheEntry } from '../../src/models/Teacher.js';
+import { setTeacherCacheEntry } from '../../src/utils/teacher-matching.js';
 
 describe('setTeacherCacheEntry', () => {
   it('evicts the oldest entry once maxSize is reached', () => {

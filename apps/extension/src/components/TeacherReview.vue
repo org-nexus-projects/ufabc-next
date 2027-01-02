@@ -138,7 +138,7 @@ function closeDialog() {
   emit('close');
 }
 
-function findConcept(grade: Grade) {
+function findConcept(grade: Grade | undefined) {
   const concept = conceptDistribution.value.find((t) => t.conceito === grade);
   return concept ? concept.cr_medio.toFixed(2) : '-';
 }

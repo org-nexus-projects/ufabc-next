@@ -1,117 +1,119 @@
-import { ARCHIVE_RECHECK_TTL_MS } from '@/constants.js';
+import { StorageConnector } from '@/connectors/storage-connector.js';
+import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
+import type { SyncFilesParams } from '@/connectors/ufabc-parser.js';
+import { ComponentNotFound } from '@/errors/custom-errors.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
+import { ComponentsRepository } from '@/repositories/components-repository.js';
+import type { ComponentFileStatusChange } from '@/schemas/ufabc-parser-webhook.js';
 import type { AppContext } from '@/utils/context.js';
 
-import { ArchiveEngine } from './archive-engine.js';
-import type { MoodleSession } from './archive-engine.js';
 import { BaseService } from './base-service.js';
 
-export type ProcessArchiveInput = {
-  componentId: string;
-  rawUrl: string;
-  sourceUrl?: string;
-};
-
 export class ComponentArchivesService extends BaseService {
-  private readonly engine: ArchiveEngine;
-  private readonly repository: ComponentArchivesRepository;
+  private readonly componentArchivesRepository: ComponentArchivesRepository;
+  private readonly componentsRepository: ComponentsRepository;
+  private readonly storageConnector: StorageConnector;
+  private readonly ufabcParserConnector: UfabcParserConnector;
 
-  constructor(context: AppContext, options: { session?: MoodleSession } = {}) {
+  constructor(context: AppContext) {
     super(context);
-    this.engine = new ArchiveEngine(context, options);
-    this.repository = new ComponentArchivesRepository(context);
+    this.componentArchivesRepository = new ComponentArchivesRepository(context);
+    this.componentsRepository = new ComponentsRepository(context);
+    this.storageConnector = new StorageConnector(context);
+    this.ufabcParserConnector = new UfabcParserConnector(context);
   }
 
-  async processArchive(input: ProcessArchiveInput) {
-    const { componentId, rawUrl, sourceUrl } = input;
+  async requestSync(params: SyncFilesParams) {
+    await this.ufabcParserConnector.syncComponentFiles(params);
+  }
 
-    const archive = await this.repository.findOrCreateForProcessing(
-      componentId,
-      rawUrl,
-      'moodle',
-      sourceUrl
+  async applyStatusChange(change: ComponentFileStatusChange) {
+    if (change.data.status === 'stored') {
+      return await this.storeFile(change);
+    }
+
+    const archive = await this.componentArchivesRepository.markFileDeleted(
+      change.componentFileKey,
+      {
+        occurredAt: new Date(change.occurredAt),
+        reason: change.data.reason ?? change.data.status,
+      }
     );
 
-    const alreadyStored =
-      archive.status === 'stored' || Boolean(archive.s3_key);
+    return { applied: archive !== null };
+  }
 
-    const lastCheckedAt = archive.last_checked_at;
-    const wasCheckedRecently =
-      lastCheckedAt !== undefined &&
-      lastCheckedAt !== null &&
-      Date.now() - lastCheckedAt.getTime() < ARCHIVE_RECHECK_TTL_MS;
+  private async storeFile({
+    componentFileKey,
+    data,
+    occurredAt,
+  }: ComponentFileStatusChange) {
+    const componentId = await this.findComponentId(data);
 
-    if (archive.status === 'stored' && wasCheckedRecently) {
-      return {
-        archiveId: archive._id,
-        data: {
-          fileName: archive.file_name,
-          s3Key: archive.s3_key,
-        },
-        message: 'PDF checked recently, skipping download',
-        success: true,
-      };
-    }
+    const savedArchive =
+      (await this.componentArchivesRepository.findByExternalKey(
+        componentFileKey
+      )) ??
+      (await this.componentArchivesRepository.findUnlinkedByChecksum(
+        componentId,
+        data.checksum
+      ));
 
-    try {
-      const result = await this.engine.downloadAndUpload(rawUrl, componentId);
+    const archive =
+      savedArchive ??
+      (await this.componentArchivesRepository.findOrCreateForProcessing(
+        componentId,
+        data.fileUrl,
+        data.origin,
+        data.linkUrl
+      ));
 
-      if (!result) {
-        if (!alreadyStored) {
-          await this.repository.markFailed(archive._id, {
-            reason: 'missing_session',
-          });
-        }
+    let s3Key = archive.s3_key;
 
-        return {
-          archiveId: archive._id,
-          message: 'No Moodle session available, skipped download',
-          success: false,
-        };
-      }
+    if (!s3Key || archive.checksum !== data.checksum) {
+      const fileName = data.name.replaceAll(/[^\p{L}\p{N}._-]+/gu, '_');
+      s3Key = `/archives/${componentId}/${componentFileKey}/${fileName}`;
 
-      const { checksum, pdfName, s3Key } = result;
+      const file = await this.ufabcParserConnector.downloadComponentFile(
+        data.componentKey,
+        componentFileKey
+      );
 
-      if (archive.checksum === checksum) {
-        const persisted =
-          archive.status === 'stored'
-            ? this.repository.markChecked(archive._id)
-            : this.repository.markStored(archive._id, {
-                checksum,
-                fileName: pdfName,
-                s3Key,
-              });
-        await persisted;
-
-        return {
-          archiveId: archive._id,
-          data: {
-            fileName: archive.file_name,
-            s3Key: archive.s3_key,
-          },
-          message: 'PDF unchanged since last run, skipping stored event',
-          success: true,
-        };
-      }
-
-      await this.repository.markStored(archive._id, {
-        checksum,
-        fileName: pdfName,
-        s3Key,
+      await this.storageConnector.upload({
+        body: file.stream,
+        contentLength: file.contentLength,
+        key: s3Key,
       });
-
-      return {
-        archiveId: archive._id,
-        changed: true,
-        data: { fileName: pdfName, s3Key },
-        message: 'PDF uploaded',
-        success: true,
-      };
-    } catch (error) {
-      if (!alreadyStored) {
-        await this.repository.markFailed(archive._id, { error: String(error) });
-      }
-      throw error;
     }
+
+    const storedArchive = await this.componentArchivesRepository.markFileStored(
+      archive._id,
+      {
+        checksum: data.checksum,
+        externalKey: componentFileKey,
+        fileName: data.name,
+        occurredAt: new Date(occurredAt),
+        s3Key,
+      }
+    );
+
+    return { applied: storedArchive !== null };
+  }
+
+  private async findComponentId(data: ComponentFileStatusChange['data']) {
+    const component =
+      (await this.componentsRepository.findLatestLeanByOriginKey(
+        data.componentKey
+      )) ??
+      (await this.componentsRepository.findLeanByClassroomCode(
+        data.season ?? '',
+        data.ufClassroomCode
+      ));
+
+    if (!component) {
+      throw new ComponentNotFound(data.componentKey);
+    }
+
+    return component._id.toString();
   }
 }

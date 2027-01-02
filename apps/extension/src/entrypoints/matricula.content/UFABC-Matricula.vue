@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SubjectReview from '@/components/SubjectReview.vue';
-import { useMutation } from '@tanstack/vue-query';
+import { useMutation, useQuery } from '@tanstack/vue-query';
 import { logger } from '@/utils/logger';
 import { toast } from 'vue-sonner';
 import {
@@ -10,10 +10,9 @@ import {
 import { useFilters } from '@/composables/useFilters';
 import { useModals } from '@/composables/useModals';
 import { useComponentsBuilder } from '@/composables/useComponentsBuilder';
-import { syncMatriculaStudent } from '@/services/next';
+import { getComponentRequests, syncMatriculaStudent } from '@/services/next';
 import type { UpdatedStudent } from '@/services/next';
 
-const matriculas = inject<typeof window.matriculas>('matriculas');
 const sessionId = inject<string>('sessionId');
 const login = inject<string>('login');
 
@@ -59,6 +58,12 @@ const sessionMutation = useMutation({
 
 provide('matriculaStudent', matriculaStudent);
 
+const { data: componentRequests } = useQuery({
+  queryKey: ['componentRequests'],
+  queryFn: getComponentRequests,
+  enabled: computed(() => matriculaStudent.value !== null),
+});
+
 function openSubjectReview(subjectId: string) {
   subjectReview.value.isOpen = true;
   subjectReview.value.subjectId = subjectId;
@@ -102,17 +107,23 @@ function changeSelected() {
     return;
   }
 
-  if (!matriculaStudent.value) {
+  if (!componentRequests.value) {
     logger.info('show some message to the user');
     return;
   }
 
-  const enrollments = matriculas?.[matriculaStudent.value.studentId] || [];
+  const enrolledComponentIds: string[] = [];
+  for (const component of componentRequests.value) {
+    if (component.isEnrolled) {
+      enrolledComponentIds.push(component.disciplina_id.toString());
+    }
+  }
+
   const tableRows = document.querySelectorAll('tr');
 
   for (const $row of tableRows) {
     const componentId = $row.getAttribute('value');
-    if (componentId && !enrollments?.includes(componentId.toString())) {
+    if (componentId && !enrolledComponentIds.includes(componentId)) {
       $row.classList.add('notSelecionada');
       $row.style.display = 'none';
     }
@@ -148,6 +159,9 @@ function changeCursadas() {
   for (const $el of trData) {
     // biome-ignore lint/style/noNonNullAssertion: <explanation>
     const [component] = $el?.textContent?.split('-')!;
+    if (!component) {
+      continue;
+    }
     const name = component.substring(0, component.lastIndexOf(' '));
     if (passed?.includes(name)) {
       $el?.parentElement?.classList.add('isCursada');
@@ -299,6 +313,7 @@ onUnmounted(() => {
   <KicksModal
     :is-open="kicksModal.isOpen"
     :corte-id="kicksModal.corteId"
+    :component-requests="componentRequests"
     @close="closeKicksModal"
   />
   <TeacherReview

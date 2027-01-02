@@ -5,8 +5,8 @@ import {
   STUDENT_SESSION_SCOPE,
 } from '@/constants.js';
 import { Unauthenticated } from '@/errors/custom-errors.js';
-import { studentSessionClaimsSchema } from '@/schemas/v2/auth-sessions.js';
-import type { StudentIdentity } from '@/schemas/v2/auth-sessions.js';
+import { studentSessionClaimsSchema } from '@/schemas/auth-sessions.js';
+import type { StudentIdentity } from '@/schemas/auth-sessions.js';
 
 import { RequestAuthEngine } from './auth-engine.js';
 

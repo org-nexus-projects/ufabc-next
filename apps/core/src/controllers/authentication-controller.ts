@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
   authSessionResponseSchema,
   whatsappAuthBodySchema,
-} from '@/schemas/v2/auth-sessions.js';
+} from '@/schemas/auth-sessions.js';
 import { WhatsappAuthService } from '@/services/whatsapp-auth-service.js';
 
 export const authenticationController: FastifyPluginAsyncZod = async (app) => {

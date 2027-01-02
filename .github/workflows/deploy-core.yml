@@ -21,11 +21,11 @@ permissions:
   id-token: write
   contents: read
 
-# The role trusts the branch, so do not add `environment` to these jobs: it changes the OIDC subject.
 jobs:
   build:
     name: Build
     runs-on: ubuntu-24.04-arm
+    environment: production
     timeout-minutes: 30
     steps:
       - name: Checkout code
@@ -53,6 +53,7 @@ jobs:
     needs: build
     # git-secret, used to decrypt the settings, has no arm64 package
     runs-on: ubuntu-latest
+    environment: production
     env:
       AWS_INSTANCE_SG_ID: ${{ secrets.SECURITY_GROUP_ID }}
     timeout-minutes: 30

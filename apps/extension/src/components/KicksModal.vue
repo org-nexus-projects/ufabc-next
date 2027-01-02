@@ -129,14 +129,13 @@
 
 <script setup lang="ts">
 import {
+  getComponentOffers,
   getKicksInfo,
+  type ComponentRequests,
   type KicksInfo,
-  MatriculaStudent,
+  type MatriculaStudent,
 } from '@/services/next';
-import {
-  getUFComponents,
-  type UfabcParserComponent,
-} from '@/services/ufabc-parser';
+import type { UfabcParserComponent } from '@next/connectors/schemas/ufabc-parser';
 import { findIdeais, findSeasonKey } from '@/utils/season';
 import { orderBy } from 'lodash-es';
 import { Info } from 'lucide-vue-next';
@@ -166,6 +165,7 @@ type TableData = {
 const props = defineProps<{
   isOpen: boolean;
   corteId: string | null;
+  componentRequests?: ComponentRequests[];
 }>();
 const emit = defineEmits(['close']);
 
@@ -187,13 +187,12 @@ const headers = ref<Headers[]>([]);
 
 const { state: matriculaStudent } =
   useStorage<MatriculaStudent>('local:fullStudent');
-const matriculas = inject<typeof window.matriculas>('matriculas');
 
 const component = ref({} as UfabcParserComponent);
 
-const { data: ufabcComponents } = useQuery({
-  queryKey: ['ufabcComponents'],
-  queryFn: getUFComponents,
+const { data: componentOffers } = useQuery({
+  queryKey: ['componentOffers'],
+  queryFn: getComponentOffers,
   staleTime: 1000 * 60 * 5,
   gcTime: 1000 * 60 * 30,
   enabled: computed(() => props.isOpen),
@@ -246,15 +245,16 @@ const transformed = computed(() => {
 });
 
 const kicksForecast = computed(() => {
-  const corteId = props.corteId;
-  if (!corteId || !matriculas || !matriculaStudent.value?.studentId) {
+  const selectedComponent = props.componentRequests?.find(
+    (request) => request.disciplina_id === Number(props.corteId)
+  );
+  if (!selectedComponent || selectedComponent.requisicoes === 0) {
     return;
   }
-  const requests = Object.values(matriculas).reduce(
-    (count, current) => (current.includes(corteId) ? count + 1 : count),
-    0
+  return (
+    (kicks.value.length * component.value?.vacancies) /
+    selectedComponent.requisicoes
   );
-  return (kicks.value.length * component.value?.vacancies) / requests;
 });
 
 function resort() {
@@ -284,7 +284,7 @@ function removedFilter(value: string) {
 }
 
 function tableRowClassname({ row, rowIndex }: TableData) {
-  if (row.studentId === matriculaStudent.value?.studentId) {
+  if (row.studentId === studentId) {
     return 'aluno-row';
   }
 
@@ -299,20 +299,29 @@ function tableRowClassname({ row, rowIndex }: TableData) {
   return 'probably-kicked-row';
 }
 
+function selectComponent() {
+  const selectedOffer = componentOffers.value?.find(
+    (offer) => offer.ufComponentId === Number(props.corteId)
+  );
+  component.value = selectedOffer ?? ({} as UfabcParserComponent);
+}
+
 watch(
   () => props.isOpen,
-  async (newIsOpen) => {
+  (newIsOpen) => {
     if (newIsOpen && props.corteId) {
+      selectComponent();
       headers.value = defaultHeaders.value;
-      const match = ufabcComponents.value?.find(
-        (c) => c.ufComponentId === Number.parseInt(props.corteId!)
-      );
-      if (match) {
-        component.value = match;
-      }
     }
   }
 );
+
+watch(componentOffers, () => {
+  if (props.isOpen && props.corteId) {
+    selectComponent();
+    resort();
+  }
+});
 
 watch(kicksData, (newData) => {
   if (newData) {
@@ -325,7 +334,8 @@ watch(
   () => isError.value,
   () => {
     if (isError.value) {
-      if (error.value?.message === 'Forbidden') {
+      const errorValue = error.value as { status?: number } | null;
+      if (errorValue?.status === 403) {
         ElNotification(NOTIFICATION_MESSAGES.forbidden);
         return;
       }

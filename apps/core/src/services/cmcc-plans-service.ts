@@ -4,8 +4,9 @@ import { buffer } from 'node:stream/consumers';
 import { currentQuad } from '@next/utils';
 
 import { CmccConnector } from '@/connectors/cmcc.js';
+import { QueueConnector } from '@/connectors/queue-connector.js';
 import { StorageConnector } from '@/connectors/storage-connector.js';
-import { MAX_CMCC_PLAN_BYTES } from '@/constants.js';
+import { JOB_NAMES, MAX_CMCC_PLAN_BYTES } from '@/constants.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import type { AppContext } from '@/utils/context.js';
@@ -23,15 +24,28 @@ export class CmccPlansService extends BaseService {
   private readonly storageConnector: StorageConnector;
   private readonly archiveRepository: ComponentArchivesRepository;
   private readonly componentRepository: ComponentsRepository;
+  private readonly context: AppContext;
   private readonly season: string;
 
   constructor(context: AppContext) {
     super(context);
+    this.context = context;
     this.cmccConnector = new CmccConnector(context);
     this.storageConnector = new StorageConnector(context);
     this.archiveRepository = new ComponentArchivesRepository(context);
     this.componentRepository = new ComponentsRepository(context);
     this.season = currentQuad();
+  }
+
+  async dispatchPlansToProcess() {
+    const targets = await this.findPlansToProcess();
+    const queueConnector = new QueueConnector(this.context);
+
+    for (const target of targets) {
+      await queueConnector.dispatch(JOB_NAMES.CMCC_PLAN, target);
+    }
+
+    return { dispatched: targets.length };
   }
 
   async findPlansToProcess() {
@@ -84,6 +98,11 @@ export class CmccPlansService extends BaseService {
         checksum,
         fileName,
         s3Key: storageKey,
+      });
+
+      const queueConnector = new QueueConnector(this.context);
+      await queueConnector.dispatch(JOB_NAMES.ARCHIVE_EXTRACTION, {
+        archiveId: archive._id.toString(),
       });
 
       return { archiveId: archive._id, changed: true };

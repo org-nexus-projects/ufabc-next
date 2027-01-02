@@ -31,10 +31,23 @@ export default defineConfig({
     hookTimeout: 45_000,
     mockReset: true,
     restoreMocks: true,
-    server: {
-      deps: {
-        inline: ['@fastify/autoload'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['tests/unit/**/*.spec.ts'],
+        },
       },
-    },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          include: ['tests/integration/**/*.spec.ts'],
+          globalSetup: ['./tests/global-setup.ts'],
+          setupFiles: ['./tests/setup.ts'],
+        },
+      },
+    ],
   },
 });

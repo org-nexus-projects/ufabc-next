@@ -18,8 +18,8 @@ import {
   STUDENT_SESSION_SCOPE,
 } from '@/constants.js';
 import { InvalidStudentSession } from '@/errors/custom-errors.js';
-import configPlugin from '@/plugins/external/config.js';
-import jwtAuthPlugin from '@/plugins/external/jwt.js';
+import configPlugin from '@/middlewares/config.js';
+import jwtAuthPlugin from '@/middlewares/jwt.js';
 import { AuthSessionService } from '@/services/auth-session-service.js';
 import { AppContext } from '@/utils/context.js';
 

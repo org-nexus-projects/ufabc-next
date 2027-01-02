@@ -1,9 +1,15 @@
 import { Types } from 'mongoose';
 
+import { NO_TEACHER_SENTINELS } from '@/constants.js';
 import type { Concept } from '@/models/History.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
 import { SubjectModel, type Subject } from '@/models/Subject.js';
 import { TeacherModel, type Teacher } from '@/models/Teacher.js';
+import {
+  findBestLevenshteinMatch,
+  normalizeName,
+  setTeacherCacheEntry,
+} from '@/utils/teacher-matching.js';
 
 import { BaseRepository } from './base-repository.js';
 
@@ -22,7 +28,7 @@ type LeanSubject = Pick<Subject, 'name'> & { _id: Types.ObjectId };
 type LeanTeacher = Pick<Teacher, 'name'> & { _id: Types.ObjectId };
 
 export type TeacherReviewStat = {
-  _id: LeanSubject;
+  _id: LeanSubject | null;
   amount: number;
   count: number;
   cr_medio: number;
@@ -44,7 +50,119 @@ const EAD_SEASONS = [
   '2022:2',
 ];
 
+const teacherCache = new Map<string, Types.ObjectId | null>();
+
 export class TeachersRepository extends BaseRepository {
+  async findByExternalKey(externalKey: string) {
+    this.logger.debug({ externalKey }, 'Finding teacher by external key');
+
+    return await TeacherModel.findOne({ externalKey });
+  }
+
+  async findBySiape(siape: string) {
+    this.logger.debug({ siape }, 'Finding teacher by siape');
+
+    return await TeacherModel.findOne({ siape });
+  }
+
+  async createTeacher(data: Partial<Teacher>) {
+    this.logger.debug({ name: data.name }, 'Creating teacher');
+
+    return await TeacherModel.create(data);
+  }
+
+  async findUnlinkedTeachers() {
+    this.logger.debug('Finding unlinked teachers');
+
+    return await TeacherModel.find({ externalKey: null });
+  }
+
+  async updateTeacher(
+    teacherId: Types.ObjectId,
+    data: {
+      addAliases?: string[];
+      externalKey?: string;
+      name?: string;
+      siape?: string;
+    }
+  ) {
+    this.logger.debug({ teacherId }, 'Updating teacher');
+
+    const setFields: Partial<Pick<Teacher, 'externalKey' | 'name' | 'siape'>> =
+      {};
+    if (data.name !== undefined) {
+      setFields.name = data.name;
+    }
+    if (data.siape !== undefined) {
+      setFields.siape = data.siape;
+    }
+    if (data.externalKey !== undefined) {
+      setFields.externalKey = data.externalKey;
+    }
+
+    const update: {
+      $addToSet?: { alias: { $each: string[] } };
+      $set?: Partial<Pick<Teacher, 'externalKey' | 'name' | 'siape'>>;
+    } = {};
+    if (Object.keys(setFields).length > 0) {
+      update.$set = setFields;
+    }
+    if (data.addAliases !== undefined && data.addAliases.length > 0) {
+      update.$addToSet = { alias: { $each: data.addAliases } };
+    }
+
+    return await TeacherModel.findByIdAndUpdate(teacherId, update, {
+      new: true,
+    });
+  }
+
+  async findOrCreateByName(name: string | null): Promise<Types.ObjectId | null> {
+    if (!name) {
+      return null;
+    }
+
+    const normalizedName = normalizeName(name);
+    if (NO_TEACHER_SENTINELS.includes(normalizedName)) {
+      return null;
+    }
+
+    if (teacherCache.has(normalizedName)) {
+      return teacherCache.get(normalizedName) ?? null;
+    }
+
+    this.logger.debug({ name: normalizedName }, 'Finding teacher by name');
+    const teacher = await TeacherModel.findOne({
+      $or: [{ name: normalizedName }, { alias: normalizedName }],
+    });
+
+    if (teacher) {
+      if (!teacher.alias.includes(normalizedName)) {
+        await TeacherModel.findByIdAndUpdate(teacher._id, {
+          $addToSet: {
+            alias: { $each: [normalizedName, name.toLowerCase()] },
+          },
+        });
+      }
+      setTeacherCacheEntry(teacherCache, normalizedName, teacher._id);
+      return teacher._id;
+    }
+
+    const allTeachers = await TeacherModel.find({});
+    const levMatch = findBestLevenshteinMatch(name, allTeachers);
+    if (levMatch) {
+      setTeacherCacheEntry(teacherCache, normalizedName, levMatch._id);
+      return levMatch._id;
+    }
+
+    this.logger.debug({ name: normalizedName }, 'Creating teacher');
+    const newTeacher = await TeacherModel.create({
+      alias: [normalizedName, name.toLowerCase()],
+      name,
+    });
+    setTeacherCacheEntry(teacherCache, normalizedName, newTeacher._id);
+    return newTeacher._id;
+  }
+
   async search(q: string) {
     this.logger.debug({ q }, 'Searching teachers');
 

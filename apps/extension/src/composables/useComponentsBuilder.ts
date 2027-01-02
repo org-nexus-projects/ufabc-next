@@ -2,7 +2,7 @@ import Cortes from '@/components/Cortes.vue';
 import Teachers from '@/components/Teachers.vue';
 import { ref, render } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
-import { getComponents } from '@/services/next';
+import { getComponents, type Component } from '@/services/next';
 
 // this is probably more than a coomposable
 
@@ -22,7 +22,7 @@ function setupSubjectElement(subjectEl: HTMLSpanElement, subjectId: string) {
 
 function appendTeacherComponent(
   el: HTMLTableColElement | null,
-  component: any
+  component: Component
 ) {
   if (!el) return;
 
@@ -81,12 +81,10 @@ export function useComponentsBuilder() {
       return;
     }
 
-    const componentsMap = new Map(
-      components.value?.map((component) => [
-        component.disciplina_id.toString(),
-        component,
-      ])
-    );
+    const componentsMap = new Map<string, Component>();
+    for (const component of components.value ?? []) {
+      componentsMap.set(component.disciplina_id.toString(), component);
+    }
 
     document.querySelectorAll('table tr').forEach((row) => {
       const el = row.querySelector<HTMLTableColElement>('td:nth-child(3)');
@@ -100,7 +98,7 @@ export function useComponentsBuilder() {
       const component = componentsMap.get(componentId);
       if (!component) return;
 
-      if (component.subject && subjectEl) {
+      if (component.subjectId && subjectEl) {
         setupSubjectElement(subjectEl, component.subjectId);
       }
 

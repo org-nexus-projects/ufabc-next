@@ -3,8 +3,16 @@ name: Release Extension
 on:
   workflow_dispatch:
     inputs:
+      bump:
+        description: Next version
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
       dryRun:
-        description: Build + zip + upload artifact only; skip version bump, commit, tag, release and submit
+        description: Build and check the store credentials without publishing
         type: boolean
         default: false
   push:
@@ -15,103 +23,65 @@ on:
       - packages/services/**
       - packages/utils/**
       - .github/workflows/release-extension.yml
-      - .changeset/**
-  pull_request:
-    branches:
-      - main
-    paths:
-      - apps/extension/**
-      - packages/services/**
-      - packages/utils/**
-      - .github/workflows/release-extension.yml
-      - .changeset/**
 
 concurrency:
   group: release-extension
   cancel-in-progress: false
 
 permissions:
-  actions: write
-  contents: write
-  pull-requests: write
-
-env:
-  CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-  CHROME_CLIENT_ID: ${{ secrets.CHROME_EXTENSION_CLIENT_ID }}
-  CHROME_CLIENT_SECRET: ${{ secrets.CHROME_EXTENSION_CLIENT_SECRET }}
-  CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_EXTENSION_REFRESH_TOKEN }}
-  VITE_AXIOM_TOKEN: ${{ secrets.EXTENSION_AXIOM_INGEST_TOKEN }}
-  VITE_AXIOM_DATASET: ${{ secrets.EXTENSION_AXIOM_DATASET }}
-  VITE_UFABC_NEXT_URL: https://api.v2.ufabcnext.com
-  VITE_UFABC_PARSER_URL: https://ufabc-parser.com
-  VITE_LOG_LEVEL: info
+  contents: read
 
 jobs:
-  release:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      VITE_AXIOM_TOKEN: ${{ secrets.EXTENSION_AXIOM_INGEST_TOKEN }}
+      VITE_AXIOM_DATASET: ${{ secrets.EXTENSION_AXIOM_DATASET }}
+      VITE_UFABC_NEXT_URL: ${{ secrets.VITE_UFABC_NEXT_URL }}
+      VITE_LOG_LEVEL: ${{ secrets.VITE_LOG_LEVEL }}
+    outputs:
+      is_release: ${{ github.event_name == 'workflow_dispatch' && !inputs.dryRun }}
+      previous_version: ${{ steps.version.outputs.previous_version }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Configure git bot author
-        run: |
-          git config user.email "github-actions@users.noreply.github.com"
-          git config user.name "github-actions"
-
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Determine if this is a full release
-        id: is_release
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.dryRun }}" != "true" ]; then
-            echo "value=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Find pending changesets
-        id: find_changesets
-        run: |
-          count=$(find .changeset -maxdepth 1 -name '*.md' ! -name README.md 2>/dev/null | wc -l)
-          echo "count=$count" >> "$GITHUB_OUTPUT"
-
-      - name: Validate changesets only touch @next/extension
-        if: steps.find_changesets.outputs.count != '0'
-        run: node --experimental-strip-types .github/scripts/validate-changeset.ts
-
-      - name: Block release with no pending changesets
-        if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count == '0'
-        run: |
-          echo "::error::No pending changesets in .changeset/. Run 'pnpm changeset' on the extension-lint-utils branch, commit the file, then dispatch the workflow again."
-          exit 1
-
-      - name: Apply changesets (version bump + CHANGELOG)
-        if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
+      - name: Set next version
+        id: version
         working-directory: apps/extension
-        run: pnpm changeset version
-
-      - name: Read new extension version
-        if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
-        id: ext_version
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
         run: |
-          version=$(node -p "require('./apps/extension/package.json').version")
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "New extension version: ${version}"
+          previous_tag=$(git tag --list 'extension-v*' --sort=-v:refname | head -n 1)
+          previous_version="${previous_tag#extension-v}"
+          npm version "$previous_version" --no-git-tag-version --allow-same-version
+          npm version "$BUMP" --no-git-tag-version
+          version=$(node -p "require('./package.json').version")
+          echo "previous_version=$previous_version" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "$previous_tag -> $version" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build extension
-        run: pnpm turbo run build --filter=@next/extension
+      - name: Build and zip extension
+        run: pnpm turbo run build zip --filter=@next/extension
 
-      - name: Zip extension
-        run: pnpm turbo run zip --filter=@next/extension
+      - name: Check built version
+        working-directory: apps/extension
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: test "$(node -p "require('./.output/chrome-mv3/manifest.json').version")" = "$VERSION"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -121,87 +91,94 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
 
-      - name: Commit, verify CI and merge release
-        if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
+  release:
+    needs: build
+    if: needs.build.outputs.is_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download extension
+        uses: actions/download-artifact@v4
+        with:
+          name: extension-zips
+          path: zips
+
+      - name: Create tag and GitHub release
         env:
-          EXT_VERSION: ${{ steps.ext_version.outputs.version }}
           GH_TOKEN: ${{ github.token }}
+          PREVIOUS_TAG: extension-v${{ needs.build.outputs.previous_version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          RELEASE_BRANCH="chore/extension-release-v${EXT_VERSION}-${GITHUB_RUN_ID}"
-          git checkout -b "$RELEASE_BRANCH"
-          git add apps/extension/package.json apps/extension/CHANGELOG.md .changeset
-          git commit -m "chore(extension): release v${EXT_VERSION}"
-          git push origin "$RELEASE_BRANCH"
+          git log "$PREVIOUS_TAG..$GITHUB_SHA" --format='- %s' -- \
+            apps/extension packages/connectors packages/logger packages/services packages/utils > notes.md
+          gh release create "extension-v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "Extension v$VERSION" \
+            --notes-file notes.md \
+            zips/*-chrome.zip
 
-          PR_URL=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$RELEASE_BRANCH" --title "chore(extension): release v${EXT_VERSION}" --body "Automated release for extension v${EXT_VERSION}.")
+  publish:
+    needs: [build, release]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.build.result == 'success' && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@v4
 
-          CI_RUN_ID=""
-          for attempt in $(seq 1 30); do
-            CI_RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch "$RELEASE_BRANCH" --event pull_request --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            if [ -n "$CI_RUN_ID" ]; then
-              break
-            fi
-            sleep 5
-          done
-          if [ -z "$CI_RUN_ID" ]; then
-            echo "::error::Could not find the pull request CI run for $RELEASE_BRANCH"
-            exit 1
-          fi
+      - uses: pnpm/action-setup@v4
 
-          for attempt in $(seq 1 30); do
-            CI_STATE=$(gh run view "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --json status,conclusion --jq '"\(.status):\(.conclusion)"')
-            if [ "$CI_STATE" = "completed:action_required" ]; then
-              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID/approve" >/dev/null
-            fi
-            if [ "$CI_STATE" = "queued:" ] || [ "$CI_STATE" = "in_progress:" ] || [ "$CI_STATE" = "waiting:" ] || [ "$CI_STATE" = "completed:success" ]; then
-              break
-            fi
-            sleep 3
-          done
-          gh run watch "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
 
-          for attempt in $(seq 1 30); do
-            MERGEABLE=$(gh pr view "$PR_URL" --repo "$GITHUB_REPOSITORY" --json mergeable --jq '.mergeable')
-            if [ "$MERGEABLE" = "MERGEABLE" ]; then
-              break
-            fi
-            sleep 5
-          done
-          gh pr merge "$PR_URL" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
-          git fetch origin main
-          git tag "extension-v${EXT_VERSION}" origin/main
-          git push origin "extension-v${EXT_VERSION}"
-
-      - name: Create GitHub Release
-        if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
-        env:
-          EXT_VERSION: ${{ steps.ext_version.outputs.version }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "extension-v${EXT_VERSION}" \
-            --title "Extension v${EXT_VERSION}" \
-            --notes-file apps/extension/CHANGELOG.md \
-            apps/extension/.output/*-chrome.zip
+      - name: Download extension
+        uses: actions/download-artifact@v4
+        with:
+          name: extension-zips
+          path: apps/extension/.output
 
       - name: Verify Chrome Web Store credentials (dry-run)
-        if: steps.is_release.outputs.value != 'true'
+        if: needs.build.outputs.is_release != 'true'
         working-directory: apps/extension
+        env:
+          CHROME_API_VERSION: v2
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}
         run: |
           pnpm wxt submit --dry-run \
-            --chrome-zip .output/*-chrome.zip \
-            --chrome-extension-id "$CHROME_EXTENSION_ID" \
-            --chrome-client-id "$CHROME_CLIENT_ID" \
-            --chrome-client-secret "$CHROME_CLIENT_SECRET" \
-            --chrome-refresh-token "$CHROME_REFRESH_TOKEN"
+            --chrome-zip .output/*-chrome.zip
 
       - name: Submit to Chrome Web Store
-        if: steps.is_release.outputs.value == 'true' && steps.find_changesets.outputs.count != '0'
+        if: needs.build.outputs.is_release == 'true'
         working-directory: apps/extension
+        env:
+          EXT_VERSION: ${{ needs.build.outputs.version }}
+          CHROME_API_VERSION: v2
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}
         run: |
           pnpm wxt submit \
-            --chrome-zip .output/*-chrome.zip \
-            --chrome-extension-id "$CHROME_EXTENSION_ID" \
-            --chrome-client-id "$CHROME_CLIENT_ID" \
-            --chrome-client-secret "$CHROME_CLIENT_SECRET" \
-            --chrome-refresh-token "$CHROME_REFRESH_TOKEN"
+            --chrome-zip .output/*-chrome.zip
+
+      - name: Verify Chrome Web Store version
+        if: needs.build.outputs.is_release == 'true'
+        uses: org-nexus-projects/chrome-web-store-verify-action@v1
+        with:
+          publisher_id: ${{ secrets.CHROME_EXTENSION_PUBLISHER_ID }}
+          extension_id: ${{ secrets.CHROME_EXTENSION_ID }}
+          expected_version: ${{ needs.build.outputs.version }}
+          service_account_client_email: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          service_account_private_key: ${{ secrets.CHROME_EXTENSION_SERVICE_ACCOUNT_PRIVATE_KEY }}

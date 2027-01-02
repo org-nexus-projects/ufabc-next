@@ -59,21 +59,28 @@ export type EnrollmentTeacher = {
 
 export type EnrollmentSubject = {
   _id: string;
+  creditos?: number | null;
   name: string;
 };
 
 export type Enrollment = {
   _id: string;
-  pratica?: EnrollmentTeacher | null;
-  teoria?: EnrollmentTeacher | null;
-  updatedAt: string;
+  ca_acumulado?: number | null;
+  comments?: string[];
   conceito: Concept;
+  cp_acumulado?: number | null;
+  cr_acumulado?: number | null;
   creditos: number;
   disciplina: string;
+  identifier?: string | null;
+  pratica?: EnrollmentTeacher | null;
   quad: number;
+  season?: string | null;
   subject: EnrollmentSubject;
+  teoria?: EnrollmentTeacher | null;
+  uf_cod_turma?: string | null;
+  updatedAt: string;
   year: number;
-  comments?: string[];
 };
 
 export type RequestError = {
@@ -118,7 +125,6 @@ export type SearchCourseItem = {
 };
 
 export type StatsClass = {
-  codigo: string;
   deficit: number;
   disciplina: string;
   ratio: number;
@@ -126,7 +132,6 @@ export type StatsClass = {
   turma: string;
   turno: 'diurno' | 'noturno';
   vagas: number;
-  _id: string;
 };
 
 export type StatsCourse = {
@@ -143,7 +148,6 @@ export type StatsSubject = {
   ratio: number;
   requisicoes: number;
   vagas: number;
-  _id: string;
 };
 
 export type CourseName = {
@@ -163,16 +167,12 @@ export type StatsUsage = {
 
 export type PageableReturn<T> = {
   data: T[];
-  page: number;
   total: number;
 };
 
-export type StatsOverview = PageableReturn<{
-  _id: number;
-  vagas: number;
-  requisicoes: number;
+export type StatsOverview = {
   deficit: number;
-}>;
+};
 
 export type SubjectSpecific = {
   _id: { mainTeacher: string | null };

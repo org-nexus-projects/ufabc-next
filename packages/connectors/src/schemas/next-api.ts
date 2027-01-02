@@ -81,20 +81,27 @@ export type Subject = z.infer<typeof subjectSchema>;
 
 export const enrollmentSubjectSchema = z.object({
   _id: z.string(),
+  creditos: z.number().nullish(),
   name: z.string(),
 });
 export type EnrollmentSubject = z.infer<typeof enrollmentSubjectSchema>;
 
 export const enrollmentSchema = z.object({
   _id: z.string(),
+  ca_acumulado: z.number().nullish(),
   comments: z.array(z.string()).optional(),
   conceito: conceptSchema.nullable(),
+  cp_acumulado: z.number().nullish(),
+  cr_acumulado: z.number().nullish(),
   creditos: z.number().nullable(),
   disciplina: z.string(),
+  identifier: z.string().nullish(),
   pratica: enrollmentTeacherSchema.nullable().optional(),
   quad: z.number(),
+  season: z.string().nullish(),
   subject: enrollmentSubjectSchema.nullable(),
   teoria: enrollmentTeacherSchema.nullable().optional(),
+  uf_cod_turma: z.string().nullish(),
   updatedAt: z.string(),
   year: z.number(),
 });
@@ -255,8 +262,6 @@ export const searchSubjectSchema = z.object({
 export type SearchSubject = z.infer<typeof searchSubjectSchema>;
 
 export const statsClassSchema = z.object({
-  _id: z.string(),
-  codigo: z.string(),
   deficit: z.number(),
   disciplina: z.string(),
   ratio: z.number(),
@@ -267,6 +272,9 @@ export const statsClassSchema = z.object({
 });
 export type StatsClass = z.infer<typeof statsClassSchema>;
 
+export const statsClassesSchema = pageableReturnSchema(statsClassSchema);
+export type StatsClasses = z.infer<typeof statsClassesSchema>;
+
 export const statsCourseSchema = z.object({
   _id: z.number(),
   deficit: z.number(),
@@ -276,8 +284,10 @@ export const statsCourseSchema = z.object({
 });
 export type StatsCourse = z.infer<typeof statsCourseSchema>;
 
+export const statsCoursesSchema = pageableReturnSchema(statsCourseSchema);
+export type StatsCourses = z.infer<typeof statsCoursesSchema>;
+
 export const statsSubjectSchema = z.object({
-  _id: z.string(),
   deficit: z.number(),
   disciplina: z.string(),
   ratio: z.number(),
@@ -285,6 +295,9 @@ export const statsSubjectSchema = z.object({
   vagas: z.number(),
 });
 export type StatsSubject = z.infer<typeof statsSubjectSchema>;
+
+export const statsSubjectsSchema = pageableReturnSchema(statsSubjectSchema);
+export type StatsSubjects = z.infer<typeof statsSubjectsSchema>;
 
 export const courseNameSchema = z.object({
   curso_id: z.number(),
@@ -303,74 +316,56 @@ export const statsUsageSchema = z.object({
 });
 export type StatsUsage = z.infer<typeof statsUsageSchema>;
 
-export const statsOverviewSchema = pageableReturnSchema(
-  z.object({
-    _id: z.number(),
-    deficit: z.number(),
-    requisicoes: z.number(),
-    vagas: z.number(),
-  })
-);
+export const statsOverviewSchema = z.object({
+  deficit: z.number(),
+});
 export type StatsOverview = z.infer<typeof statsOverviewSchema>;
 
-export const quadInformationSchema = z.object({
+const termCoefficientsSchema = z.object({
   accumulated_credits: z.number(),
   ca_acumulado: z.number(),
   ca_quad: z.number(),
-  cp_acumulado: z.number(),
+  cp_acumulado: z.number().nullish(),
   cr_acumulado: z.number(),
   cr_quad: z.number(),
   percentage_approved: z.number(),
   period_credits: z.number(),
+});
+
+export const quadInformationSchema = termCoefficientsSchema.extend({
   quad: z.number(),
   season: z.string(),
   year: z.number(),
 });
 export type QuadInformation = z.infer<typeof quadInformationSchema>;
 
-export const crDistributionDataSchema = z.object({
+export const coefficientDistributionTypeSchema = z.enum(['cr', 'ca', 'cp']);
+export type CoefficientDistributionType = z.infer<
+  typeof coefficientDistributionTypeSchema
+>;
+
+export const coefficientDistributionDataSchema = z.object({
   _id: z.string(),
-  point: z.string(),
   total: z.number(),
 });
-export type CrDistributionData = z.infer<typeof crDistributionDataSchema>;
-
-export const disciplineSchema = z.object({
-  ano: z.number(),
-  categoria: z.string(),
-  codigo: z.string(),
-  conceito: z.string(),
-  creditos: z.number(),
-  disciplina: z.string(),
-  periodo: z.string(),
-  situacao: z.string(),
-});
-export type Discipline = z.infer<typeof disciplineSchema>;
+export type CoefficientDistributionData = z.infer<
+  typeof coefficientDistributionDataSchema
+>;
 
 export const courseInformationSchema = z.object({
-  __v: z.number(),
-  _id: z.string(),
   coefficients: z.record(
     z.string(),
-    z.record(z.string(), quadInformationSchema)
+    z.record(z.string(), termCoefficientsSchema)
   ),
-  createdAt: z.string(),
   curso: z.string(),
-  disciplinas: z.array(disciplineSchema),
+  entryPeriod: z.string().nullish(),
   grade: z.string(),
-  graduation: z.string(),
-  id: z.string(),
-  ra: z.number(),
-  updatedAt: z.string(),
+  shift: z.string().nullish(),
 });
 export type CourseInformation = z.infer<typeof courseInformationSchema>;
 
 export const historiesGraduationsSchema = z.object({
   docs: z.array(courseInformationSchema),
-  limit: z.number(),
-  page: z.number(),
-  pages: z.number(),
-  total: z.number(),
 });
 export type HistoriesGraduations = z.infer<typeof historiesGraduationsSchema>;
 
@@ -405,21 +400,32 @@ export const updatedStudentSchema = z.object({
 export type UpdatedStudent = z.infer<typeof updatedStudentSchema>;
 
 export const componentSchema = z.object({
-  campus: z.enum(['sbc', 'sa']),
   disciplina_id: z.number(),
-  identifier: z.string(),
-  pratica: z.string().optional(),
-  praticaId: z.string().optional(),
-  requisicoes: z.number(),
-  subject: z.string(),
+  pratica: z.string().nullable(),
+  praticaId: z.string().nullable(),
   subjectId: z.string(),
-  teoria: z.string().optional(),
-  teoriaId: z.string().optional(),
-  turma: z.string(),
-  turno: z.enum(['diurno', 'noturno']),
-  vagas: z.number(),
+  teoria: z.string().nullable(),
+  teoriaId: z.string().nullable(),
 });
 export type Component = z.infer<typeof componentSchema>;
+
+export const componentRequestsSchema = z.object({
+  disciplina_id: z.number(),
+  isEnrolled: z.boolean(),
+  requisicoes: z.number(),
+});
+export type ComponentRequests = z.infer<typeof componentRequestsSchema>;
+
+export const componentKickSchema = z.object({
+  cp: z.number().nullable(),
+  cr: z.union([z.literal('-'), z.number()]),
+  curso: z.string(),
+  ik: z.number(),
+  reserva: z.boolean(),
+  studentId: z.number(),
+  turno: z.enum(['Noturno', 'Matutino', 'noturno', 'matutino', 'n', 'm']),
+});
+export type ComponentKick = z.infer<typeof componentKickSchema>;
 
 export const helpFormResultSchema = z.object({
   success: z.boolean(),

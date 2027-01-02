@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { cmccPlanJob } from '../../src/jobs/cmcc-plans.js';
-import { pdfDownloadJob } from '../../src/jobs/components-archive-processing-flow.js';
 
 const BLOCKED_URLS = [
   'http://127.0.0.1:5000/health',
@@ -14,15 +13,6 @@ const BLOCKED_URLS = [
   'https://fakeufabc.edu.br/file.pdf',
 ];
 
-function acceptsPdfJob(rawUrl: string) {
-  const result = pdfDownloadJob.config.inputSchema?.safeParse({
-    component: 'Bases Matemáticas',
-    componentId: 'component-id',
-    rawUrl,
-  });
-  return result?.success;
-}
-
 function acceptsCmccJob(url: string) {
   const result = cmccPlanJob.config.inputSchema?.safeParse({
     componentId: 'component-id',
@@ -33,15 +23,7 @@ function acceptsCmccJob(url: string) {
 
 describe('download job urls', () => {
   it.each(BLOCKED_URLS)('refuses %s', (url) => {
-    expect(acceptsPdfJob(url)).toBe(false);
     expect(acceptsCmccJob(url)).toBe(false);
-  });
-
-  it('accepts university files', () => {
-    expect(
-      acceptsPdfJob('https://moodle.ufabc.edu.br/pluginfile.php/1/plano.pdf')
-    ).toBe(true);
-    expect(acceptsPdfJob('https://gradmat.ufabc.edu.br/plano.pdf')).toBe(true);
   });
 
   it('accepts only the CMCC site for CMCC plans', () => {
