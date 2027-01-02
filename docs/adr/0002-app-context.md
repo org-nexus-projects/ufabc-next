@@ -39,6 +39,5 @@ de ambiente para compartilhar.
 ## Consequências
 
 - Handlers de job não recebem `app` nem `manager`. Um job enfileira outro com o
-  `QueueConnector`; em um flow, `dispatchFlow` grava o `globalTraceId` no pai e
-  em todos os filhos.
+  `QueueConnector`, que grava o `globalTraceId`.
 - Jobs enfileirados sem `globalTraceId` continuam válidos e recebem um novo.

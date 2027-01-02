@@ -37,7 +37,7 @@ export class ComponentArchivesRepository extends BaseRepository {
       'Listing archives page'
     );
 
-    const filter: Record<string, unknown> = {};
+    const filter: Record<string, unknown> = { status: { $ne: 'deleted' } };
     if (q) {
       filter.file_name = { $options: 'i', $regex: escapeRegex(q) };
     }
@@ -66,6 +66,25 @@ export class ComponentArchivesRepository extends BaseRepository {
     this.logger.debug({ archiveId }, 'Finding archive by id');
 
     return await ComponentArchiveModel.findById(archiveId);
+  }
+
+  async findByExternalKey(externalKey: string) {
+    this.logger.debug({ externalKey }, 'Finding archive by external key');
+
+    return await ComponentArchiveModel.findOne({
+      external_key: externalKey,
+    });
+  }
+
+  async findUnlinkedByChecksum(componentId: string, checksum: string) {
+    this.logger.debug({ checksum, componentId }, 'Finding unlinked archive');
+
+    return await ComponentArchiveModel.findOne({
+      checksum,
+      component: componentId,
+      external_key: null,
+      source: 'moodle',
+    });
   }
 
   async findOrCreateForProcessing(
@@ -100,20 +119,6 @@ export class ComponentArchivesRepository extends BaseRepository {
     );
   }
 
-  async findFreshSourceUrls(componentId: string, checkedAfter: Date) {
-    this.logger.debug(
-      { checkedAfter, componentId },
-      'Finding archives checked recently'
-    );
-
-    return await ComponentArchiveModel.distinct('source_url', {
-      component: componentId,
-      last_checked_at: { $gte: checkedAfter },
-      source_url: { $ne: null },
-      status: 'stored',
-    });
-  }
-
   async countFailureEvents(archiveId: Types.ObjectId): Promise<number> {
     this.logger.debug({ archiveId }, 'Counting archive failure events');
 
@@ -141,14 +146,6 @@ export class ComponentArchivesRepository extends BaseRepository {
     return rows[0].failureCount;
   }
 
-  async markChecked(archiveId: Types.ObjectId): Promise<void> {
-    this.logger.debug({ archiveId }, 'Marking archive checked');
-
-    await ComponentArchiveModel.findByIdAndUpdate(archiveId, {
-      $set: { last_checked_at: new Date() },
-    });
-  }
-
   async markStored(
     archiveId: Types.ObjectId,
     stored: {
@@ -174,6 +171,66 @@ export class ComponentArchivesRepository extends BaseRepository {
         status: 'stored',
       },
     });
+  }
+
+  async markFileStored(
+    archiveId: Types.ObjectId,
+    file: {
+      checksum: string;
+      externalKey: string;
+      fileName: string;
+      occurredAt: Date;
+      s3Key: string;
+    }
+  ) {
+    this.logger.debug(
+      { archiveId, externalKey: file.externalKey },
+      'Marking component file stored'
+    );
+
+    return await ComponentArchiveModel.findOneAndUpdate(
+      {
+        $or: [
+          { external_key: { $ne: file.externalKey } },
+          { last_event_at: null },
+          { last_event_at: { $lte: file.occurredAt } },
+        ],
+        _id: archiveId,
+      },
+      {
+        $push: { timeline: { status: 'stored' } },
+        $set: {
+          checksum: file.checksum,
+          external_key: file.externalKey,
+          file_name: file.fileName,
+          last_checked_at: new Date(),
+          last_event_at: file.occurredAt,
+          s3_key: file.s3Key,
+          status: 'stored',
+        },
+      }
+    );
+  }
+
+  async markFileDeleted(
+    externalKey: string,
+    { occurredAt, reason }: { occurredAt: Date; reason: string }
+  ) {
+    this.logger.debug(
+      { externalKey, reason },
+      'Marking component file deleted'
+    );
+
+    return await ComponentArchiveModel.findOneAndUpdate(
+      {
+        external_key: externalKey,
+        last_event_at: { $lte: occurredAt },
+      },
+      {
+        $push: { timeline: { metadata: { reason }, status: 'deleted' } },
+        $set: { last_event_at: occurredAt, status: 'deleted' },
+      }
+    );
   }
 
   async markFailed(

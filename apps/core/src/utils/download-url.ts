@@ -1,7 +1,5 @@
 import { Config } from '@/config.js';
 
-const UNIVERSITY_DOMAIN = 'ufabc.edu.br';
-
 function parseHttpsUrl(value: string): URL | null {
   if (!URL.canParse(value)) {
     return null;
@@ -15,19 +13,6 @@ function parseHttpsUrl(value: string): URL | null {
   }
 
   return url;
-}
-
-export function isUniversityUrl(value: string): boolean {
-  const url = parseHttpsUrl(value);
-
-  if (url === null) {
-    return false;
-  }
-
-  return (
-    url.hostname === UNIVERSITY_DOMAIN ||
-    url.hostname.endsWith(`.${UNIVERSITY_DOMAIN}`)
-  );
 }
 
 export function isCmccPlanUrl(value: string): boolean {

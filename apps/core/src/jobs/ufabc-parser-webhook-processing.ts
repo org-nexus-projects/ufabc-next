@@ -8,6 +8,7 @@ import { AppContext } from '@/utils/context.js';
 import {
   ClassSettledEventSchema,
   ComponentEnrollmentsUpdatedEventSchema,
+  ComponentFileStatusChangeSchema,
   ComponentSateSchema,
   StudentFailedEventSchema,
   StudentSyncedEventSchema,
@@ -33,6 +34,7 @@ const webhookJobSchema = z.object({
     componentStateDataSchema,
     teacherCreatedDataSchema,
     classSettledDataSchema,
+    ComponentFileStatusChangeSchema,
   ]),
 });
 
@@ -117,6 +119,18 @@ export const ufabcParserWebhookProcessingJob = defineJob(
         timestamp,
         data: data as z.infer<typeof classSettledDataSchema>,
       });
+      return {
+        success: true,
+        event,
+        deliveryId,
+      };
+    }
+
+    if (event === 'parser.component_file.status_change') {
+      await queueConnector.dispatch(
+        JOB_NAMES.COMPONENT_FILE_PROCESSING,
+        data as z.infer<typeof ComponentFileStatusChangeSchema>
+      );
       return {
         success: true,
         event,

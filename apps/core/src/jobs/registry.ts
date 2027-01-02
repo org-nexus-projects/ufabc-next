@@ -1,10 +1,6 @@
 import { JOB_NAMES } from '../constants.js';
 import { archiveExtractionJob } from './archive-extraction.js';
-import {
-  componentsArchivesProcessingJob,
-  pdfDownloadJob,
-  archivesSummaryJob,
-} from './components-archive-processing-flow.js';
+import { componentFileProcessingJob } from './component-file-processing.js';
 import { cmccPlanJob, cmccPlansScheduleJob } from './cmcc-plans.js';
 import { createComponentJob } from './components-processing.js';
 import { enrollmentsProcessingJob } from './enrollments-processing.js';
@@ -26,9 +22,7 @@ export const jobRegistry = {
   [JOB_NAMES.CMCC_PLANS_SCHEDULE]: cmccPlansScheduleJob,
   [JOB_NAMES.TEACHER_SUMMARY]: teacherSummaryJob,
   [JOB_NAMES.TEACHER_COMMENT_CREATED]: teacherCommentCreatedJob,
-  [JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING]: componentsArchivesProcessingJob,
-  [JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_PDF]: pdfDownloadJob,
-  [JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING_SUMMARY]: archivesSummaryJob,
+  [JOB_NAMES.COMPONENT_FILE_PROCESSING]: componentFileProcessingJob,
   [JOB_NAMES.COMPONENTS_PROCESSING]: createComponentJob,
   [JOB_NAMES.PROCESS_COMPONENTS_ENROLLMENTS]: enrollmentsProcessingJob,
   [JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING]: ufabcParserWebhookProcessingJob,

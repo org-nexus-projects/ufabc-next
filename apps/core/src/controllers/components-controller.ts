@@ -39,6 +39,7 @@ import {
   updateGroupUrlQuerySchema,
   updateGroupUrlResponseSchema,
 } from '@/schemas/components.js';
+import { ComponentArchivesService } from '@/services/component-archives-service.js';
 import { ComponentPlanChatService } from '@/services/component-plan-chat-service.js';
 import { ComponentsService } from '@/services/components-service.js';
 
@@ -51,25 +52,26 @@ const PUBLIC_STATISTICS_RATE_LIMIT = {
 export const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
-      const session = {
-        sessKey: request.headers['sess-key'],
-        sessionId: request.headers['session-id'],
-      };
-
-      const hasLock = await request.acquireLock(session.sessionId, '24h');
+      const sessionId = request.headers['session-id'];
+      const hasLock = await request.acquireLock(sessionId, '24h');
       const isDevelopment = app.config.NODE_ENV !== 'prod';
 
       if (!hasLock && !isDevelopment) {
         request.log.debug(
-          { sessionId: session.sessionId },
+          { login: request.student.login },
           'Archives already processing'
         );
         return await reply.status(202).send({ status: 'success' });
       }
 
-      const componentsService = new ComponentsService(request.context);
-      await componentsService.verifyUserForArchives(session);
-      await componentsService.processComponentArchives(session);
+      const componentArchivesService = new ComponentArchivesService(
+        request.context
+      );
+      await componentArchivesService.requestSync({
+        login: request.student.login,
+        sessKey: request.headers['sess-key'],
+        sessionId,
+      });
 
       return await reply.status(202).send({
         status: 'success',

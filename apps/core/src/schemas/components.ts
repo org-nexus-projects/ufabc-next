@@ -5,17 +5,6 @@ import { z } from 'zod';
 import { Component } from '@/models/Component.js';
 import { COURSE_SHIFTS } from '@/models/Student.js';
 
-export const componentArchiveSchema = z
-  .object({
-    viewurl: z.string().url(),
-    fullname: z.string(),
-    shortname: z.string().optional(),
-    idnumber: z.string().optional(),
-    id: z.number(),
-    startdate: z.number().optional(),
-  })
-  .array();
-
 export interface PopulatedComponent extends Omit<
   Component,
   'teoria' | 'pratica' | 'subject'

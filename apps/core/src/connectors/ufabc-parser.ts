@@ -5,7 +5,7 @@ import {
 } from '@/errors/custom-errors.js';
 import type { AppContext } from '@/utils/context.js';
 
-import { BaseRequester } from './base-requester.js';
+import { BaseRequester, type FileDownload } from './base-requester.js';
 
 type StudentRA = string;
 type StudentComponent = {
@@ -85,6 +85,12 @@ export type ParserAuthSession = {
 type SyncStudentParams = {
   sessionId: string;
   viewId: string;
+};
+
+export type SyncFilesParams = {
+  login: string;
+  sessKey: string;
+  sessionId: string;
 };
 
 export type StudentCourseEntry = {
@@ -242,6 +248,37 @@ export class UfabcParserConnector extends BaseRequester {
       }
       throw error;
     }
+  }
+
+  async syncComponentFiles({ login, sessKey, sessionId }: SyncFilesParams) {
+    try {
+      await this.request('/v2/components/files', {
+        body: {
+          credentials: { sessKey, sessionId },
+          login,
+          provider: 'moodle',
+        },
+        headers: this.createHeaders(),
+        method: 'POST',
+      });
+    } catch (error: any) {
+      if (error?.data?.code === 'UFP0056') {
+        throw new InvalidStudentSession();
+      }
+      throw error;
+    }
+  }
+
+  async downloadComponentFile(
+    componentKey: string,
+    componentFileKey: string
+  ): Promise<FileDownload> {
+    const { url } = await this.request<{ url: string }>(
+      `/v2/components/${componentKey}/files/${componentFileKey}/download`,
+      { headers: this.createHeaders() }
+    );
+
+    return await this.download(url);
   }
 
   private createHeaders() {

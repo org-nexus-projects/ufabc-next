@@ -6,12 +6,10 @@ import { FastifyAdapter } from '@bull-board/fastify';
 import {
   Queue,
   Worker,
-  FlowProducer,
   UnrecoverableError,
   type ConnectionOptions,
   type Job,
   type JobsOptions,
-  type FlowJob,
 } from 'bullmq';
 import { randomUUID } from 'node:crypto';
 
@@ -34,7 +32,6 @@ export class JobManager<
   private readonly workers: Map<string, Worker> = new Map();
   private readonly registeredJobs: Map<string, JobBuilder<any, any, any>> =
     new Map();
-  private readonly flowProducer: FlowProducer;
   private isStarted = false;
   private readonly redisConnection: ConnectionOptions;
   private readonly boardPath: string;
@@ -53,17 +50,10 @@ export class JobManager<
       host: redisURL.hostname ?? '',
       port: Number(redisURL.port) ?? 6379,
     } satisfies ConnectionOptions;
-    this.flowProducer = new FlowProducer({
-      connection: this.redisConnection,
-    });
 
     for (const [name, builder] of Object.entries(this.jobs)) {
       this.registeredJobs.set(name, builder);
     }
-  }
-
-  async dispatchFlow(flow: FlowJob) {
-    await this.flowProducer.add(flow);
   }
 
   register<TName extends string, TData, TResult>(
@@ -105,7 +95,6 @@ export class JobManager<
     }
 
     await Promise.all([
-      this.flowProducer.waitUntilReady(),
       ...Array.from(this.queues.values()).map((queue) =>
         queue.waitUntilReady()
       ),
@@ -350,7 +339,6 @@ export class JobManager<
     await Promise.all([
       ...Array.from(this.workers.values()).map((w) => w.close()),
       ...Array.from(this.queues.values()).map((q) => q.close()),
-      this.flowProducer.close(),
     ]);
 
     this.isStarted = false;

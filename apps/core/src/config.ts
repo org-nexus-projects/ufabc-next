@@ -33,7 +33,6 @@ const configSchema = z.object({
   MONGODB_CONNECTION_URL: z
     .string()
     .default('mongodb://127.0.0.1:27017/ufabc-matricula'),
-  MOODLE_URL: z.string().default('https://moodle.ufabc.edu.br'),
   NEXT_AGENT_URL: z.string(),
   NEXT_JOBS_ENABLED: z.stringbool().default(true),
   NODE_ENV: z.enum(['dev', 'test', 'prod']).default('dev'),

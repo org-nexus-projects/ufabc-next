@@ -4,7 +4,7 @@ import { REDACT_OPTIONS } from './redaction'
 
 export type Env = 'dev' | 'production'
 
-const SESSION_PATHS = ['data.session.sessKey', 'data.session.sessionId']
+const SESSION_PATHS = ['body.credentials']
 
 const DEFAULT_LEVEL: Record<Env, string> = { dev: 'debug', production: 'info' }
 
