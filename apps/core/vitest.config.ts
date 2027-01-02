@@ -31,10 +31,5 @@ export default defineConfig({
     hookTimeout: 45_000,
     mockReset: true,
     restoreMocks: true,
-    server: {
-      deps: {
-        inline: ['@fastify/autoload'],
-      },
-    },
   },
 });

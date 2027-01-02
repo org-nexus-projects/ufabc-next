@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { helpRequestResponseSchema } from '@/schemas/v2/help.js';
+import { helpRequestResponseSchema } from '@/schemas/help.js';
 import { HelpRequestsService } from '@/services/help-requests-service.js';
 
 export const helpController: FastifyPluginAsyncZod = async (app) => {

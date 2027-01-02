@@ -15,7 +15,7 @@ import {
 } from '@/repositories/enrollments-repository.js';
 import { HistoryProcessingJobsRepository } from '@/repositories/history-processing-jobs-repository.js';
 import { SubjectsRepository } from '@/repositories/subjects-repository.js';
-import type { ComponentData } from '@/schemas/v2/webhook/ufabc-parser.js';
+import type { ComponentData } from '@/schemas/ufabc-parser-webhook.js';
 import type { AppContext } from '@/utils/context.js';
 import { normalizeText } from '@/utils/normalize-text.js';
 

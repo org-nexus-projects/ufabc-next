@@ -36,9 +36,6 @@ catalogs:
     '@bull-board/fastify':
       specifier: ^6.15.0
       version: 6.21.3
-    '@fastify/autoload':
-      specifier: ^6.3.1
-      version: 6.3.1
     '@fastify/cookie':
       specifier: ^11.0.2
       version: 11.0.2
@@ -438,9 +435,6 @@ importers:
       '@axiomhq/pino':
         specifier: 'catalog:'
         version: 1.6.1
-      '@fastify/autoload':
-        specifier: 'catalog:'
-        version: 6.3.1
       '@fastify/cookie':
         specifier: 'catalog:'
         version: 11.0.2
@@ -1702,9 +1696,6 @@ packages:
 
   '@fastify/ajv-compiler@4.0.7':
     resolution: {integrity: sha512-VP0yIfwlc1ohj733keYDqyHm1VWeP9VQxYomunhr90jkC4aNNibbkrRiaNgPgqj1ORxUenILR4qzA/ppYBNAtQ==}
-
-  '@fastify/autoload@6.3.1':
-    resolution: {integrity: sha512-0fsG+lO3m5yEZVjXKpltCe+2eHhM6rfAPQhvlGUgLUFTw/N2wA9WqPTObMtrF3oUCUrxbSDv60HlUIoh+aFM1A==}
 
   '@fastify/busboy@3.2.6':
     resolution: {integrity: sha512-UPXdyAMbz/gNvjS8HONpJR2TDaHM3wQKMtSRPFkoh2LTeRRtnm+ICVYKgBYkTwlPOVzDNynOd34EH8qapwfelQ==}
@@ -7831,8 +7822,6 @@ snapshots:
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       fast-uri: 4.2.3
-
-  '@fastify/autoload@6.3.1': {}
 
   '@fastify/busboy@3.2.6': {}
 

@@ -5,7 +5,7 @@ import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import { TeachersRepository } from '@/repositories/teachers-repository.js';
-import { ComponentSateSchema } from '@/schemas/v2/webhook/ufabc-parser.js';
+import { ComponentSateSchema } from '@/schemas/ufabc-parser-webhook.js';
 import { AppContext } from '@/utils/context.js';
 
 import { findOrCreateSubject } from './utils/subject-resolution.js';

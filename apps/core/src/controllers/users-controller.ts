@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { requireAuth, validateInternalTokenAuthHook } from '@/hooks/auth.js';
+import { requireAuth, validateInternalTokenAuthHook } from '@/middlewares/auth.js';
 import {
   confirmUserBodySchema,
   confirmUserResponseSchema,
@@ -12,7 +12,7 @@ import {
   userRaParamsSchema,
   userRaResponseSchema,
   userRaSchema,
-} from '@/schemas/v2/users.js';
+} from '@/schemas/users.js';
 import { UsersService } from '@/services/users-service.js';
 
 const USER_RATE_LIMIT = { max: 10, timeWindow: '1 minute' };

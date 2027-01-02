@@ -16,11 +16,11 @@ import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import type { UfabcParserComponent } from '@/connectors/ufabc-parser.js';
 import { COMPONENT_OFFERS_CACHE_TTL } from '@/constants.js';
 import { componentsController } from '@/controllers/components-controller.js';
-import contextPlugin from '@/plugins/custom/context.js';
-import configPlugin from '@/plugins/external/config.js';
-import zodPlugin from '@/plugins/external/zod.js';
-import errorHandlerPlugin from '@/plugins/v2/error-handler.js';
-import { setupV2Routes } from '@/plugins/v2/setup.js';
+import contextPlugin from '@/middlewares/context.js';
+import configPlugin from '@/middlewares/config.js';
+import zodPlugin from '@/middlewares/zod.js';
+import errorHandlerPlugin from '@/middlewares/error-handler.js';
+import { setupRoutes } from '@/utils/setup-routes.js';
 import { jobManager } from '@/utils/job-manager.js';
 
 const SEASON = '2027:1';
@@ -71,7 +71,7 @@ describe('GET /v2/components/offers', () => {
     await app.register(zodPlugin);
     await app.register(contextPlugin);
     await app.register(errorHandlerPlugin);
-    await setupV2Routes(app, [componentsController]);
+    await setupRoutes(app, [componentsController]);
     await app.ready();
   });
 

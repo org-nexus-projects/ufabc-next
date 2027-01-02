@@ -15,8 +15,8 @@ import {
 import { Config } from '@/config.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
-import configPlugin from '@/plugins/external/config.js';
-import jwtAuthPlugin from '@/plugins/external/jwt.js';
+import configPlugin from '@/middlewares/config.js';
+import jwtAuthPlugin from '@/middlewares/jwt.js';
 import { WhatsappAuthService } from '@/services/whatsapp-auth-service.js';
 import { AppContext } from '@/utils/context.js';
 import {

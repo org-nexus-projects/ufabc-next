@@ -16,7 +16,7 @@ import {
   StudentFailedEventSchema,
   StudentSyncedEventSchema,
   type ComponentData,
-} from '../schemas/v2/webhook/ufabc-parser.js';
+} from '@/schemas/ufabc-parser-webhook.js';
 
 const studentSyncedDataSchema = StudentSyncedEventSchema.shape.data;
 const studentFailedDataSchema = StudentFailedEventSchema.shape.data;

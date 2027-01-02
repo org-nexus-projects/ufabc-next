@@ -3,11 +3,11 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { QueueConnector } from '@/connectors/queue-connector.js';
 import { JOB_NAMES } from '@/constants.js';
 
-import { parserWebhookAuth } from '@/hooks/auth.js';
+import { parserWebhookAuth } from '@/middlewares/auth.js';
 import {
   UfabcParserWebhookSchema,
   ufabcParserWebhookHeadersSchema,
-} from '@/schemas/v2/webhook/ufabc-parser.js';
+} from '@/schemas/ufabc-parser-webhook.js';
 
 export const ufabcParserWebhookController: FastifyPluginAsyncZod = async (
   app

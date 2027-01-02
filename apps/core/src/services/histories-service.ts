@@ -10,7 +10,7 @@ import { HistoryMapper } from '@/mappers/history-mapper.js';
 import type { Graduation } from '@/models/Graduation.js';
 import type { History } from '@/models/History.js';
 import { HistoriesRepository } from '@/repositories/histories-repository.js';
-import type { HistoryDistributionType } from '@/schemas/v2/histories.js';
+import type { HistoryDistributionType } from '@/schemas/histories.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';

@@ -1,12 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { requireAuth, studentAuth } from '@/hooks/auth.js';
+import { requireAuth, studentAuth } from '@/middlewares/auth.js';
 import {
   searchSubjectsQuerySchema,
   searchSubjectsResponseSchema,
   subjectParamsSchema,
   subjectReviewsResponseSchema,
-} from '@/schemas/v2/subjects.js';
+} from '@/schemas/subjects.js';
 import { SubjectsService } from '@/services/subjects-service.js';
 
 export const subjectsController: FastifyPluginAsyncZod = async (app) => {

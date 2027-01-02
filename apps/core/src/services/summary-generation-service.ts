@@ -8,7 +8,7 @@ import {
 } from '@/constants.js';
 import { CommentsRepository } from '@/repositories/comments-repository.js';
 import { SummariesRepository } from '@/repositories/summaries-repository.js';
-import { summarySchema } from '@/schemas/v2/extractor.js';
+import { summarySchema } from '@/schemas/extractor.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';

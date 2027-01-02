@@ -1,13 +1,13 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { ARCHIVE_READERS } from '@/constants.js';
-import { requirePermission } from '@/hooks/auth.js';
+import { requirePermission } from '@/middlewares/auth.js';
 import {
   archiveDownloadResponseSchema,
   archiveListQuerySchema,
   archiveListResponseSchema,
   archiveParamsSchema,
-} from '@/schemas/v2/archives.js';
+} from '@/schemas/archives.js';
 import { ArchiveMonitoringService } from '@/services/archive-monitoring-service.js';
 
 export const archivesController: FastifyPluginAsyncZod = async (app) => {

@@ -17,7 +17,7 @@ import type { ComponentDocument } from '@/models/Component.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
 import { TeachersRepository } from '@/repositories/teachers-repository.js';
-import { componentArchiveSchema } from '@/schemas/v2/components.js';
+import { componentArchiveSchema } from '@/schemas/components.js';
 import type { AppContext } from '@/utils/context.js';
 import { limitStream } from '@/utils/limit-stream.js';
 import { logger } from '@/utils/logger.js';

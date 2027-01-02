@@ -4,9 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppContext } from '@/utils/context.js';
 import { AuthFactory } from '@/engines/auth-factory.js';
-import { studentAuth } from '@/hooks/auth.js';
-import configPlugin from '@/plugins/external/config.js';
-import jwtAuthPlugin from '@/plugins/external/jwt.js';
+import { studentAuth } from '@/middlewares/auth.js';
+import configPlugin from '@/middlewares/config.js';
+import jwtAuthPlugin from '@/middlewares/jwt.js';
 import {
   SESSION_TOKEN_TTL_SECONDS,
   STUDENT_SESSION_AUDIENCE,

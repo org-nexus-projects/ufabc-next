@@ -5,7 +5,7 @@ import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
 import type { TeacherDocument } from '@/models/Teacher.js';
 import { TeacherModel } from '@/models/Teacher.js';
 import { normalizeName } from '@/utils/teacher-matching.js';
-import { TeacherCreatedEventSchema } from '@/schemas/v2/webhook/ufabc-parser.js';
+import { TeacherCreatedEventSchema } from '@/schemas/ufabc-parser-webhook.js';
 
 type IncomingTeacher = {
   teacherKey: string;

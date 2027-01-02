@@ -1,11 +1,11 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { ARCHIVE_READERS } from '@/constants.js';
-import { requirePermission } from '@/hooks/auth.js';
+import { requirePermission } from '@/middlewares/auth.js';
 import {
   componentPlanResponseSchema,
   planParamsSchema,
-} from '@/schemas/v2/component-plans.js';
+} from '@/schemas/component-plans.js';
 import { ComponentPlansService } from '@/services/component-plans-service.js';
 
 export const componentPlansController: FastifyPluginAsyncZod = async (app) => {

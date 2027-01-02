@@ -36,8 +36,8 @@ import type {
   ComponentOffer,
   ComponentStatisticsListQuery,
   KickCriterion,
-} from '@/schemas/v2/components.js';
-import type { ComponentEnrollments } from '@/schemas/v2/webhook/ufabc-parser.js';
+} from '@/schemas/components.js';
+import type { ComponentEnrollments } from '@/schemas/ufabc-parser-webhook.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { ArchiveEngine } from './archive-engine.js';

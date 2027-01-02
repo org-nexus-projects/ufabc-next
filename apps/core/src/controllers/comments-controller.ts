@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { requireAuth } from '@/hooks/auth.js';
+import { requireAuth } from '@/middlewares/auth.js';
 import {
   commentParamsSchema,
   commentResponseSchema,
@@ -12,7 +12,7 @@ import {
   reactionParamsSchema,
   reactionResponseSchema,
   updateCommentBodySchema,
-} from '@/schemas/v2/comments.js';
+} from '@/schemas/comments.js';
 import { CommentsService } from '@/services/comments-service.js';
 
 export const commentsController: FastifyPluginAsyncZod = async (app) => {

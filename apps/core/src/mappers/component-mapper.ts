@@ -10,7 +10,7 @@ import type {
   ComponentOffer,
   ListComponent,
   StudentComponent,
-} from '@/schemas/v2/components.js';
+} from '@/schemas/components.js';
 
 type LeanComponent = Component & { _id: Types.ObjectId };
 

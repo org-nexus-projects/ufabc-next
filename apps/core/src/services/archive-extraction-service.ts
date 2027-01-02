@@ -7,7 +7,7 @@ import { ARCHIVE_PRESIGNED_URL_TTL_SECONDS } from '@/constants.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
 import { ComponentPlansRepository } from '@/repositories/component-plans-repository.js';
 import { ComponentsRepository } from '@/repositories/components-repository.js';
-import { extractionSchema } from '@/schemas/v2/extractor.js';
+import { extractionSchema } from '@/schemas/extractor.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';

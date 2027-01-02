@@ -1,12 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { TeacherSummaryNotFound } from '@/errors/custom-errors.js';
-import { requireAuth } from '@/hooks/auth.js';
+import { requireAuth } from '@/middlewares/auth.js';
 import type { TeacherSummaryMapper } from '@/mappers/teacher-summary-mapper.js';
 import {
   teacherSummaryParamsSchema,
   teacherSummaryResponseSchema,
-} from '@/schemas/v2/teacher-summary.js';
+} from '@/schemas/teacher-summary.js';
 import { TeacherSummaryService } from '@/services/teacher-summary-service.js';
 
 export const teacherSummaryController: FastifyPluginAsyncZod = async (app) => {
