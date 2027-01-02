@@ -1,5 +1,19 @@
 import { z } from 'zod';
 
+import { PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
+
+export const ufabcParserWebhookHeadersSchema = z.object({
+  'x-api-key': z.string().describe('API key for authentication'),
+  'x-webhook-delivery-id': z
+    .string()
+    .uuid()
+    .describe('Unique delivery ID'),
+  'x-webhook-event': z
+    .enum(PARSER_WEBHOOK_SUPPORTED_EVENTS)
+    .describe('Event type'),
+  'x-webhook-timestamp': z.string().datetime().describe('Event timestamp'),
+});
+
 const ComponentSchema = z.object({
   UFCode: z.string().describe('Component code'),
   name: z.string().describe('Component name'),
