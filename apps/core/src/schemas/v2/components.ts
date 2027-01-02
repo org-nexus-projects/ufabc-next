@@ -56,6 +56,33 @@ export const componentOffersQuerySchema = z.object({
     .default(() => currentQuad()),
 });
 
+export const componentsListQuerySchema = z.object({
+  season: z.string().default(() => currentQuad()),
+});
+
+export const componentArchivesHeadersSchema = z.object({
+  'session-id': z.string(),
+  'sess-key': z.string(),
+});
+
+export const componentArchivesAcceptedResponseSchema = z.object({
+  status: z.literal('success'),
+});
+
+export const componentMetadataBodySchema = z.object({
+  userMessage: z.string(),
+});
+
+export const componentMetadataQuerySchema = z.object({
+  externalKey: z.string().optional(),
+  season: z.string().default('2026:2'),
+});
+
+export const componentMetadataResponseSchema = z.object({
+  data: z.unknown().nullish(),
+  status: z.literal('success'),
+});
+
 export const componentOfferSchema = z.object({
   alternateUfabcComponentId: z.number().nullable(),
   campus: z.string(),

@@ -18,13 +18,13 @@ import { usersController } from './controllers/users-controller.js';
 import { archivesController } from './controllers/archives-controller.js';
 import { authenticationController } from './controllers/authentication-controller.js';
 import { componentPlansController } from './controllers/component-plans-controller.js';
-import componentsController from './controllers/components-controller.js';
+import { componentsController } from './controllers/components-controller.js';
 import { helpController } from './controllers/help-controller.js';
 import { historiesController } from './controllers/histories-controller.js';
 import { loginController } from './controllers/login-controller.js';
-import studentsController from './controllers/students-controller.js';
+import { studentsController } from './controllers/students-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
-import { UfabcParserIncomingWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
+import { ufabcParserWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
 import { authenticateBoard } from './hooks/board-authenticate.js';
 import { jobRegistry } from './jobs/registry.js';
 import errorHandlerPlugin from './plugins/v2/error-handler.js';
@@ -54,7 +54,7 @@ const routesV2 = [
   archivesController,
   componentPlansController,
   studentsController,
-  UfabcParserIncomingWebhookController,
+  ufabcParserWebhookController,
   authenticationController,
   teacherSummaryController,
   helpController,

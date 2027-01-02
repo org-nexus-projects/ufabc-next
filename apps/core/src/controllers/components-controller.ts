@@ -1,6 +1,4 @@
-import { currentQuad } from '@next/utils';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 
 import {
   requireAuth,
@@ -12,12 +10,17 @@ import type {
   StudentComponent,
 } from '@/schemas/v2/components.js';
 import {
+  componentArchivesAcceptedResponseSchema,
+  componentArchivesHeadersSchema,
   componentClassStatisticsResponseSchema,
   componentCourseStatisticsResponseSchema,
   componentGroupUrlListSchema,
   componentKickListSchema,
   componentKicksParamsSchema,
   componentKicksQuerySchema,
+  componentMetadataBodySchema,
+  componentMetadataQuerySchema,
+  componentMetadataResponseSchema,
   componentOffersQuerySchema,
   componentOffersResponseSchema,
   componentStatisticsListQuerySchema,
@@ -25,6 +28,7 @@ import {
   componentStatisticsSeasonQuerySchema,
   componentStatisticsUsageResponseSchema,
   componentSubjectStatisticsResponseSchema,
+  componentsListQuerySchema,
   groupUrlsQuerySchema,
   listComponentsSchema,
   pendingGroupUrlQuerySchema,
@@ -44,7 +48,7 @@ const PUBLIC_STATISTICS_RATE_LIMIT = {
   timeWindow: '1 minute',
 };
 
-const componentsController: FastifyPluginAsyncZod = async (app) => {
+export const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const session = {
@@ -80,14 +84,9 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
     },
     preHandler: [studentAuth],
     schema: {
-      headers: z.object({
-        'sess-key': z.string(),
-        'session-id': z.string(),
-      }),
+      headers: componentArchivesHeadersSchema,
       response: {
-        202: z.object({
-          status: z.string(),
-        }),
+        202: componentArchivesAcceptedResponseSchema,
       },
     },
     url: '/components/archives',
@@ -180,9 +179,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
     method: 'GET',
     preHandler: [requireAuth],
     schema: {
-      querystring: z.object({
-        season: z.string().default(currentQuad()),
-      }),
+      querystring: componentsListQuerySchema,
       response: {
         200: listComponentsSchema,
       },
@@ -231,9 +228,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
     method: 'GET',
     preHandler: [studentAuth],
     schema: {
-      querystring: z.object({
-        season: z.string().default(currentQuad()),
-      }),
+      querystring: componentsListQuerySchema,
       response: {
         200: studentComponentListSchema,
       },
@@ -361,7 +356,7 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
   app.route({
     handler: async (request, reply) => {
       const { externalKey, season } = request.query;
-      const { userMessage } = request.body as { userMessage: string };
+      const { userMessage } = request.body;
 
       let response: unknown = null;
 
@@ -382,22 +377,12 @@ const componentsController: FastifyPluginAsyncZod = async (app) => {
     method: 'POST',
     preHandler: [validateInternalTokenAuthHook],
     schema: {
-      body: z.object({
-        userMessage: z.string(),
-      }),
-      querystring: z.object({
-        externalKey: z.string().optional(),
-        season: z.string().default('2026:2'),
-      }),
+      body: componentMetadataBodySchema,
+      querystring: componentMetadataQuerySchema,
       response: {
-        200: z.object({
-          data: z.any().optional(),
-          status: z.string(),
-        }),
+        200: componentMetadataResponseSchema,
       },
     },
     url: '/components/metadata',
   });
 };
-
-export default componentsController;

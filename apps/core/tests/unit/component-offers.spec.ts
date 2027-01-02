@@ -15,7 +15,7 @@ import { RedisConnector } from '@/connectors/redis.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import type { UfabcParserComponent } from '@/connectors/ufabc-parser.js';
 import { COMPONENT_OFFERS_CACHE_TTL } from '@/constants.js';
-import componentsController from '@/controllers/components-controller.js';
+import { componentsController } from '@/controllers/components-controller.js';
 import contextPlugin from '@/plugins/custom/context.js';
 import configPlugin from '@/plugins/external/config.js';
 import zodPlugin from '@/plugins/external/zod.js';
