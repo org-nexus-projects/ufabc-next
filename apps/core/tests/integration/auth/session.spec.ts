@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import { startTestStack, type TestStack } from '@next/testing/containers';
 import { fastify, type FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 import {
@@ -18,21 +17,16 @@ import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { InvalidStudentSession } from '@/errors/custom-errors.js';
 
 describe('POST /v2/auth/session', () => {
-  let stack: TestStack;
   let app: FastifyInstance;
 
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await app.close();
-    await stack.stop();
   });
 
   beforeEach(() => {

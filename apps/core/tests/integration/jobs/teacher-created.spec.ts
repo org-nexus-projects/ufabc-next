@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -28,7 +26,6 @@ type TeacherCreatedJobContext = {
   logger: FastifyInstance['log'];
 };
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 function buildTeacherCreatedJobData(payload: TeacherCreatedPayload) {
@@ -69,18 +66,14 @@ async function captureJobError(payload: TeacherCreatedPayload) {
 
 describe('teacher.created job', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await TeacherModel.deleteMany({});
     await app.close();
-    await stack.stop();
   });
 
   beforeEach(async () => {

@@ -1,7 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -16,7 +14,6 @@ import { SubjectModel } from '@/models/Subject.js';
 
 const SEASON = '2025:1';
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 function buildComponent(overrides: Record<string, unknown> = {}) {
@@ -142,18 +139,14 @@ async function waitForEnrollments(ra: number, grades: Array<string | null>) {
 
 describe('enrollments sync', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await ComponentModel.deleteMany({ season: SEASON });
     await app.close();
-    await stack.stop();
   });
 
   it('keeps courses without a class code as separate enrollments', async () => {

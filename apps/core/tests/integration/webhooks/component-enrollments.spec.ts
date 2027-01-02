@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -21,7 +19,6 @@ type Enrollments = {
   studentIds: number[];
 };
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 async function createComponent() {
@@ -103,18 +100,14 @@ async function waitForDelayedJob(componentKey: string) {
 
 describe('component.enrollments_updated webhook', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await ComponentModel.deleteMany({ season: SEASON });
     await app.close();
-    await stack.stop();
   });
 
   it('replaces the enrolled students of the component', async () => {

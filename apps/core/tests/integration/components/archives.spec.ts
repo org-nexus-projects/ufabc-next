@@ -5,7 +5,6 @@ import {
   ListObjectsV2Command,
   S3Client,
 } from '@aws-sdk/client-s3';
-import { startTestStack, type TestStack } from '@next/testing/containers';
 import { moodleMock } from '@next/testing/mocks';
 import { fastify, type FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -34,20 +33,16 @@ import { jobManager } from '@/utils/job-manager.js';
 const PDF_CONTENT = 'PDF_DATA';
 
 describe('Archive Flow Integration', () => {
-  let stack: TestStack;
   let app: FastifyInstance;
   let storage: S3Client;
 
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({
       genReqId: () => randomUUID(),
       logger: false,
       requestIdHeader: 'global-trace-id',
     });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
 
     storage = new S3Client({
@@ -64,7 +59,6 @@ describe('Archive Flow Integration', () => {
   afterAll(async () => {
     moodleMock.cleanup();
     await app.close();
-    await stack.stop();
   });
 
   it('downloads the moodle pdf and stores its bytes in s3', async () => {

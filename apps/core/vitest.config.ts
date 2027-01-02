@@ -31,5 +31,22 @@ export default defineConfig({
     hookTimeout: 45_000,
     mockReset: true,
     restoreMocks: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['tests/unit/**/*.spec.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          include: ['tests/integration/**/*.spec.ts'],
+          setupFiles: ['./tests/setup.ts'],
+        },
+      },
+    ],
   },
 });
