@@ -22,6 +22,7 @@ import { loginController } from './controllers/login-controller.js';
 import { studentsController } from './controllers/students-controller.js';
 import { teacherSummaryController } from './controllers/teacher-summary-controller.js';
 import { ufabcParserWebhookController } from './controllers/ufabc-parser-webhook-controller.js';
+import { closeDatabase } from './db/client.js';
 import { jobRegistry } from './jobs/registry.js';
 import { authenticateBoard } from './middlewares/board-authenticate.js';
 import configPlugin from './middlewares/config.js';
@@ -97,6 +98,7 @@ export async function buildApp(
 
   await app.register(redisPlugin);
   await app.register(dbPlugin, { config: app.config });
+  app.addHook('onClose', closeDatabase);
 
   await app.register(memoryMonitorPlugin);
 

@@ -33,8 +33,8 @@ sem o trace, e não dava para seguir uma requisição até o último job.
 - O `JobManager` do processo fica no `ProcessSingleton` `jobManager`, registrado
   em `app.ts` na inicialização.
 
-Não há `context.db`: os models do Mongoose são globais e não existe transação
-de ambiente para compartilhar.
+`context.db` dá acesso ao Postgres e à transação atual, conforme o
+[ADR 0003](0003-postgres.md). Os models do Mongoose continuam globais.
 
 ## Consequências
 

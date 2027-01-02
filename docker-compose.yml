@@ -16,6 +16,27 @@ services:
     networks:
       - next-network
 
+  next-postgres:
+    image: postgres:16-alpine
+    container_name: next-postgres
+    ports:
+      - 5433:5432
+    environment:
+      POSTGRES_USER: next
+      POSTGRES_PASSWORD: next
+      POSTGRES_DB: next
+    volumes:
+      - ./database.sql:/docker-entrypoint-initdb.d/database.sql:ro
+      - next-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h localhost -U next']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - next-network
+
   next-redis:
     image: redis:latest
     container_name: next-redis
@@ -71,6 +92,7 @@ services:
       - ./.env
     environment:
       # Docker network overrides — service hostnames instead of localhost
+      - DATABASE_URL=postgresql://next:next@next-postgres:5432/next
       - MONGODB_CONNECTION_URL=mongodb://next-db:27017/ufabc-matricula
       - REDIS_CONNECTION_URL=redis://default:qj6wGxXINcQyWXdN@next-redis:6379
       - LOCALSTACK_ENDPOINT=http://localstack:4566
@@ -96,6 +118,8 @@ services:
     depends_on:
       next-db:
         condition: service_healthy
+      next-postgres:
+        condition: service_healthy
       next-redis:
         condition: service_healthy
       localstack:
@@ -111,3 +135,6 @@ volumes:
   next-db-data:
     driver: local
     name: next-mongo
+  next-postgres-data:
+    driver: local
+    name: next-postgres

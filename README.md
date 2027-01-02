@@ -88,6 +88,14 @@ Na primeira inicialização com um volume vazio, o MongoDB local cria um
 comentário fictício de Geometria Analítica, associado a um docente de exemplo.
 Para encontrá-lo, pesquise por `docente de exemplo` na barra de busca.
 
+O Postgres local (`next-postgres`, porta 5433) cria as tabelas de
+[database.sql](database.sql) quando o volume está vazio. Depois de uma mudança
+nesse arquivo, aplique-a de novo:
+
+```sh
+docker exec -i next-postgres psql -U next -d next -v ON_ERROR_STOP=1 < database.sql
+```
+
 Inicie apenas a aplicação necessária:
 
 ```sh
