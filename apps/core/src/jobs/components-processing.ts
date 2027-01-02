@@ -4,7 +4,7 @@ import z from 'zod';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import { JOB_NAMES, PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
-import { findTeacher } from '@/models/Teacher.js';
+import { TeachersRepository } from '@/repositories/teachers-repository.js';
 import { ComponentSateSchema } from '@/schemas/v2/webhook/ufabc-parser.js';
 import { AppContext } from '@/utils/context.js';
 
@@ -45,8 +45,13 @@ export const createComponentJob = defineJob(JOB_NAMES.COMPONENTS_PROCESSING)
       (teacher) => teacher.role === 'practice'
     );
 
-    const teoriaTeacherId = await findTeacher(main?.name ?? null);
-    const praticaTeacherId = await findTeacher(practice?.name ?? null);
+    const teachersRepository = new TeachersRepository(context);
+    const teoriaTeacherId = await teachersRepository.findOrCreateByName(
+      main?.name ?? null
+    );
+    const praticaTeacherId = await teachersRepository.findOrCreateByName(
+      practice?.name ?? null
+    );
 
     const existingComponent = await ComponentModel.findOne({
       season: component.season,

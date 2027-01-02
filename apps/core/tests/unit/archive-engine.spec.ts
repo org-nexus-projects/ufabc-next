@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { findTeacher } from '../../src/models/Teacher.js';
 import { ArchiveEngine } from '../../src/services/archive-engine.js';
 import { AppContext } from '@/utils/context.js';
 
@@ -21,13 +20,20 @@ vi.mock('../../src/connectors/storage-connector.js', () => ({
   }),
 }));
 const moodleMock = vi.hoisted(() => ({ getUsersByCoursePage: vi.fn() }));
+const teachersRepositoryMock = vi.hoisted(() => ({
+  findOrCreateByName: vi.fn(),
+}));
 
 vi.mock('../../src/connectors/moodle.js', () => ({
   MoodleConnector: vi.fn(function MoodleConnector() {
     return moodleMock;
   }),
 }));
-vi.mock('../../src/models/Teacher.js', () => ({ findTeacher: vi.fn() }));
+vi.mock('../../src/repositories/teachers-repository.js', () => ({
+  TeachersRepository: vi.fn(function TeachersRepository() {
+    return teachersRepositoryMock;
+  }),
+}));
 
 const codelessCourse = {
   fullname: 'Computação Gráfica',
@@ -92,14 +98,15 @@ describe('ArchiveEngine teacher handling', () => {
   });
 
   it('never creates teachers while matching a Moodle course', async () => {
-    vi.mocked(findTeacher).mockResolvedValue(null);
+    teachersRepositoryMock.findOrCreateByName.mockResolvedValue(null);
 
     const engine = new ArchiveEngine(new AppContext());
     await engine.findComponentByMoodleCourse(codelessCourse, ['Some Name'], []);
 
-    expect(findTeacher).toHaveBeenCalledWith('Some Name', {
-      createIfMissing: false,
-    });
+    expect(teachersRepositoryMock.findOrCreateByName).toHaveBeenCalledWith(
+      'Some Name',
+      { createIfMissing: false }
+    );
   });
 
   const keywordCases: Array<[string, string[]]> = [

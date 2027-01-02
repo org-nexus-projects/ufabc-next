@@ -1,9 +1,15 @@
 import { Types } from 'mongoose';
 
+import { NO_TEACHER_SENTINELS } from '@/constants.js';
 import type { Concept } from '@/models/History.js';
 import { EnrollmentModel } from '@/models/Enrollment.js';
 import { SubjectModel, type Subject } from '@/models/Subject.js';
 import { TeacherModel, type Teacher } from '@/models/Teacher.js';
+import {
+  findBestLevenshteinMatch,
+  normalizeName,
+  setTeacherCacheEntry,
+} from '@/utils/teacher-matching.js';
 
 import { BaseRepository } from './base-repository.js';
 
@@ -44,7 +50,63 @@ const EAD_SEASONS = [
   '2022:2',
 ];
 
+const teacherCache = new Map<string, Types.ObjectId | null>();
+
 export class TeachersRepository extends BaseRepository {
+  async findOrCreateByName(
+    name: string | null,
+    { createIfMissing = true } = {}
+  ): Promise<Types.ObjectId | null> {
+    if (!name) {
+      return null;
+    }
+
+    const normalizedName = normalizeName(name);
+    if (NO_TEACHER_SENTINELS.includes(normalizedName)) {
+      return null;
+    }
+
+    if (teacherCache.has(normalizedName)) {
+      return teacherCache.get(normalizedName) ?? null;
+    }
+
+    this.logger.debug({ name: normalizedName }, 'Finding teacher by name');
+    const teacher = await TeacherModel.findOne({
+      $or: [{ name: normalizedName }, { alias: normalizedName }],
+    });
+
+    if (teacher) {
+      if (!teacher.alias.includes(normalizedName)) {
+        await TeacherModel.findByIdAndUpdate(teacher._id, {
+          $addToSet: {
+            alias: { $each: [normalizedName, name.toLowerCase()] },
+          },
+        });
+      }
+      setTeacherCacheEntry(teacherCache, normalizedName, teacher._id);
+      return teacher._id;
+    }
+
+    const allTeachers = await TeacherModel.find({});
+    const levMatch = findBestLevenshteinMatch(name, allTeachers);
+    if (levMatch) {
+      setTeacherCacheEntry(teacherCache, normalizedName, levMatch._id);
+      return levMatch._id;
+    }
+
+    if (!createIfMissing) {
+      return null;
+    }
+
+    this.logger.debug({ name: normalizedName }, 'Creating teacher');
+    const newTeacher = await TeacherModel.create({
+      alias: [normalizedName, name.toLowerCase()],
+      name,
+    });
+    setTeacherCacheEntry(teacherCache, normalizedName, newTeacher._id);
+    return newTeacher._id;
+  }
+
   async search(q: string) {
     this.logger.debug({ q }, 'Searching teachers');
 

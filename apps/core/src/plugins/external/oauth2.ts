@@ -2,16 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { fastifyOauth2, type OAuth2Namespace } from '@fastify/oauth2';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 
-import type { Auth } from '@/schemas/auth.js';
-
 import { REDIRECT_TARGETS, REQUESTERS } from '@/constants.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
     google: OAuth2Namespace;
-  }
-  interface Session {
-    user: Auth;
   }
 }
 

@@ -2,14 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import fp from 'fastify-plugin';
 
-import type { Auth } from '@/schemas/auth.js';
-
-declare module 'fastify' {
-  interface Session {
-    user: Auth;
-  }
-}
-
 /**
  * This plugins enables the use of cookies.
  *
