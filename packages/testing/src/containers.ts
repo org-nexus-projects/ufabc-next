@@ -19,25 +19,40 @@ export async function createTestContainers() {
   };
 }
 
-export async function startTestStack() {
-  const [mongo, redis, localstack] = await Promise.all([
-    new MongoDBContainer('mongo:6').withReuse().start(),
-    new RedisContainer('redis:7-alpine')
-      .withPassword('qj6wGxXINcQyWXdN')
-      .withReuse()
-      .start(),
-    new LocalstackContainer('localstack/localstack:3.0').withReuse().start(),
-  ]);
-
-  const localstackUrl = `http://${localstack.getHost()}:${localstack.getMappedPort(4566)}`;
+export async function startLocalstack() {
+  const localstack = await new LocalstackContainer('localstack/localstack:3.0')
+    .withReuse()
+    .start();
+  const url = `http://${localstack.getHost()}:${localstack.getMappedPort(4566)}`;
 
   const s3 = new S3Client({
-    endpoint: localstackUrl,
+    endpoint: url,
     region: 'us-east-1',
     credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
     forcePathStyle: true,
   });
   await s3.send(new CreateBucketCommand({ Bucket: 'ufabc-next' }));
+
+  return {
+    url,
+    stop: async () => {
+      await localstack.stop();
+    },
+  };
+}
+
+export async function startTestStack({
+  localstackUrl,
+}: {
+  localstackUrl: string;
+}) {
+  const [mongo, redis] = await Promise.all([
+    new MongoDBContainer('mongo:6').withReuse().start(),
+    new RedisContainer('redis:7-alpine')
+      .withPassword('qj6wGxXINcQyWXdN')
+      .withReuse()
+      .start(),
+  ]);
 
   return {
     config: {
@@ -51,7 +66,7 @@ export async function startTestStack() {
       AWS_BUCKET: 'ufabc-next',
     },
     stop: async () => {
-      await Promise.all([mongo.stop(), redis.stop(), localstack.stop()]);
+      await Promise.all([mongo.stop(), redis.stop()]);
     },
   };
 }
