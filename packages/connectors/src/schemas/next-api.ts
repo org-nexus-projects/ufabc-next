@@ -81,20 +81,27 @@ export type Subject = z.infer<typeof subjectSchema>;
 
 export const enrollmentSubjectSchema = z.object({
   _id: z.string(),
+  creditos: z.number().nullish(),
   name: z.string(),
 });
 export type EnrollmentSubject = z.infer<typeof enrollmentSubjectSchema>;
 
 export const enrollmentSchema = z.object({
   _id: z.string(),
+  ca_acumulado: z.number().nullish(),
   comments: z.array(z.string()).optional(),
   conceito: conceptSchema.nullable(),
+  cp_acumulado: z.number().nullish(),
+  cr_acumulado: z.number().nullish(),
   creditos: z.number().nullable(),
   disciplina: z.string(),
+  identifier: z.string().nullish(),
   pratica: enrollmentTeacherSchema.nullable().optional(),
   quad: z.number(),
+  season: z.string().nullish(),
   subject: enrollmentSubjectSchema.nullable(),
   teoria: enrollmentTeacherSchema.nullable().optional(),
+  uf_cod_turma: z.string().nullish(),
   updatedAt: z.string(),
   year: z.number(),
 });
