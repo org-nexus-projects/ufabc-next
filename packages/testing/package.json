@@ -24,6 +24,7 @@
     "@next/config": "workspace:*",
     "@testcontainers/localstack": "catalog:",
     "@testcontainers/mongodb": "catalog:",
+    "@testcontainers/postgresql": "catalog:",
     "@testcontainers/redis": "catalog:",
     "@types/node": "catalog:",
     "nock": "catalog:",

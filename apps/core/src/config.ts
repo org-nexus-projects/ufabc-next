@@ -20,6 +20,14 @@ const configSchema = z.object({
   CMCC_URL: z.string(),
   CRONOS_URL: z.string().default('http://localhost:5173'),
   ASSISTANT_INTERNAL_TOKEN: z.string().min(1),
+  DATABASE_URL: z.url().default('postgresql://next:next@localhost:5433/next'),
+  DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60_000),
+  DB_LOCK_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+  DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
   EXTRACTOR_INTERNAL_TOKEN: z.string().min(1),
   EXTRACTOR_URL: z.string(),
   HOST: z.string().min(4).default('0.0.0.0'),

@@ -97,6 +97,7 @@ catalog:
   "@tanstack/vue-query-devtools": 5.91.0
   "@testcontainers/localstack": ^11.10.0
   "@testcontainers/mongodb": ^11.10.0
+  "@testcontainers/postgresql": ^11.10.0
   "@testcontainers/redis": ^11.10.0
   "@testing-library/jest-dom": 6.9.1
   "@testing-library/user-event": 14.6.8
@@ -118,11 +119,13 @@ catalog:
   "@wxt-dev/module-vue": ^1.0.0
   autoprefixer: 10.6.1
   axios: 1.22.0
+  better-drizzle: 0.3.0
   bullmq: ^5.66.2
   c8: ^10.1.3
   change-case: ^5.4.4
   cheerio: ^1.1.2
   close-with-grace: ^1.3.0
+  drizzle-orm: 1.0.0-rc.4
   fastify: ^5.6.2
   fastify-plugin: ^4.5.1
   fastify-tsconfig: ^2.0.0
@@ -150,6 +153,7 @@ catalog:
   pino: 10.1.0
   pino-pretty: ^13.1.3
   postcss: 8.5.30
+  postgres: ^3.4.9
   rimraf: ^6.1.2
   sass: 1.100.0
   sass-loader: 16.0.6

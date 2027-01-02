@@ -18,6 +18,7 @@ New code follows `docs/adr/0002-app-context.md`:
 
 - Construct services, repositories and connectors with `(context: AppContext)`; other options go in a second argument.
 - Repositories take only `context` and call their Mongoose model directly. Services instantiate them; services do not query models.
+- Entities already in Postgres follow `docs/adr/0003-postgres.md`: repositories use `this.db`, and a service method with several writes uses `@Transactional()`. Change `database.sql` and `src/db/schemas` together.
 - Controllers pass `request.context`. A job handler receives `{ job, logger, globalTraceId }` and starts with `const context = new AppContext(globalTraceId)`.
 - Dispatch jobs with `new QueueConnector(context)`, which stamps `globalTraceId`. Only tests call `jobManager.get()` directly.
 - Never forward `globalTraceId` in job data by hand.

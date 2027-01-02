@@ -43,9 +43,11 @@
     "@next/queues": "workspace:*",
     "@next/utils": "workspace:*",
     "@notionhq/client": "catalog:",
+    "better-drizzle": "catalog:",
     "bullmq": "catalog:",
     "cheerio": "catalog:",
     "close-with-grace": "catalog:",
+    "drizzle-orm": "catalog:",
     "fastify": "catalog:",
     "fastify-plugin": "catalog:",
     "fastify-type-provider-zod": "catalog:",
@@ -56,6 +58,7 @@
     "ms": "catalog:",
     "ofetch": "catalog:",
     "pino": "catalog:",
+    "postgres": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
