@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-import { PARSER_WEBHOOK_SUPPORTED_EVENTS } from '@/constants.js';
+import {
+  PARSER_WEBHOOK_EVENTS,
+  PARSER_WEBHOOK_SUPPORTED_EVENTS,
+} from '@/constants.js';
 
 export const ufabcParserWebhookHeadersSchema = z.object({
   'x-api-key': z.string().describe('API key for authentication'),
@@ -174,6 +177,25 @@ export const ClassSettledEventSchema = z.object({
   }),
 });
 
+export const ComponentFileStatusChangeSchema = z.object({
+  componentFileKey: z.string().uuid(),
+  data: z.object({
+    checksum: z.string(),
+    componentKey: z.string().uuid(),
+    fileUrl: z.string(),
+    linkUrl: z.string(),
+    name: z.string(),
+    origin: z.literal('moodle'),
+    reason: z.string().nullable(),
+    season: z.string().nullable(),
+    status: z.enum(['stored', 'replaced', 'removed']),
+    ufClassroomCode: z.string(),
+  }),
+  eventKey: z.string().uuid(),
+  eventType: z.literal(PARSER_WEBHOOK_EVENTS.COMPONENT_FILE_STATUS_CHANGE),
+  occurredAt: z.string().datetime(),
+});
+
 export const UfabcParserWebhookSchema = z.union([
   StudentSyncedEventSchema,
   StudentFailedEventSchema,
@@ -181,6 +203,7 @@ export const UfabcParserWebhookSchema = z.union([
   ComponentEnrollmentsUpdatedEventSchema,
   TeacherCreatedEventSchema,
   ClassSettledEventSchema,
+  ComponentFileStatusChangeSchema,
 ]);
 
 export type StudentSyncedEvent = z.infer<typeof StudentSyncedEventSchema>;
@@ -189,6 +212,9 @@ export type ComponentStateEvent = z.infer<typeof ComponentSateSchema>;
 export type ComponentEnrollments = z.infer<
   typeof ComponentEnrollmentsUpdatedEventSchema
 >['data'];
+export type ComponentFileStatusChange = z.infer<
+  typeof ComponentFileStatusChangeSchema
+>;
 export type TeacherCreatedEvent = z.infer<typeof TeacherCreatedEventSchema>;
 
 export type UfabcParserWebhook = z.infer<typeof UfabcParserWebhookSchema>;

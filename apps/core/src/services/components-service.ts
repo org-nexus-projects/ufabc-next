@@ -1,19 +1,15 @@
 import { orderBy } from 'lodash-es';
 
-import { QueueConnector } from '@/connectors/queue-connector.js';
 import { RedisConnector } from '@/connectors/redis.js';
 import { UfabcParserConnector } from '@/connectors/ufabc-parser.js';
 import {
   COMPONENT_OFFERS_CACHE_TTL,
   INTERDISCIPLINARY_COURSE_NAMES,
-  JOB_NAMES,
   LEGACY_KICK_ORDER_SEASONS,
 } from '@/constants.js';
 import {
   ComponentNotFound,
-  EmailVerificationFailed,
   Forbidden,
-  UserWithoutRA,
 } from '@/errors/custom-errors.js';
 import {
   ComponentMapper,
@@ -40,18 +36,14 @@ import type {
 import type { ComponentEnrollments } from '@/schemas/ufabc-parser-webhook.js';
 import type { AppContext } from '@/utils/context.js';
 
-import { ArchiveEngine } from './archive-engine.js';
-import type { MoodleSession } from './archive-engine.js';
 import { BaseService } from './base-service.js';
 
 export class ComponentsService extends BaseService {
   private readonly commentsRepository: CommentsRepository;
   private readonly componentMapper: ComponentMapper;
   private readonly componentsRepository: ComponentsRepository;
-  private readonly engine: ArchiveEngine;
   private readonly enrollmentsRepository: EnrollmentsRepository;
   private readonly parserConnector: UfabcParserConnector;
-  private readonly queueConnector: QueueConnector;
   private readonly redisConnector: RedisConnector;
   private readonly studentsRepository: StudentsRepository;
   private readonly usersRepository: UsersRepository;
@@ -61,49 +53,11 @@ export class ComponentsService extends BaseService {
     this.commentsRepository = new CommentsRepository(context);
     this.componentMapper = new ComponentMapper();
     this.componentsRepository = new ComponentsRepository(context);
-    this.engine = new ArchiveEngine(context);
     this.enrollmentsRepository = new EnrollmentsRepository(context);
     this.parserConnector = new UfabcParserConnector(context);
-    this.queueConnector = new QueueConnector(context);
     this.redisConnector = new RedisConnector(context);
     this.studentsRepository = new StudentsRepository(context);
     this.usersRepository = new UsersRepository(context);
-  }
-
-  async verifyUserForArchives(session: MoodleSession) {
-    const email = await this.engine.getUserEmail(session.sessionId);
-
-    if (email === null) {
-      throw new EmailVerificationFailed();
-    }
-
-    const user = await this.usersRepository.findByEmail(email);
-
-    if (user?.ra === undefined || user.ra === null || user.ra === 0) {
-      this.logger.warn(
-        { email },
-        'User does not have RA, skipping enrollment check'
-      );
-      throw new UserWithoutRA();
-    }
-
-    return user;
-  }
-
-  async processComponentArchives(
-    session: MoodleSession,
-    enrolledCodigos?: string[]
-  ) {
-    const data = await this.engine.fetchAndValidateCourses(session);
-
-    await this.queueConnector.dispatch(
-      JOB_NAMES.COMPONENTS_ARCHIVES_PROCESSING,
-      {
-        component: data,
-        enrolledCodigos,
-        session,
-      }
-    );
   }
 
   async listComponents(season: string) {

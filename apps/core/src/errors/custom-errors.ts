@@ -2,21 +2,6 @@ import type { Types } from 'mongoose';
 
 import { NextError } from './base-error.js';
 
-export class EmailVerificationFailed extends NextError {
-  constructor(
-    description = 'Unable to verify user email',
-    translatedDescription = 'Não foi possível verificar o e-mail do usuário'
-  ) {
-    super(
-      'Email Verification Failed',
-      'NEX0001',
-      400,
-      description,
-      translatedDescription
-    );
-  }
-}
-
 export class UserWithoutRA extends NextError {
   constructor() {
     super(
@@ -25,18 +10,6 @@ export class UserWithoutRA extends NextError {
       403,
       'User does not have an RA registered',
       'Usuário não possui um RA cadastrado'
-    );
-  }
-}
-
-export class ArchiveParseFailed extends NextError {
-  constructor(description: string) {
-    super(
-      'Archive Parse Failed',
-      'NEX0003',
-      400,
-      description,
-      'Não foi possível processar o arquivo enviado'
     );
   }
 }

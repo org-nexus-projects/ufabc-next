@@ -53,10 +53,7 @@ const EAD_SEASONS = [
 const teacherCache = new Map<string, Types.ObjectId | null>();
 
 export class TeachersRepository extends BaseRepository {
-  async findOrCreateByName(
-    name: string | null,
-    { createIfMissing = true } = {}
-  ): Promise<Types.ObjectId | null> {
+  async findOrCreateByName(name: string | null): Promise<Types.ObjectId | null> {
     if (!name) {
       return null;
     }
@@ -92,10 +89,6 @@ export class TeachersRepository extends BaseRepository {
     if (levMatch) {
       setTeacherCacheEntry(teacherCache, normalizedName, levMatch._id);
       return levMatch._id;
-    }
-
-    if (!createIfMissing) {
-      return null;
     }
 
     this.logger.debug({ name: normalizedName }, 'Creating teacher');

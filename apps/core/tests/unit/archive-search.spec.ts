@@ -33,9 +33,11 @@ describe('ComponentArchivesRepository.findPage search', () => {
 
     expect(model.find).toHaveBeenCalledWith({
       file_name: { $options: 'i', $regex: 'plano' },
+      status: { $ne: 'deleted' },
     });
     expect(model.countDocuments).toHaveBeenCalledWith({
       file_name: { $options: 'i', $regex: 'plano' },
+      status: { $ne: 'deleted' },
     });
   });
 
@@ -47,6 +49,7 @@ describe('ComponentArchivesRepository.findPage search', () => {
 
     expect(model.find).toHaveBeenCalledWith({
       file_name: { $options: 'i', $regex: 'aula \\(1\\)\\.pdf' },
+      status: { $ne: 'deleted' },
     });
   });
 
@@ -56,6 +59,9 @@ describe('ComponentArchivesRepository.findPage search', () => {
 
     await repository.findPage({ limit: 20, page: 1, source: 'cmcc' });
 
-    expect(model.find).toHaveBeenCalledWith({ source: 'cmcc' });
+    expect(model.find).toHaveBeenCalledWith({
+      source: 'cmcc',
+      status: { $ne: 'deleted' },
+    });
   });
 });

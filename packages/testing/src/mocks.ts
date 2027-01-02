@@ -1,64 +1,37 @@
 import nock from 'nock';
 
-export const moodleMock = {
-  setupArchiveFlow: (
-    componentId: number,
-    componentName: string,
-    userEmail: string
-  ) => {
-    const scope = nock('https://moodle.ufabc.edu.br')
-      .persist()
-      .post('/lib/ajax/service.php')
-      .query(true)
-      .reply(200, [
-        {
-          data: {
-            courses: [
-              {
-                id: componentId,
-                fullname: componentName,
-                shortname: 'MCTA001-24',
-                idnumber: 'MCTA001',
-                startdate: 1706745600,
-                viewurl: `https://moodle.ufabc.edu.br/course/${componentId}`,
-              },
-            ],
-          },
-        },
-      ]);
+const STORAGE_URL = 'https://files.parser.test';
 
-    nock('https://moodle.ufabc.edu.br')
-      .get('/user/profile.php')
-      .reply(
-        200,
-        `<div id="region-main"><div><div><div class="userprofile"><div><section><div><ul><li></li><li><dl><dd><a>${userEmail}</a></dd></dl></li></ul></div></section></div></div></div></div></div>`,
-        { 'Content-Type': 'text/html' }
-      );
-
-    nock('https://moodle.ufabc.edu.br')
-      .get('/user/index.php')
-      .query(true)
-      .reply(
-        200,
-        `<html><body><table class="generaltable"><tr><td><a href="https://moodle.ufabc.edu.br/user/view.php?id=1&course=${componentId}">Teacher Name</a></td></tr></table></body></html>`,
-        { 'Content-Type': 'text/html' }
-      );
-
-    nock('https://moodle.ufabc.edu.br')
-      .get(`/course/${componentId}`)
-      .query(true)
-      .reply(
-        200,
-        `<a href="https://moodle.ufabc.edu.br/pluginfile.php/1/file.pdf">PDF</a>`
-      );
-
-    nock('https://moodle.ufabc.edu.br')
-      .head('/pluginfile.php/1/file.pdf')
-      .reply(200, '', { 'content-type': 'application/pdf' })
-      .get('/pluginfile.php/1/file.pdf')
-      .reply(200, Buffer.from('PDF_DATA'));
-
-    return scope;
+export const parserMock = {
+  cleanup: () => {
+    nock.cleanAll();
   },
-  cleanup: () => nock.cleanAll(),
+  setupFileDownload: (
+    parserUrl: string,
+    file: { componentFileKey: string; componentKey: string; content: string }
+  ) => {
+    nock(parserUrl)
+      .get(
+        `/v2/components/${file.componentKey}/files/${file.componentFileKey}/download`
+      )
+      .reply(200, {
+        expiresInSeconds: 900,
+        url: `${STORAGE_URL}/${file.componentFileKey}`,
+      });
+
+    return nock(STORAGE_URL)
+      .get(`/${file.componentFileKey}`)
+      .reply(200, Buffer.from(file.content));
+  },
+  setupFilesSync: (
+    parserUrl: string,
+    body: nock.DataMatcherMap,
+    response: { code?: string; status: number }
+  ) =>
+    nock(parserUrl)
+      .post('/v2/components/files', body)
+      .reply(
+        response.status,
+        response.code ? { code: response.code } : undefined
+      ),
 };

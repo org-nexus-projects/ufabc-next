@@ -16,14 +16,11 @@ export const TRACING_MESSAGES = {
 } as const;
 
 export const JOB_NAMES = {
-  COMPONENTS_ARCHIVES_PROCESSING: 'components_archives_processing',
-  COMPONENTS_ARCHIVES_PROCESSING_PDF: 'components_archives_processing_pdf',
-  COMPONENTS_ARCHIVES_PROCESSING_SUMMARY:
-    'components_archives_processing_summary',
   ARCHIVE_EXTRACTION: 'archive_extraction',
   CMCC_PLAN: 'cmcc_plan',
   CMCC_PLANS_SCHEDULE: 'cmcc_plans_schedule',
   COMPONENTS_PROCESSING: 'components_processing',
+  COMPONENT_FILE_PROCESSING: 'component_file_processing',
   HELP_REQUEST: 'notion_insert',
   PROCESS_COMPONENTS_ENROLLMENTS: 'process_components_enrollments',
   PROCESS_SETTLED_ENROLLMENTS: 'process_settled_enrollments',
@@ -53,12 +50,9 @@ export const BACKOFFICE_TOKEN_TTL_SECONDS = 2 * 60 * 60;
 export const TRUSTED_PROXIES = ['loopback', 'uniquelocal'];
 export const HTTP_REDIS_KEY_PREFIX = 'http';
 export const MAX_LOG_SIZE = 600 * 1024;
-export const ARCHIVE_RECHECK_TTL_MS = 6 * 60 * 60 * 1000;
-export const PDF_VALIDATION_CONCURRENCY = 2;
 
 export const BYTES_PER_MB = 1024 * 1024;
 export const MAX_HELP_IMAGE_BYTES = 5 * BYTES_PER_MB;
-export const MAX_ARCHIVE_BYTES = 200 * BYTES_PER_MB;
 export const DOWNLOAD_TIMEOUT_MS = 60_000;
 export const MAX_CMCC_PLAN_BYTES = 20 * BYTES_PER_MB;
 export const NANOSECONDS_PER_MS = 1_000_000;
@@ -92,6 +86,7 @@ export const PARSER_WEBHOOK_EVENTS = {
   CLASS_SETTLED: 'class.settled',
   COMPONENT_CREATED: 'component.created',
   COMPONENT_ENROLLMENTS_UPDATED: 'component.enrollments_updated',
+  COMPONENT_FILE_STATUS_CHANGE: 'parser.component_file.status_change',
   COMPONENT_UPDATED: 'component.updated',
   STUDENT_FAILED: 'student.failed',
   STUDENT_SYNCED: 'student.synced',
@@ -104,6 +99,7 @@ export const PARSER_WEBHOOK_SUPPORTED_EVENTS = [
   PARSER_WEBHOOK_EVENTS.COMPONENT_CREATED,
   PARSER_WEBHOOK_EVENTS.COMPONENT_UPDATED,
   PARSER_WEBHOOK_EVENTS.COMPONENT_ENROLLMENTS_UPDATED,
+  PARSER_WEBHOOK_EVENTS.COMPONENT_FILE_STATUS_CHANGE,
   PARSER_WEBHOOK_EVENTS.TEACHER_CREATED,
   PARSER_WEBHOOK_EVENTS.CLASS_SETTLED,
 ] as const;
@@ -163,20 +159,7 @@ export const INTERDISCIPLINARY_COURSE_NAMES = [
 
 export const GRADED_CONCEPTS = ['A', 'B', 'C', 'D', 'O', 'F'];
 
-// accent-insensitive character classes used to build disciplina-name regexes
-export const ACCENT_MAP: Record<string, string> = {
-  a: '[aáàâãAÁÀÂÃ]',
-  c: '[cçCÇ]',
-  e: '[eéêEÉÊ]',
-  i: '[iíIÍ]',
-  o: '[oóôõOÓÔÕ]',
-  u: '[uúüUÚÜ]',
-};
-
 export const REGEX_SPECIAL_CHARS = /[.*+?^${}()|[\]\\]/u;
-
-// e.g. "MCTA001-24"
-export const DISCIPLINE_CODE_PATTERN = /[A-Z]{2,}\d{3,}(?:-\d+)?/u;
 
 export const BOARD_COOKIE_MAX_AGE_SECONDS = 3600;
 

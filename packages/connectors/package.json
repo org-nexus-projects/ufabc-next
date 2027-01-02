@@ -9,11 +9,9 @@
     "./sigaa": "./src/sigaa.ts",
     "./ai-proxy": "./src/ai-proxy.ts",
     "./communications": "./src/communications.ts",
-    "./moodle": "./src/moodle.ts",
     "./next-api": "./src/next-api.ts",
     "./schemas/next-api": "./src/schemas/next-api.ts",
-    "./schemas/ufabc-parser": "./src/schemas/ufabc-parser.ts",
-    "./schemas/moodle": "./src/schemas/moodle.ts"
+    "./schemas/ufabc-parser": "./src/schemas/ufabc-parser.ts"
   },
   "scripts": {
     "lint": "oxlint src/**/* || true",
