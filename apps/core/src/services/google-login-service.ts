@@ -8,7 +8,7 @@ import { AuthFactory } from '@/engines/auth-factory.js';
 import type { WebAuthEngine } from '@/engines/auth/web-auth-engine.js';
 import type { UserDocument } from '@/models/User.js';
 import { UsersRepository } from '@/repositories/users-repository.js';
-import type { LegacyGoogleUser } from '@/schemas/v2/google-login.js';
+import type { LegacyGoogleUser } from '@/schemas/google-login.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';

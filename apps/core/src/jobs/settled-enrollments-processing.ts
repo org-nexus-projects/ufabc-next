@@ -1,7 +1,7 @@
 import { defineJob } from '@next/queues/client';
 
 import { JOB_NAMES } from '@/constants.js';
-import { ClassSettledEventSchema } from '@/schemas/v2/webhook/ufabc-parser.js';
+import { ClassSettledEventSchema } from '@/schemas/ufabc-parser-webhook.js';
 import { EnrollmentsService } from '@/services/enrollments-service.js';
 import { AppContext } from '@/utils/context.js';
 

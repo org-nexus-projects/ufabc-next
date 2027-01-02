@@ -12,7 +12,7 @@ import {
   InvalidStudentSession,
   StudentRecordNotFound,
 } from '@/errors/custom-errors.js';
-import type { StudentIdentity } from '@/schemas/v2/auth-sessions.js';
+import type { StudentIdentity } from '@/schemas/auth-sessions.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';

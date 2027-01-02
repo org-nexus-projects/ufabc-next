@@ -1,12 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { requireAuth } from '@/hooks/auth.js';
+import { requireAuth } from '@/middlewares/auth.js';
 import {
   coefficientDistributionResponseSchema,
   coefficientHistoryResponseSchema,
   graduationHistoryListResponseSchema,
   historyDistributionQuerySchema,
-} from '@/schemas/v2/histories.js';
+} from '@/schemas/histories.js';
 import { HistoriesService } from '@/services/histories-service.js';
 
 export const historiesController: FastifyPluginAsyncZod = async (app) => {

@@ -1,13 +1,13 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { requireAuth } from '@/hooks/auth.js';
+import { requireAuth } from '@/middlewares/auth.js';
 import {
   enrollmentListResponseSchema,
   enrollmentParamsSchema,
   enrollmentResponseSchema,
   userComponentListResponseSchema,
   userComponentsQuerySchema,
-} from '@/schemas/v2/enrollments.js';
+} from '@/schemas/enrollments.js';
 import { EnrollmentsService } from '@/services/enrollments-service.js';
 
 export const enrollmentsController: FastifyPluginAsyncZod = async (app) => {

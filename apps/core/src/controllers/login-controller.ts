@@ -1,10 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { statePayloadType } from '@/plugins/external/oauth2.js';
+import { statePayloadType } from '@/middlewares/oauth2.js';
 import {
   googleCallbackQuerySchema,
   googleLoginQuerySchema,
-} from '@/schemas/v2/google-login.js';
+} from '@/schemas/google-login.js';
 import { GoogleLoginService } from '@/services/google-login-service.js';
 
 type OAuthFailure = {

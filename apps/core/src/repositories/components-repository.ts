@@ -7,7 +7,7 @@ import type {
 import { ACCENT_MAP } from '@/constants.js';
 import { ComponentModel } from '@/models/Component.js';
 import type { Component, ComponentDocument } from '@/models/Component.js';
-import type { ComponentStatisticsListQuery } from '@/schemas/v2/components.js';
+import type { ComponentStatisticsListQuery } from '@/schemas/components.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 
 import { BaseRepository } from './base-repository.js';

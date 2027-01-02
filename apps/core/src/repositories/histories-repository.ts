@@ -4,7 +4,7 @@ import { GraduationModel } from '@/models/Graduation.js';
 import type { Graduation } from '@/models/Graduation.js';
 import { HistoryModel } from '@/models/History.js';
 import type { History } from '@/models/History.js';
-import type { HistoryDistributionType } from '@/schemas/v2/histories.js';
+import type { HistoryDistributionType } from '@/schemas/histories.js';
 
 import { BaseRepository } from './base-repository.js';
 

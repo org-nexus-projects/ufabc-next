@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { requireAuth } from '@/hooks/auth.js';
-import { courseListResponseSchema } from '@/schemas/v2/courses.js';
+import { requireAuth } from '@/middlewares/auth.js';
+import { courseListResponseSchema } from '@/schemas/courses.js';
 import { CoursesService } from '@/services/courses-service.js';
 
 export const coursesController: FastifyPluginAsyncZod = async (app) => {

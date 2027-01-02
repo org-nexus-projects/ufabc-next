@@ -3,7 +3,7 @@ import type { Types, UpdateQuery } from 'mongoose';
 import { ARCHIVE_MAX_FAILURE_EVENTS } from '@/constants.js';
 import { ComponentArchiveModel } from '@/models/ComponentArchive.js';
 import type { ComponentArchive } from '@/models/ComponentArchive.js';
-import type { ArchiveListQuery } from '@/schemas/v2/archives.js';
+import type { ArchiveListQuery } from '@/schemas/archives.js';
 import { escapeRegex } from '@/utils/escape-regex.js';
 
 import { BaseRepository } from './base-repository.js';

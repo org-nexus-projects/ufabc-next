@@ -4,11 +4,11 @@ import {
   requireAuth,
   studentAuth,
   validateInternalTokenAuthHook,
-} from '@/hooks/auth.js';
+} from '@/middlewares/auth.js';
 import type {
   ListComponent,
   StudentComponent,
-} from '@/schemas/v2/components.js';
+} from '@/schemas/components.js';
 import {
   componentArchivesAcceptedResponseSchema,
   componentArchivesHeadersSchema,
@@ -38,7 +38,7 @@ import {
   updateGroupUrlParamsSchema,
   updateGroupUrlQuerySchema,
   updateGroupUrlResponseSchema,
-} from '@/schemas/v2/components.js';
+} from '@/schemas/components.js';
 import { ComponentPlanChatService } from '@/services/component-plan-chat-service.js';
 import { ComponentsService } from '@/services/components-service.js';
 

@@ -3,7 +3,7 @@ import { ARCHIVE_DOWNLOAD_TTL_SECONDS } from '@/constants.js';
 import { ArchiveNotFound } from '@/errors/custom-errors.js';
 import { ComponentArchiveMapper } from '@/mappers/component-archive-mapper.js';
 import { ComponentArchivesRepository } from '@/repositories/component-archives-repository.js';
-import type { ArchiveListQuery } from '@/schemas/v2/archives.js';
+import type { ArchiveListQuery } from '@/schemas/archives.js';
 import type { AppContext } from '@/utils/context.js';
 
 import { BaseService } from './base-service.js';

@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
-import { studentAuth } from '@/hooks/auth.js';
+import { studentAuth } from '@/middlewares/auth.js';
 import {
   componentRequestsQuerySchema,
   componentRequestsResponseSchema,
@@ -9,7 +9,7 @@ import {
   sigaaSyncResponseSchema,
   updateStudentBodySchema,
   updateStudentResponseSchema,
-} from '@/schemas/v2/students.js';
+} from '@/schemas/students.js';
 import { StudentsService } from '@/services/students-service.js';
 
 export const studentsController: FastifyPluginAsyncZod = async (app) => {

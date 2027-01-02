@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
   backofficeTokenBodySchema,
   backofficeTokenResponseSchema,
-} from '@/schemas/v2/backoffice.js';
+} from '@/schemas/backoffice.js';
 import { BackofficeService } from '@/services/backoffice-service.js';
 
 export const backofficeController: FastifyPluginAsyncZod = async (app) => {
