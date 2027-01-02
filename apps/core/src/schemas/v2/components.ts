@@ -155,6 +155,25 @@ export const pendingGroupUrlResponseSchema = z.union([
   }),
 ]);
 
+export const updateGroupUrlParamsSchema = z.object({
+  originKey: z.string(),
+});
+
+export const updateGroupUrlQuerySchema = z.object({
+  season: z.string().default(() => currentQuad()),
+});
+
+export const updateGroupUrlBodySchema = z.object({
+  groupURL: z.string().nullable(),
+});
+
+export const updateGroupUrlResponseSchema = z.object({
+  groupURL: z.string().nullable(),
+  message: z.string(),
+  originKey: z.string(),
+  season: z.string(),
+});
+
 const seasonQuerySchema = z
   .string()
   .refine((value) => {
