@@ -1,4 +1,3 @@
-import { startTestStack, type TestStack } from '@next/testing/containers';
 import { fastify, type FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
 import { Types } from 'mongoose';
@@ -9,18 +8,14 @@ import { SummaryModel } from '../../../../src/models/Summary.js';
 import { TeacherModel } from '../../../../src/models/Teacher.js';
 
 describe('GET /v2/teachers/:teacherId/summary', () => {
-  let stack: TestStack;
   let app: FastifyInstance;
   let token: string;
   const teacherId = new Types.ObjectId();
   const teacherWithoutSummaryId = new Types.ObjectId();
 
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
 
     const tokenRes = await app.inject({
@@ -55,7 +50,6 @@ describe('GET /v2/teachers/:teacherId/summary', () => {
     await SummaryModel.deleteMany({});
     await TeacherModel.deleteMany({});
     await app.close();
-    await stack.stop();
   });
 
   it('rejects requests without a JWT', async () => {

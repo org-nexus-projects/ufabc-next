@@ -1,7 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import { lastQuad } from '@next/utils';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
@@ -14,7 +12,6 @@ import { GraduationModel } from '@/models/Graduation.js';
 import { GraduationHistoryModel } from '@/models/GraduationHistory.js';
 import { HistoryModel } from '@/models/History.js';
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 const term = {
@@ -33,17 +30,13 @@ function signToken(ra: number) {
 
 describe('Histories v2', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await app.close();
-    await stack.stop();
   });
 
   it('requires authentication', async () => {

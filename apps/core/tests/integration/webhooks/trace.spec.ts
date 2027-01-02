@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -11,7 +9,6 @@ import { buildApp } from '@/app.js';
 import { JOB_NAMES } from '@/constants.js';
 import { jobManager } from '@/utils/job-manager.js';
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 async function findJobByDeliveryId(queueName: string, deliveryId: string) {
@@ -28,21 +25,17 @@ async function findJobByDeliveryId(queueName: string, deliveryId: string) {
 
 describe('UFABC Parser webhook trace', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({
       genReqId: () => randomUUID(),
       logger: false,
       requestIdHeader: 'global-trace-id',
     });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await app.close();
-    await stack.stop();
   });
 
   it('carries the trace id of the request to the last job of the flow', async () => {

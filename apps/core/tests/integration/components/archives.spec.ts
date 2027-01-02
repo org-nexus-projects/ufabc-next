@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { startTestStack, type TestStack } from '@next/testing/containers';
 import { parserMock } from '@next/testing/mocks';
 import { fastify, type FastifyInstance } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -31,16 +30,12 @@ type FileChange = {
 };
 
 describe('component archives', () => {
-  let stack: TestStack;
   let app: FastifyInstance;
   let storage: S3Client;
 
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
     await ComponentArchiveModel.init();
 
@@ -59,7 +54,6 @@ describe('component archives', () => {
     parserMock.cleanup();
     await ComponentModel.deleteMany({ season: SEASON });
     await app.close();
-    await stack.stop();
   });
 
   async function createComponent() {

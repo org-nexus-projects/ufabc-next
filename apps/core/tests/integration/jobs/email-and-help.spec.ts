@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import type { TestStack } from '@next/testing/containers';
-import { startTestStack } from '@next/testing/containers';
 import type { FastifyInstance } from 'fastify';
 import { fastify } from 'fastify';
 import { fastifyPlugin as fp } from 'fastify-plugin';
@@ -44,7 +42,6 @@ const HELP_FIELDS = {
   ra: '11201999999',
 };
 
-let stack: TestStack;
 let app: FastifyInstance;
 
 async function sendHelpForm(
@@ -75,17 +72,13 @@ async function sendHelpForm(
 
 describe('Email and help jobs', () => {
   beforeAll(async () => {
-    stack = await startTestStack();
     app = fastify({ genReqId: () => randomUUID(), logger: false });
-    await app.register(fp(buildApp), {
-      config: { ...stack.config, NODE_ENV: 'test' },
-    });
+    await app.register(fp(buildApp));
     await app.ready();
   });
 
   afterAll(async () => {
     await app.close();
-    await stack.stop();
   });
 
   beforeEach(() => {

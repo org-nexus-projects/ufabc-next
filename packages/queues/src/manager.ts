@@ -94,6 +94,15 @@ export class JobManager<
       await this.setup(name, builder);
     }
 
+    await Promise.all([
+      ...Array.from(this.queues.values()).map((queue) =>
+        queue.waitUntilReady()
+      ),
+      ...Array.from(this.workers.values()).map((worker) =>
+        worker.waitUntilReady()
+      ),
+    ]);
+
     this.isStarted = true;
     this.app.log.info(
       { totalJobs: this.queues.size },
