@@ -203,7 +203,7 @@ export const UfabcParserWebhookSchema = z.union([
   ComponentEnrollmentsUpdatedEventSchema,
   TeacherCreatedEventSchema,
   ClassSettledEventSchema,
-  ComponentFileStatusChangeSchema,
+  ComponentFileStatusChangeSchema.transform((change) => ({ data: change })),
 ]);
 
 export type StudentSyncedEvent = z.infer<typeof StudentSyncedEventSchema>;

@@ -68,11 +68,11 @@ export class ComponentArchivesRepository extends BaseRepository {
     return await ComponentArchiveModel.findById(archiveId);
   }
 
-  async findByFileKey(componentFileKey: string) {
-    this.logger.debug({ componentFileKey }, 'Finding archive by file key');
+  async findByExternalKey(externalKey: string) {
+    this.logger.debug({ externalKey }, 'Finding archive by external key');
 
     return await ComponentArchiveModel.findOne({
-      component_file_key: componentFileKey,
+      external_key: externalKey,
     });
   }
 
@@ -82,7 +82,7 @@ export class ComponentArchivesRepository extends BaseRepository {
     return await ComponentArchiveModel.findOne({
       checksum,
       component: componentId,
-      component_file_key: null,
+      external_key: null,
       source: 'moodle',
     });
   }
@@ -177,21 +177,21 @@ export class ComponentArchivesRepository extends BaseRepository {
     archiveId: Types.ObjectId,
     file: {
       checksum: string;
-      componentFileKey: string;
+      externalKey: string;
       fileName: string;
       occurredAt: Date;
       s3Key: string;
     }
   ) {
     this.logger.debug(
-      { archiveId, componentFileKey: file.componentFileKey },
+      { archiveId, externalKey: file.externalKey },
       'Marking component file stored'
     );
 
     return await ComponentArchiveModel.findOneAndUpdate(
       {
         $or: [
-          { component_file_key: { $ne: file.componentFileKey } },
+          { external_key: { $ne: file.externalKey } },
           { last_event_at: null },
           { last_event_at: { $lte: file.occurredAt } },
         ],
@@ -201,7 +201,7 @@ export class ComponentArchivesRepository extends BaseRepository {
         $push: { timeline: { status: 'stored' } },
         $set: {
           checksum: file.checksum,
-          component_file_key: file.componentFileKey,
+          external_key: file.externalKey,
           file_name: file.fileName,
           last_checked_at: new Date(),
           last_event_at: file.occurredAt,
@@ -213,17 +213,17 @@ export class ComponentArchivesRepository extends BaseRepository {
   }
 
   async markFileDeleted(
-    componentFileKey: string,
+    externalKey: string,
     { occurredAt, reason }: { occurredAt: Date; reason: string }
   ) {
     this.logger.debug(
-      { componentFileKey, reason },
+      { externalKey, reason },
       'Marking component file deleted'
     );
 
     return await ComponentArchiveModel.findOneAndUpdate(
       {
-        component_file_key: componentFileKey,
+        external_key: externalKey,
         last_event_at: { $lte: occurredAt },
       },
       {

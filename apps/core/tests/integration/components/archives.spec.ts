@@ -143,7 +143,7 @@ describe('component archives', () => {
     return await vi.waitFor(
       async () => {
         const archive = await ComponentArchiveModel.findOne({
-          component_file_key: componentFileKey,
+          external_key: componentFileKey,
         }).lean();
         expect(archive).toMatchObject(expected);
         return archive;
@@ -283,7 +283,7 @@ describe('component archives', () => {
     await ComponentArchiveModel.create({
       checksum: 'old-checksum',
       component: componentId,
-      component_file_key: oldFileKey,
+      external_key: oldFileKey,
       last_event_at: new Date('2027-01-01T10:00:00.000Z'),
       original_url: 'https://moodle.test/file.pdf',
       s3_key: '/archives/old.pdf',

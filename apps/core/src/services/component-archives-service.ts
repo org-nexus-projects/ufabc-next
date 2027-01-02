@@ -51,7 +51,7 @@ export class ComponentArchivesService extends BaseService {
     const componentId = await this.findComponentId(data);
 
     const savedArchive =
-      (await this.componentArchivesRepository.findByFileKey(
+      (await this.componentArchivesRepository.findByExternalKey(
         componentFileKey
       )) ??
       (await this.componentArchivesRepository.findUnlinkedByChecksum(
@@ -90,7 +90,7 @@ export class ComponentArchivesService extends BaseService {
       archive._id,
       {
         checksum: data.checksum,
-        componentFileKey,
+        externalKey: componentFileKey,
         fileName: data.name,
         occurredAt: new Date(occurredAt),
         s3Key,

@@ -37,7 +37,7 @@ const componentArchiveSchema = new Schema(
       required: true,
       type: Schema.Types.ObjectId,
     },
-    component_file_key: { type: String },
+    external_key: { type: String },
     file_name: { type: String },
     last_checked_at: { type: Date },
     last_event_at: { type: Date },
@@ -70,7 +70,7 @@ componentArchiveSchema.index(
   { unique: true }
 );
 componentArchiveSchema.index(
-  { component_file_key: 1 },
+  { external_key: 1 },
   { sparse: true, unique: true }
 );
 

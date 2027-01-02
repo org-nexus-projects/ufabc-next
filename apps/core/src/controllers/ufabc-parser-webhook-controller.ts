@@ -62,16 +62,6 @@ export const ufabcParserWebhookController: FastifyPluginAsyncZod = async (
       );
 
       const queueConnector = new QueueConnector(request.context);
-
-      if ('eventType' in request.body) {
-        await queueConnector.dispatch(
-          JOB_NAMES.COMPONENT_FILE_PROCESSING,
-          request.body
-        );
-
-        return reply.send({ received: true, deliveryId });
-      }
-
       await queueConnector.dispatch(
         JOB_NAMES.UFABC_PARSER_WEBHOOK_PROCESSING,
         {
